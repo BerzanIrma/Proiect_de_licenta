@@ -46,8 +46,3 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
-
-# Fișiere pentru Claude (rămân doar local)
-CLAUDE.md
-.claude/
-PLAN.md
