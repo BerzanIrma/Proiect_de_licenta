@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'auth/auth_service.dart';
 import 'auth/auth_widgets.dart';
 import 'auth/login_screen.dart';
+import 'navigation/main_navigation.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -55,69 +56,8 @@ class AuthGate extends StatelessWidget {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 300),
       child: auth.autentificat
-          ? const _AcasaTemporar(key: ValueKey('app'))
+          ? const MainNavigation(key: ValueKey('app'))
           : const LoginScreen(key: ValueKey('login')),
-    );
-  }
-}
-
-/// Ecran temporar după autentificare — îl înlocuim la pasul următor
-/// cu navigația completă (Acasă, Căutare, Salvate, Profil).
-class _AcasaTemporar extends StatelessWidget {
-  const _AcasaTemporar({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final auth = AuthScope.of(context);
-    final u = auth.utilizator;
-    // În timpul animației de ieșire (după deconectare) utilizatorul e deja null.
-    if (u == null) return const SizedBox.shrink();
-    return GradientBackground(
-      child: Scaffold(
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Bună ziua', style: TextStyle(color: cBrownSoft, fontSize: 16)),
-                const SizedBox(height: 6),
-                Text(u.nume,
-                    style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w300)),
-                const SizedBox(height: 24),
-                SoftCard(
-                  child: Row(children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: cGold,
-                      child: Text(u.initiale,
-                          style: const TextStyle(
-                              color: cBrown, fontSize: 20, fontWeight: FontWeight.w600)),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Autentificare reușită',
-                            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-                        Text(u.email, style: const TextStyle(color: cBrownSoft)),
-                      ]),
-                    ),
-                  ]),
-                ),
-                const Spacer(),
-                SoftCard(
-                  onTap: auth.logout,
-                  child: const Row(children: [
-                    Icon(Icons.logout, color: cBrownSoft),
-                    SizedBox(width: 10),
-                    Text('Deconectare'),
-                  ]),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

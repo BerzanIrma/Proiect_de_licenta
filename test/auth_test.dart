@@ -34,11 +34,13 @@ void main() {
     await tester.tap(find.textContaining('Accept regulile'));
     await tester.tap(find.text('Creează contul'));
     await tester.pumpAndSettle(const Duration(seconds: 1));
-    expect(find.text('Autentificare reușită'), findsOneWidget);
-    expect(find.text('ER'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Acasă'), findsOneWidget);
+    expect(auth.utilizator?.initiale, 'ER');
 
-    // Deconectare
-    await tester.tap(find.text('Deconectare'));
+    // Deconectare (din Profil)
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Deconectare'));
     await tester.pumpAndSettle();
     expect(find.text('Autentificare'), findsOneWidget);
 
@@ -53,7 +55,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), 'secret1');
     await tester.tap(find.text('Autentificare'));
     await tester.pumpAndSettle(const Duration(seconds: 1));
-    expect(find.text('Autentificare reușită'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Acasă'), findsOneWidget);
 
     // Sesiunea rămâne salvată după repornire
     final auth2 = AuthService();
