@@ -50,3 +50,4 @@ app.*.map.json
 # Fișiere pentru Claude (rămân doar local)
 CLAUDE.md
 .claude/
+PLAN.md
