@@ -21,14 +21,17 @@ void main() {
     await tester.pumpAndSettle();
 
     // Primul ecran după autentificare este Acasă.
-    expect(find.widgetWithText(AppBar, 'Acasă'), findsOneWidget);
+    expect(find.text('Ce s-a stricat azi?'), findsOneWidget);
 
     // Fiecare buton din bară deschide ecranul lui.
-    for (final titlu in ['Căutare', 'Salvate', 'Profil', 'Acasă']) {
+    for (final titlu in ['Căutare', 'Salvate', 'Profil']) {
       await tester.tap(find.text(titlu).last);
       await tester.pumpAndSettle();
       expect(find.widgetWithText(AppBar, titlu), findsOneWidget);
     }
+    await tester.tap(find.text('Acasă').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Ce s-a stricat azi?'), findsOneWidget);
 
     // Butonul + deschide ecranul „Problemă nouă”, iar săgeata ne întoarce.
     await tester.tap(find.byTooltip('Problemă nouă'));
@@ -36,6 +39,6 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Problemă nouă'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'Acasă'), findsOneWidget);
+    expect(find.text('Ce s-a stricat azi?'), findsOneWidget);
   });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../auth/auth_service.dart';
+import '../screens/home.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -14,18 +15,13 @@ class MainNavigation extends StatefulWidget {
 
 class _MainNavigationState extends State<MainNavigation> {
   int _index = 0;
+  int _versiuneAcasa = 0; // crește ca Acasă să-și reîncarce lista
 
-  static const _ecrane = <Widget>[
-    EcranGol(titlu: 'Acasă'),
-    EcranGol(titlu: 'Căutare'),
-    EcranGol(titlu: 'Salvate'),
-    EcranProfil(),
-  ];
-
-  void _problemaNoua() {
-    Navigator.of(context).push(MaterialPageRoute<void>(
+  Future<void> _problemaNoua() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => const EcranGol(titlu: 'Problemă nouă', cuInapoi: true),
     ));
+    if (mounted) setState(() => _versiuneAcasa++);
   }
 
   @override
@@ -33,7 +29,15 @@ class _MainNavigationState extends State<MainNavigation> {
     return GradientBackground(
       child: Scaffold(
         // IndexedStack păstrează fiecare ecran în memorie când schimbi fila.
-        body: IndexedStack(index: _index, children: _ecrane),
+        body: IndexedStack(index: _index, children: [
+          HomeScreen(
+            versiune: _versiuneAcasa,
+            onCauta: () => setState(() => _index = 1),
+          ),
+          const EcranGol(titlu: 'Căutare'),
+          const EcranGol(titlu: 'Salvate'),
+          const EcranProfil(),
+        ]),
         floatingActionButton: FloatingActionButton(
           tooltip: 'Problemă nouă',
           onPressed: _problemaNoua,
