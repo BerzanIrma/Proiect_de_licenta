@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../auth/auth_service.dart';
 import '../screens/home.dart';
+import '../screens/new_problem.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -18,10 +19,17 @@ class _MainNavigationState extends State<MainNavigation> {
   int _versiuneAcasa = 0; // crește ca Acasă să-și reîncarce lista
 
   Future<void> _problemaNoua() async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => const EcranGol(titlu: 'Problemă nouă', cuInapoi: true),
+    final publicata = await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder: (_) => const NewProblemScreen(),
     ));
-    if (mounted) setState(() => _versiuneAcasa++);
+    if (!mounted || publicata != true) return;
+    // Înapoi pe Acasă, cu lista reîncărcată.
+    setState(() {
+      _index = 0;
+      _versiuneAcasa++;
+    });
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Problema a fost publicată.')));
   }
 
   @override

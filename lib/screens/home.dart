@@ -8,10 +8,12 @@ import '../models/categorie.dart';
 import '../models/problema.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'problem_detail.dart';
 
 enum Sortare { celeMaiNoi, celeMaiUrgente }
 
 /// Ecranul Acasă: problemele publicate sau rezolvate, cu filtre pe categorii.
+/// Autorul își vede aici și problemele proprii aflate „în completare”.
 class HomeScreen extends StatefulWidget {
   /// Crește când lista trebuie reîncărcată (ex. după publicarea unei probleme).
   final int versiune;
@@ -41,6 +43,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   static const _vizibile = {StareProblema.publicata, StareProblema.rezolvata};
 
+  /// Problemele în completare le vede doar autorul lor.
+  static bool _vizibila(Problema p, String? emailUtilizator) =>
+      _vizibile.contains(p.stare) ||
+      (p.stare == StareProblema.inCompletare && p.idAutor == emailUtilizator);
+
   @override
   void initState() {
     super.initState();
@@ -57,7 +64,10 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final toate = await _probleme.toate();
       final numar = await _solutii.numarPeProbleme();
-      final vizibile = toate.where((p) => _vizibile.contains(p.stare)).toList();
+      // Filtrul pe autor se face în build, unde știm utilizatorul curent.
+      final vizibile = toate
+          .where((p) => _vizibile.contains(p.stare) || p.stare == StareProblema.inCompletare)
+          .toList();
       if (!mounted) return;
       setState(() {
         _lista = vizibile;
@@ -146,8 +156,21 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _deschide(Problema p) async {
+    final rezultat = await Navigator.of(context).push<String>(MaterialPageRoute(
+      builder: (_) => ProblemDetailScreen(problema: p, probleme: _probleme),
+    ));
+    if (!mounted) return;
+    if (rezultat == rezultatStearsa) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Problema a fost ștearsă.')));
+    }
+    await _incarca();
+  }
+
   List<Widget> _continut() {
-    final lista = _lista;
+    final email = AuthScope.of(context).utilizator?.email;
+    final lista = _lista?.where((p) => _vizibila(p, email)).toList();
     if (lista == null) {
       return const [
         Padding(
@@ -165,7 +188,12 @@ class _HomeScreenState extends State<HomeScreen> {
     _sorteaza(filtrate);
 
     return [
-      for (final p in filtrate) _CardProblema(problema: p, numarSolutii: _numarSolutii[p.id] ?? 0),
+      for (final p in filtrate)
+        _CardProblema(
+          problema: p,
+          numarSolutii: _numarSolutii[p.id] ?? 0,
+          onTap: () => _deschide(p),
+        ),
     ];
   }
 
@@ -239,7 +267,9 @@ class _HomeScreenState extends State<HomeScreen> {
 class _CardProblema extends StatelessWidget {
   final Problema problema;
   final int numarSolutii;
-  const _CardProblema({required this.problema, required this.numarSolutii});
+  final VoidCallback onTap;
+  const _CardProblema(
+      {required this.problema, required this.numarSolutii, required this.onTap});
 
   static const _iconite = <String, IconData>{
     'electrocasnice': Icons.local_laundry_service_outlined,
@@ -263,6 +293,7 @@ class _CardProblema extends StatelessWidget {
     final rezolvata = problema.stare == StareProblema.rezolvata;
 
     return SoftCard(
+      onTap: onTap,
       child: Row(children: [
         Container(
           width: 60,
@@ -286,6 +317,8 @@ class _CardProblema extends StatelessWidget {
               children: [
                 Pill(categorie?.denumire ?? 'Fără categorie'),
                 if (rezolvata) const Pill('Soluționată', bg: cGreenBg, fg: cGreenFg),
+                if (problema.stare == StareProblema.inCompletare)
+                  const Pill('În completare', bg: cGoldSoft),
                 Text('● $eticheta', style: TextStyle(color: culoare, fontSize: 13)),
                 Text(_textSolutii(numarSolutii),
                     style: const TextStyle(color: cBrownSoft, fontSize: 13)),

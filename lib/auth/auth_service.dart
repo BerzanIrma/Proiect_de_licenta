@@ -124,7 +124,14 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  Future<void> logout() async {
+  /// Numele afișat pentru un cont local, sau null dacă nu există.
+  String? numeDupaEmail(String email) {
+    if (_prefs == null) return null;
+    final cont = _conturi()[_normalizeaza(email)] as Map?;
+    return (cont?['user'] as Map?)?['nume'] as String?;
+  }
+
+    Future<void> logout() async {
     await _prefs!.remove(_kSesiune);
     _utilizator = null;
     notifyListeners();

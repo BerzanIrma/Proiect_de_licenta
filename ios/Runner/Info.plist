@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Ca să poți fotografia problema și s-o atașezi la anunț.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Ca să poți alege fotografii ale problemei din galerie.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

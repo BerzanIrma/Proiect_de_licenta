@@ -41,7 +41,9 @@ void main() {
   }
 
   Problema problema(String titlu, String idCategorie, StareProblema stare,
-          {NivelUrgenta urgenta = NivelUrgenta.ridicat, DateTime? data}) =>
+          {NivelUrgenta urgenta = NivelUrgenta.ridicat,
+          DateTime? data,
+          String autor = 'elena@exemplu.md'}) =>
       Problema(
         id: '',
         titlu: titlu,
@@ -49,7 +51,7 @@ void main() {
         idCategorie: idCategorie,
         urgenta: urgenta,
         stare: stare,
-        idAutor: 'elena@exemplu.md',
+        idAutor: autor,
         dataPublicarii: data ?? DateTime(2026, 12, 1),
       );
 
@@ -64,14 +66,16 @@ void main() {
     await porneste(tester, probleme: [
       problema('Robinetul picură', 'instalatii_sanitare', StareProblema.publicata),
       problema('Priza nu merge', 'electricitate', StareProblema.rezolvata),
-      problema('Ciornă', 'electricitate', StareProblema.inCompletare),
+      problema('Ciornă', 'electricitate', StareProblema.inCompletare,
+          autor: 'alt@exemplu.md'),
       problema('Ascunsă', 'electrocasnice', StareProblema.ascunsa),
     ]);
 
     expect(find.text('Robinetul picură'), findsOneWidget);
     expect(find.text('Priza nu merge'), findsOneWidget);
-    expect(find.text('Ciornă'), findsNothing);
-    expect(find.text('Ascunsă'), findsNothing);
+    // skipOffstage: false - altfel un card sub marginea ecranului ar trece drept absent.
+    expect(find.text('Ciornă', skipOffstage: false), findsNothing);
+    expect(find.text('Ascunsă', skipOffstage: false), findsNothing);
     expect(find.text('● Urgență ridicată'), findsNWidgets(2));
     expect(find.text('Nicio soluție'), findsNWidgets(2));
     expect(find.text('Soluționată'), findsOneWidget); // doar pe cea rezolvată
@@ -130,5 +134,18 @@ void main() {
     await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
     expect(find.text('Adăugată între timp'), findsOneWidget);
+  });
+
+  testWidgets('problemele în completare le vede doar autorul, cu etichetă', (tester) async {
+    await porneste(tester, probleme: [
+      problema('Ciorna mea', 'electricitate', StareProblema.inCompletare),
+      problema('Ciorna altcuiva', 'electricitate', StareProblema.inCompletare,
+          autor: 'alt@exemplu.md'),
+      problema('Ștearsă de mine', 'electricitate', StareProblema.eliminata),
+    ]);
+    expect(find.text('Ciorna mea'), findsOneWidget);
+    expect(find.text('În completare'), findsOneWidget);
+    expect(find.text('Ciorna altcuiva', skipOffstage: false), findsNothing);
+    expect(find.text('Ștearsă de mine', skipOffstage: false), findsNothing);
   });
 }

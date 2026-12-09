@@ -14,6 +14,10 @@ class Problema {
   /// null cât timp problema nu a fost încă publicată.
   final DateTime? dataPublicarii;
 
+  /// Căile fotografiilor, relative la folderul aplicației (vezi
+  /// ProblemeRepository.fisierFotografie). Cel mult 5.
+  final List<String> fotografii;
+
   const Problema({
     required this.id,
     required this.titlu,
@@ -23,6 +27,7 @@ class Problema {
     required this.stare,
     required this.idAutor,
     this.dataPublicarii,
+    this.fotografii = const [],
   });
 
   Problema copyWith({
@@ -34,6 +39,7 @@ class Problema {
     StareProblema? stare,
     String? idAutor,
     DateTime? dataPublicarii,
+    List<String>? fotografii,
   }) =>
       Problema(
         id: id ?? this.id,
@@ -44,6 +50,7 @@ class Problema {
         stare: stare ?? this.stare,
         idAutor: idAutor ?? this.idAutor,
         dataPublicarii: dataPublicarii ?? this.dataPublicarii,
+        fotografii: fotografii ?? this.fotografii,
       );
 
   Map<String, dynamic> toJson() => {
@@ -55,6 +62,7 @@ class Problema {
         'stare': stare.name,
         'idAutor': idAutor,
         'dataPublicarii': dataPublicarii?.toIso8601String(),
+        'fotografii': fotografii,
       };
 
   factory Problema.fromJson(Map<String, dynamic> j) => Problema(
@@ -68,5 +76,7 @@ class Problema {
         dataPublicarii: j['dataPublicarii'] == null
             ? null
             : DateTime.parse(j['dataPublicarii'] as String),
+        // Problemele salvate înainte de fotografii nu au acest câmp.
+        fotografii: (j['fotografii'] as List?)?.cast<String>() ?? const [],
       );
 }
