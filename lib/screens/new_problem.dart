@@ -3,14 +3,19 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../auth/auth_service.dart';
+import '../banner_risc.dart';
 import '../categorie_iconita.dart';
 import '../data/categorii.dart';
 import '../data/probleme_repository.dart';
 import '../data/selector_fotografii.dart';
+import '../data/solutii_repository.dart';
 import '../data/sugestie_categorie.dart';
 import '../models/problema.dart';
+import '../risc.dart';
+import '../similare.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'problem_detail.dart';
 
 /// Regulile pentru câmpurile formularului „Problemă nouă”.
 class ValidariProblema {
@@ -49,11 +54,13 @@ class ValidariProblema {
 class NewProblemScreen extends StatefulWidget {
   final ProblemeRepository? probleme;
   final SelectorFotografii? selector;
+  final SolutiiRepository? solutii;
   final Problema? problema;
   const NewProblemScreen({
     super.key,
     this.probleme,
     this.selector,
+    this.solutii,
     this.problema,
   });
 
@@ -67,6 +74,11 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
   late final SelectorFotografii _selector =
       widget.selector ?? SelectorFotografii();
   final _form = GlobalKey<FormState>();
+  late final SolutiiRepository _solutii = widget.solutii ?? SolutiiRepository();
+
+  // Pentru „Probleme similare”: toate problemele, citite o dată la deschidere.
+  List<Problema> _existente = const [];
+  Map<String, int> _numarSolutii = const {};
   // Căi temporare (poze noi) sau căi relative deja salvate (la modificare).
   final List<String> _fotografii = [];
   // Calea relativă -> fișierul de pe disc, pentru miniaturile pozelor salvate.
@@ -85,9 +97,31 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
 
   String? get _categorie => _categorieAleasa ?? _sugestie;
 
+  Future<void> _incarcaExistente() async {
+    try {
+      final toate = await _probleme.toate();
+      final numar = await _solutii.numarPeProbleme();
+      if (!mounted) return;
+      setState(() {
+        _existente = toate;
+        _numarSolutii = numar;
+      });
+    } catch (_) {
+      // Fără sugestii de probleme similare; formularul merge în continuare.
+    }
+  }
+
+  Future<void> _deschideSimilara(Problema p) async {
+    FocusScope.of(context).unfocus();
+    await Navigator.of(context).push<String>(MaterialPageRoute(
+      builder: (_) => ProblemDetailScreen(problema: p, probleme: _probleme, solutii: _solutii),
+    ));
+  }
+
   @override
   void initState() {
     super.initState();
+    _incarcaExistente();
     final p = widget.problema;
     if (p == null) return;
     _titlu.text = p.titlu;
@@ -339,6 +373,22 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
                       'Am verificat garnitura…',
                     ),
                   ),
+                ),
+                if (areRisc(_titlu.text, _descriere.text)) ...[
+                  const BannerRisc(),
+                  const SizedBox(height: 14),
+                ],
+                _ProblemeSimilare(
+                  // Fără cuvinte-cheie încă: secțiunea nu apare deloc.
+                  arata: cuvinteCheie('${_titlu.text} ${_descriere.text}').isNotEmpty,
+                  probleme: problemeSimilare(
+                    _existente,
+                    titlu: _titlu.text,
+                    descriere: _descriere.text,
+                    exclude: widget.problema?.id,
+                  ),
+                  numarSolutii: _numarSolutii,
+                  onDeschide: _deschideSimilara,
                 ),
                 _CardSectiune(
                   numar: 3,
@@ -915,4 +965,147 @@ class _ButonAdauga extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Problemele existente asemănătoare cu ce scrie utilizatorul. Nu blochează
+/// nimic: utilizatorul poate publica oricând.
+class _ProblemeSimilare extends StatelessWidget {
+  final bool arata;
+  final List<Problema> probleme;
+  final Map<String, int> numarSolutii;
+  final void Function(Problema) onDeschide;
+  const _ProblemeSimilare({
+    required this.arata,
+    required this.probleme,
+    required this.numarSolutii,
+    required this.onDeschide,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!arata) return const SizedBox.shrink();
+    if (probleme.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.fromLTRB(8, 0, 8, 14),
+        child: Row(
+          children: [
+            Icon(Icons.search_off_rounded, size: 16, color: cBrownSoft),
+            SizedBox(width: 6),
+            Expanded(
+              child: Text('Nu s-au găsit probleme similare.',
+                  style: TextStyle(color: cBrownSoft, fontSize: 13)),
+            ),
+          ],
+        ),
+      );
+    }
+    return Container(
+      key: const Key('probleme_similare'),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withAlpha(170),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: cGoldSoft, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.manage_search_rounded, color: cGoldDeep, size: 20),
+              SizedBox(width: 8),
+              Text('Probleme similare',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            ],
+          ),
+          const Padding(
+            padding: EdgeInsets.only(top: 2, bottom: 6),
+            child: Text(
+              'Poate cineva a avut deja aceeași problemă. Poți publica oricum.',
+              style: TextStyle(color: cBrownSoft, fontSize: 12, height: 1.3),
+            ),
+          ),
+          for (final p in probleme)
+            _RandSimilar(
+              problema: p,
+              numarSolutii: numarSolutii[p.id] ?? 0,
+              onTap: () => onDeschide(p),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RandSimilar extends StatelessWidget {
+  final Problema problema;
+  final int numarSolutii;
+  final VoidCallback onTap;
+  const _RandSimilar({required this.problema, required this.numarSolutii, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = problema;
+    final (textStare, fundal, culoare) = etichetaStare(p.stare);
+    return InkWell(
+      key: ValueKey('similara-${p.id}'),
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: cGoldSoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(iconitaCategorie(p.idCategorie), size: 19, color: cBrown),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(p.titlu,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 3),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(categoriaDupaId(p.idCategorie)?.denumire ?? 'Fără categorie',
+                          style: const TextStyle(color: cBrownSoft, fontSize: 12)),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration:
+                            BoxDecoration(color: fundal, borderRadius: BorderRadius.circular(10)),
+                        child: Text(textStare, style: TextStyle(color: culoare, fontSize: 11)),
+                      ),
+                      Text(
+                        switch (numarSolutii) {
+                          0 => 'Nicio soluție',
+                          1 => '1 soluție',
+                          < 20 && final n => '$n soluții',
+                          final n => '$n de soluții',
+                        },
+                        style: const TextStyle(color: cBrownSoft, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: cBrownSoft),
+          ],
+        ),
+      ),
+    );
+  }
 }

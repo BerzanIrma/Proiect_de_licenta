@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../auth/auth_service.dart';
 import '../avatar.dart';
+import '../banner_risc.dart';
 import '../categorie_iconita.dart';
 import '../data/categorii.dart';
 import '../data/probleme_repository.dart';
 import '../data/salvari_repository.dart';
 import '../data/solutii_repository.dart';
 import '../format_data.dart';
+import '../risc.dart';
 import '../models/problema.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -265,6 +267,10 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
               problema: _p,
               autor: auth.numeDupaEmail(_p.idAutor) ?? _p.idAutor,
             ),
+            if (areRisc(_p.titlu, _p.descriere)) ...[
+              const SizedBox(height: 14),
+              const BannerRisc(),
+            ],
             if (_fisiere.isNotEmpty) ...[
               const SizedBox(height: 20),
               _TitluSectiune('Fotografii', numar: _fisiere.length),
