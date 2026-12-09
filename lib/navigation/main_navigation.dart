@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../auth/auth_service.dart';
 import '../screens/home.dart';
 import '../screens/new_problem.dart';
+import '../screens/profile.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -17,6 +17,7 @@ class MainNavigation extends StatefulWidget {
 class _MainNavigationState extends State<MainNavigation> {
   int _index = 0;
   int _versiuneAcasa = 0; // crește ca Acasă să-și reîncarce lista
+  int _versiuneProfil = 0; // crește la fiecare deschidere a tabului Profil
 
   Future<void> _problemaNoua() async {
     final publicata = await Navigator.of(context).push<bool>(MaterialPageRoute(
@@ -44,7 +45,7 @@ class _MainNavigationState extends State<MainNavigation> {
           ),
           const EcranGol(titlu: 'Căutare'),
           const EcranGol(titlu: 'Salvate'),
-          const EcranProfil(),
+          ProfileScreen(versiune: _versiuneProfil),
         ]),
         floatingActionButton: FloatingActionButton(
           tooltip: 'Problemă nouă',
@@ -77,7 +78,11 @@ class _MainNavigationState extends State<MainNavigation> {
     final culoare = activ ? cBrown : cBrownSoft;
     return Expanded(
       child: InkWell(
-        onTap: () => setState(() => _index = i),
+        onTap: () => setState(() {
+          _index = i;
+          // Punctele și listele se pot schimba din alte ecrane.
+          if (i == 3) _versiuneProfil++;
+        }),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(activ ? iconActiv : icon, color: culoare),
           const SizedBox(height: 2),
@@ -114,18 +119,3 @@ class EcranGol extends StatelessWidget {
   }
 }
 
-/// Profilul e tot gol, dar are butonul de deconectare.
-class EcranProfil extends StatelessWidget {
-  const EcranProfil({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return EcranGol(titlu: 'Profil', actiuni: [
-      IconButton(
-        tooltip: 'Deconectare',
-        icon: const Icon(Icons.logout),
-        onPressed: AuthScope.of(context).logout,
-      ),
-    ]);
-  }
-}

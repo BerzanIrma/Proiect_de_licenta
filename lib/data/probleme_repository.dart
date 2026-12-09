@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/problema.dart';
 import 'id_nou.dart';
+import 'recompense_repository.dart';
 
 class ProblemaNegasitaException implements Exception {
   final String id;
@@ -25,9 +26,13 @@ class ProblemeRepository {
   /// înlocuiește cu un folder temporar.
   final Future<Directory> Function() _folderAplicatie;
 
-  ProblemeRepository({Future<Directory> Function()? folderAplicatie})
-      : _folderAplicatie =
-            folderAplicatie ?? getApplicationDocumentsDirectory;
+  final RecompenseRepository _recompense;
+
+  ProblemeRepository({
+    Future<Directory> Function()? folderAplicatie,
+    RecompenseRepository? recompense,
+  })  : _folderAplicatie = folderAplicatie ?? getApplicationDocumentsDirectory,
+        _recompense = recompense ?? RecompenseRepository();
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
@@ -163,6 +168,20 @@ class ProblemeRepository {
     } catch (_) {
       // Un fișier rămas pe disc nu strică datele problemei.
     }
+  }
+
+  /// Marchează ca rezolvată o problemă publicată și dă autorului punctele
+  /// pentru asta (o singură dată pe problemă). Aruncă [StateError] dacă
+  /// problema nu e publicată.
+  Future<Problema> marcheazaRezolvata(String id) async {
+    final p = (await _citeste()).where((p) => p.id == id).firstOrNull;
+    if (p == null) throw ProblemaNegasitaException(id);
+    if (p.stare != StareProblema.publicata) {
+      throw StateError('Doar o problemă publicată poate fi marcată rezolvată.');
+    }
+    final rezolvata = await modifica(p.copyWith(stare: StareProblema.rezolvata));
+    await _recompense.pentruProblemaRezolvata(autorProblemei: p.idAutor, idProblema: id);
+    return rezolvata;
   }
 
   /// Ștergere logică: problema trece în starea „eliminată” și nu mai apare

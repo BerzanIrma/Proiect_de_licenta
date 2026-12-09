@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../auth/auth_service.dart';
+import '../categorie_iconita.dart';
 import '../data/categorii.dart';
 import '../data/probleme_repository.dart';
 import '../data/selector_fotografii.dart';
@@ -116,10 +117,17 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
     super.dispose();
   }
 
-  void _textSchimbat(String _) {
-    final s = sugereazaCategorie(_titlu.text, _descriere.text);
-    if (s != _sugestie) setState(() => _sugestie = s);
-  }
+  // Reconstruim la fiecare literă: sugestia și bifele secțiunilor depind de text.
+  void _textSchimbat(String _) =>
+      setState(() => _sugestie = sugereazaCategorie(_titlu.text, _descriere.text));
+
+  bool get _titluBun => ValidariProblema.titlu(_titlu.text) == null;
+  bool get _descriereBuna => ValidariProblema.descriere(_descriere.text) == null;
+
+  /// Câte dintre cele 4 câmpuri obligatorii sunt completate corect.
+  int get _completate => [_titluBun, _descriereBuna, _categorie != null, _urgenta != null]
+      .where((x) => x)
+      .length;
 
   void _mesaj(String text, {SnackBarAction? actiune}) {
     ScaffoldMessenger.of(context)
@@ -278,7 +286,7 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
         appBar: AppBar(
           title: Text(
             _modificare ? 'Modifică problema' : 'Problemă nouă',
-            style: TextStyle(fontWeight: FontWeight.w600),
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
         body: Form(
@@ -287,203 +295,376 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
           // Nu ListView: acela distruge câmpurile ieșite din ecran, iar
           // Form.validate() nu le-ar mai verifica.
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const _Eticheta('Titlu'),
-                TextFormField(
-                  key: const Key('titlu'),
-                  controller: _titlu,
-                  maxLength: ValidariProblema.titluMax,
-                  validator: ValidariProblema.titlu,
-                  onChanged: _textSchimbat,
-                  textInputAction: TextInputAction.next,
-                  textCapitalization: TextCapitalization.sentences,
-                  style: const TextStyle(fontSize: 16, color: cBrown),
-                  decoration: const InputDecoration(
-                    hintText: 'Ex.: Robinetul din bucătărie picură',
+                _Antet(modificare: _modificare, completate: _completate),
+                const SizedBox(height: 16),
+                _CardSectiune(
+                  numar: 1,
+                  titlu: 'Titlu',
+                  indiciu: 'Pe scurt: ce s-a stricat și unde.',
+                  complet: _titluBun,
+                  child: TextFormField(
+                    key: const Key('titlu'),
+                    controller: _titlu,
+                    maxLength: ValidariProblema.titluMax,
+                    validator: ValidariProblema.titlu,
+                    onChanged: _textSchimbat,
+                    textInputAction: TextInputAction.next,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: const TextStyle(fontSize: 16, color: cBrown),
+                    decoration: _decoratie('Ex.: Robinetul din bucătărie picură'),
                   ),
                 ),
-                const SizedBox(height: 12),
-                const _Eticheta('Descriere'),
-                TextFormField(
-                  key: const Key('descriere'),
-                  controller: _descriere,
-                  minLines: 4,
-                  maxLines: 8,
-                  maxLength: ValidariProblema.descriereMax,
-                  validator: ValidariProblema.descriere,
-                  onChanged: _textSchimbat,
-                  keyboardType: TextInputType.multiline,
-                  textCapitalization: TextCapitalization.sentences,
-                  style: const TextStyle(fontSize: 16, color: cBrown),
-                  decoration: const InputDecoration(
-                    hintText: 'Ce se întâmplă, de când, ce ai încercat deja…',
-                    alignLabelWithHint: true,
+                _CardSectiune(
+                  numar: 2,
+                  titlu: 'Descriere',
+                  indiciu: 'Ce se întâmplă, de când și ce ai încercat deja.',
+                  complet: _descriereBuna,
+                  child: TextFormField(
+                    key: const Key('descriere'),
+                    controller: _descriere,
+                    minLines: 4,
+                    maxLines: 8,
+                    maxLength: ValidariProblema.descriereMax,
+                    validator: ValidariProblema.descriere,
+                    onChanged: _textSchimbat,
+                    keyboardType: TextInputType.multiline,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: const TextStyle(fontSize: 16, color: cBrown, height: 1.4),
+                    decoration: _decoratie(
+                      'Ex.: Picură de ieri seară, chiar și cu robinetul strâns tare. '
+                      'Am verificat garnitura…',
+                    ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                const _Eticheta('Categorie'),
-                FormField<String>(
-                  validator: (_) =>
-                      _categorie == null ? 'Alege o categorie.' : null,
-                  builder: (stare) => _CuEroare(
-                    eroare: stare.errorText,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (_sugestie != null && _categorieAleasa == null)
-                          const Padding(
-                            padding: EdgeInsets.only(left: 8, bottom: 8),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.auto_awesome,
-                                  color: cGoldDeep,
-                                  size: 16,
-                                ),
-                                SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    'Am sugerat o categorie după text. Poți alege alta.',
-                                    style: TextStyle(
-                                      color: cBrownSoft,
-                                      fontSize: 13,
+                _CardSectiune(
+                  numar: 3,
+                  titlu: 'Categorie',
+                  complet: _categorie != null,
+                  child: FormField<String>(
+                    validator: (_) => _categorie == null ? 'Alege o categorie.' : null,
+                    builder: (stare) => _CuEroare(
+                      eroare: stare.errorText,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_sugestie != null && _categorieAleasa == null)
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: cGoldSoft.withAlpha(160),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: const Row(
+                                children: [
+                                  Icon(Icons.auto_awesome, color: cGoldDeep, size: 18),
+                                  SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Am sugerat o categorie după text. Poți alege alta.',
+                                      style: TextStyle(fontSize: 13, height: 1.3),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final c in categorii)
-                              _Alegere(
-                                text: c.denumire,
-                                selectata: _categorie == c.id,
-                                sugerata:
-                                    _categorieAleasa == null &&
-                                    _sugestie == c.id,
-                                onTap: () {
-                                  setState(() => _categorieAleasa = c.id);
-                                  stare.didChange(c.id);
-                                },
+                                ],
                               ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                const _Eticheta('Urgență'),
-                FormField<NivelUrgenta>(
-                  validator: (_) =>
-                      _urgenta == null ? 'Alege nivelul de urgență.' : null,
-                  builder: (stare) => _CuEroare(
-                    eroare: stare.errorText,
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final (u, text) in const [
-                          (NivelUrgenta.scazut, 'Scăzută'),
-                          (NivelUrgenta.mediu, 'Medie'),
-                          (NivelUrgenta.ridicat, 'Ridicată'),
-                        ])
-                          _Alegere(
-                            text: text,
-                            selectata: _urgenta == u,
-                            onTap: () {
-                              setState(() => _urgenta = u);
-                              stare.didChange(u);
+                            ),
+                          LayoutBuilder(
+                            builder: (context, c) {
+                              const spatiu = 10.0;
+                              final latime = (c.maxWidth - spatiu) / 2;
+                              return Wrap(
+                                spacing: spatiu,
+                                runSpacing: spatiu,
+                                children: [
+                                  for (final cat in categorii)
+                                    SizedBox(
+                                      width: latime,
+                                      child: _PlacaCategorie(
+                                        text: cat.denumire,
+                                        icon: iconitaCategorie(cat.id),
+                                        selectata: _categorie == cat.id,
+                                        sugerata: _categorieAleasa == null &&
+                                            _sugestie == cat.id,
+                                        onTap: () {
+                                          setState(() => _categorieAleasa = cat.id);
+                                          stare.didChange(cat.id);
+                                        },
+                                      ),
+                                    ),
+                                ],
+                              );
                             },
                           ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    const Expanded(child: _Eticheta('Fotografii (opțional)')),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8, bottom: 8),
-                      child: Text(
-                        '${_fotografii.length} din ${ValidariProblema.fotografiiMax}',
-                        key: const Key('contor_fotografii'),
-                        style: const TextStyle(color: cBrownSoft, fontSize: 13),
+                _CardSectiune(
+                  numar: 4,
+                  titlu: 'Urgență',
+                  indiciu: 'Cât de repede ai nevoie de ajutor?',
+                  complet: _urgenta != null,
+                  child: FormField<NivelUrgenta>(
+                    validator: (_) => _urgenta == null ? 'Alege nivelul de urgență.' : null,
+                    builder: (stare) => _CuEroare(
+                      eroare: stare.errorText,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final (i, (u, text, descriere, culoare)) in const [
+                            (NivelUrgenta.scazut, 'Scăzută', 'Poate aștepta', cGreenFg),
+                            (NivelUrgenta.mediu, 'Medie', 'În câteva zile', cOrange),
+                            (NivelUrgenta.ridicat, 'Ridicată', 'Cât mai repede', cWarnFg),
+                          ].indexed) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            Expanded(
+                              child: _PlacaUrgenta(
+                                text: text,
+                                descriere: descriere,
+                                culoare: culoare,
+                                selectata: _urgenta == u,
+                                onTap: () {
+                                  setState(() => _urgenta = u);
+                                  stare.didChange(u);
+                                },
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                  ],
-                ),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (final (i, cale) in _fotografii.indexed)
-                      _Miniatura(
-                        key: ValueKey(cale),
-                        cale: _caiSalvate[cale] ?? cale,
-                        numar: i + 1,
-                        onElimina: () =>
-                            setState(() => _fotografii.removeAt(i)),
-                      ),
-                    if (_locuriLibere > 0)
-                      _ButonAdauga(onTap: _seSalveaza ? null : _alegeSursa),
-                  ],
-                ),
-                const SizedBox(height: 32),
-                FilledButton.icon(
-                  onPressed: _seSalveaza ? null : _publica,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: cBrown,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size.fromHeight(56),
-                    shape: const StadiumBorder(),
                   ),
-                  icon: _seSalveaza
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Icon(_modificare ? Icons.save_outlined : Icons.send_rounded),
-                  label: Text(
-                    _modificare ? 'Salvează modificările' : 'Publică problema',
-                    style: TextStyle(fontSize: 16),
+                ),
+                _CardSectiune(
+                  numar: 5,
+                  titlu: 'Fotografii (opțional)',
+                  indiciu: 'O poză clară ajută mult la găsirea soluției.',
+                  complet: _fotografii.isNotEmpty,
+                  dreapta: Text(
+                    '${_fotografii.length} din ${ValidariProblema.fotografiiMax}',
+                    key: const Key('contor_fotografii'),
+                    style: const TextStyle(color: cBrownSoft, fontSize: 13),
+                  ),
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      for (final (i, cale) in _fotografii.indexed)
+                        _Miniatura(
+                          key: ValueKey(cale),
+                          cale: _caiSalvate[cale] ?? cale,
+                          numar: i + 1,
+                          onElimina: () => setState(() => _fotografii.removeAt(i)),
+                        ),
+                      if (_locuriLibere > 0)
+                        _ButonAdauga(onTap: _seSalveaza ? null : _alegeSursa),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
         ),
+        bottomNavigationBar: Container(
+          decoration: BoxDecoration(
+            color: cCream,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.brown.withAlpha(30),
+                blurRadius: 16,
+                offset: const Offset(0, -4),
+              ),
+            ],
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: FilledButton.icon(
+                onPressed: _seSalveaza ? null : _publica,
+                style: FilledButton.styleFrom(
+                  backgroundColor: cBrown,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(54),
+                  shape: const StadiumBorder(),
+                ),
+                icon: _seSalveaza
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
+                    : Icon(_modificare ? Icons.save_outlined : Icons.send_rounded),
+                label: Text(
+                  _modificare ? 'Salvează modificările' : 'Publică problema',
+                  style: const TextStyle(fontSize: 16),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
+
+  static InputDecoration _decoratie(String indiciu) => InputDecoration(
+        hintText: indiciu,
+        hintMaxLines: 3,
+        alignLabelWithHint: true,
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: cBrownSoft.withAlpha(40)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: cGold, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: cWarnFg),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: cWarnFg, width: 2),
+        ),
+      );
 }
 
-class _Eticheta extends StatelessWidget {
-  final String text;
-  const _Eticheta(this.text);
+/// Introducerea de sus, cu bara „x din 4 completate”.
+class _Antet extends StatelessWidget {
+  final bool modificare;
+  final int completate;
+  const _Antet({required this.modificare, required this.completate});
+
+  static const _total = 4;
+
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 8, bottom: 8),
-    child: Text(
-      text,
-      style: const TextStyle(
-        color: cBrownSoft,
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-      ),
-    ),
-  );
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              modificare ? 'Actualizează detaliile' : 'Ce s-a stricat?',
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w300),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Cu cât dai mai multe detalii, cu atât primești soluții mai bune.',
+              style: TextStyle(color: cBrownSoft, fontSize: 14, height: 1.4),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: completate / _total),
+                      duration: const Duration(milliseconds: 250),
+                      builder: (_, v, _) => LinearProgressIndicator(
+                        key: const Key('progres_formular'),
+                        value: v,
+                        minHeight: 6,
+                        color: completate == _total ? cGreenFg : cGold,
+                        backgroundColor: const Color(0xFFEADFCB),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  '$completate din $_total completate',
+                  key: const Key('completate'),
+                  style: const TextStyle(color: cBrownSoft, fontSize: 12),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+}
+
+/// Un pas al formularului, într-un card: număr (bifă când e complet),
+/// titlu, un indiciu scurt și conținutul.
+class _CardSectiune extends StatelessWidget {
+  final int numar;
+  final String titlu;
+  final String? indiciu;
+  final bool complet;
+  final Widget? dreapta;
+  final Widget child;
+  const _CardSectiune({
+    required this.numar,
+    required this.titlu,
+    required this.complet,
+    required this.child,
+    this.indiciu,
+    this.dreapta,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        decoration: BoxDecoration(
+          color: cCream.withAlpha(235),
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(color: Colors.brown.withAlpha(18), blurRadius: 14, offset: const Offset(0, 4)),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: complet ? cGreenFg : cGoldSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: complet
+                      ? const Icon(Icons.check, size: 16, color: Colors.white,
+                          semanticLabel: 'Completat')
+                      : Text('$numar',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(titlu,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                ),
+                ?dreapta,
+              ],
+            ),
+            if (indiciu != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 36, top: 2),
+                child: Text(indiciu!,
+                    style: const TextStyle(color: cBrownSoft, fontSize: 13, height: 1.3)),
+              ),
+            const SizedBox(height: 12),
+            child,
+          ],
+        ),
+      );
 }
 
 /// Pune mesajul de eroare sub un grup de opțiuni, ca la câmpurile de text.
@@ -493,7 +674,7 @@ class _CuEroare extends StatelessWidget {
   const _CuEroare({required this.eroare, required this.child});
   @override
   Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       child,
       if (eroare != null)
@@ -508,48 +689,136 @@ class _CuEroare extends StatelessWidget {
   );
 }
 
-class _Alegere extends StatelessWidget {
+class _PlacaCategorie extends StatelessWidget {
   final String text;
+  final IconData icon;
   final bool selectata;
   final bool sugerata;
   final VoidCallback onTap;
-  const _Alegere({
+  const _PlacaCategorie({
     required this.text,
+    required this.icon,
     required this.selectata,
+    required this.sugerata,
     required this.onTap,
-    this.sugerata = false,
   });
 
   @override
   Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: selectata,
-    child: GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: selectata ? cBrown : cCream,
-          borderRadius: BorderRadius.circular(22),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (sugerata) ...[
-              const Icon(Icons.auto_awesome, size: 16, color: cGold),
-              const SizedBox(width: 6),
-            ],
-            Flexible(
-              child: Text(
-                text,
-                style: TextStyle(color: selectata ? Colors.white : cBrown),
+        button: true,
+        selected: selectata,
+        child: Material(
+          color: selectata ? cBrown : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              constraints: const BoxConstraints(minHeight: 60),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: sugerata ? cGold : (selectata ? cBrown : cBrownSoft.withAlpha(40)),
+                  width: sugerata ? 2 : 1,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: selectata ? Colors.white.withAlpha(40) : cGoldSoft,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, size: 19, color: selectata ? Colors.white : cBrown),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      text,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: selectata ? Colors.white : cBrown,
+                        fontSize: 13,
+                        height: 1.2,
+                        fontWeight: selectata ? FontWeight.w600 : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  if (sugerata)
+                    const Icon(Icons.auto_awesome, size: 16, color: cGoldDeep,
+                        semanticLabel: 'Sugerată'),
+                ],
               ),
             ),
-          ],
+          ),
         ),
-      ),
-    ),
-  );
+      );
+}
+
+class _PlacaUrgenta extends StatelessWidget {
+  final String text;
+  final String descriere;
+  final Color culoare;
+  final bool selectata;
+  final VoidCallback onTap;
+  const _PlacaUrgenta({
+    required this.text,
+    required this.descriere,
+    required this.culoare,
+    required this.selectata,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: selectata,
+        child: Material(
+          color: selectata ? culoare.withAlpha(28) : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: selectata ? culoare : cBrownSoft.withAlpha(40),
+                  width: selectata ? 2 : 1,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.circle, size: 10, color: culoare),
+                      const Spacer(),
+                      if (selectata) Icon(Icons.check_circle, size: 18, color: culoare),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(text,
+                      style: TextStyle(
+                          color: selectata ? culoare : cBrown,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(descriere,
+                      style: const TextStyle(color: cBrownSoft, fontSize: 12, height: 1.25)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 const double _laturaMiniatura = 88;
@@ -618,10 +887,13 @@ class _ButonAdauga extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     child: Material(
-      color: cCream,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: cGold, width: 1.5),
+      ),
+      child: InkWell(
+        customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         onTap: onTap,
         child: const SizedBox(
           width: _laturaMiniatura,
@@ -629,9 +901,14 @@ class _ButonAdauga extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.add_a_photo_outlined, color: cBrown),
-              SizedBox(height: 4),
-              Text('Adaugă', style: TextStyle(color: cBrown, fontSize: 13)),
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: cGoldSoft,
+                child: Icon(Icons.add_a_photo_outlined, color: cBrown, size: 18),
+              ),
+              SizedBox(height: 6),
+              Text('Adaugă',
+                  style: TextStyle(color: cBrown, fontSize: 13, fontWeight: FontWeight.w600)),
             ],
           ),
         ),

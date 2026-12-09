@@ -1,6 +1,7 @@
 import 'package:asistenta_casnica/auth/auth_service.dart';
 import 'package:asistenta_casnica/data/probleme_repository.dart';
 import 'package:asistenta_casnica/main.dart';
+import 'package:asistenta_casnica/screens/home.dart';
 import 'package:asistenta_casnica/models/problema.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  /// Textul în lista din Acasă, inclusiv sub marginea ecranului. Doar Acasă:
+  /// Profilul (ascuns în spate) listează și el problemele utilizatorului.
+  Finder inAcasa(String text) => find.descendant(
+        of: find.byType(HomeScreen, skipOffstage: false),
+        matching: find.text(text, skipOffstage: false),
+      );
 
   Future<void> porneste(WidgetTester tester, {List<Problema> probleme = const []}) async {
     tester.view.physicalSize = const Size(1170, 2532);
@@ -74,8 +82,8 @@ void main() {
     expect(find.text('Robinetul picură'), findsOneWidget);
     expect(find.text('Priza nu merge'), findsOneWidget);
     // skipOffstage: false - altfel un card sub marginea ecranului ar trece drept absent.
-    expect(find.text('Ciornă', skipOffstage: false), findsNothing);
-    expect(find.text('Ascunsă', skipOffstage: false), findsNothing);
+    expect(inAcasa('Ciornă'), findsNothing);
+    expect(inAcasa('Ascunsă'), findsNothing);
     expect(find.text('● Urgență ridicată'), findsNWidgets(2));
     expect(find.text('Nicio soluție'), findsNWidgets(2));
     expect(find.text('Soluționată'), findsOneWidget); // doar pe cea rezolvată
@@ -145,7 +153,7 @@ void main() {
     ]);
     expect(find.text('Ciorna mea'), findsOneWidget);
     expect(find.text('În completare'), findsOneWidget);
-    expect(find.text('Ciorna altcuiva', skipOffstage: false), findsNothing);
-    expect(find.text('Ștearsă de mine', skipOffstage: false), findsNothing);
+    expect(inAcasa('Ciorna altcuiva'), findsNothing);
+    expect(inAcasa('Ștearsă de mine'), findsNothing);
   });
 }

@@ -24,3 +24,6 @@ String timpRelativ(DateTime d, {DateTime? acum}) {
   if (azi.difference(ziua).inDays == 1) return 'ieri';
   return dataInRomana(d);
 }
+
+/// „decembrie 2026”.
+String lunaSiAnul(DateTime d) => '${_luni[d.month - 1]} ${d.year}';

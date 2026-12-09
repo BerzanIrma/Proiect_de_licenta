@@ -44,7 +44,13 @@ void main() {
     await tester.pump();
   }
 
-  Future<void> apasaPublica(WidgetTester tester) => apasa(tester, 'Publică problema');
+  /// Butonul e fixat jos, în afara listei care se derulează.
+  Future<void> apasaPublica(WidgetTester tester) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Publică problema'));
+    await tester.pump();
+  }
 
   Future<List<Problema>> salvate(WidgetTester tester) async =>
       (await tester.runAsync(() => ProblemeRepository().toate()))!;
@@ -126,5 +132,33 @@ void main() {
     expect(p.idCategorie, 'electrocasnice');
     expect(p.urgenta, NivelUrgenta.scazut);
     expect(find.text('Problema a fost publicată.'), findsOneWidget);
+  });
+
+  testWidgets('aspect: pașii se bifează pe măsură ce completezi, butonul stă jos', (tester) async {
+    await deschideFormular(tester);
+    String completate() => tester.widget<Text>(find.byKey(const Key('completate'))).data!;
+    expect(completate(), '0 din 4 completate');
+    expect(find.text('Ce s-a stricat?'), findsOneWidget);
+
+    // Butonul de publicare e vizibil fără derulare.
+    expect(find.text('Publică problema').hitTestable(), findsOneWidget);
+
+    // Un titlu fără cuvinte-cheie: nu sugerează nicio categorie.
+    await tester.enterText(find.byKey(const Key('titlu')), 'Am nevoie de ajutor');
+    await tester.pump();
+    expect(completate(), '1 din 4 completate');
+    expect(find.bySemanticsLabel('Completat'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('descriere')),
+        'Robinetul picură toată noaptea, chiar și strâns tare.');
+    await tester.pump();
+    // „Robinetul” sugerează o categorie, care contează drept aleasă.
+    expect(completate(), '3 din 4 completate');
+
+    await apasa(tester, 'Medie');
+    await tester.pumpAndSettle();
+    expect(completate(), '4 din 4 completate');
+    expect(find.text('Poate aștepta'), findsOneWidget);
+    expect(find.text('Cât mai repede'), findsOneWidget);
   });
 }

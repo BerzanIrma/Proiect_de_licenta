@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:asistenta_casnica/auth/auth_service.dart';
 import 'package:asistenta_casnica/data/probleme_repository.dart';
 import 'package:asistenta_casnica/main.dart';
+import 'package:asistenta_casnica/screens/home.dart';
 import 'package:asistenta_casnica/models/problema.dart';
 import 'package:asistenta_casnica/screens/problem_detail.dart';
 import 'package:asistenta_casnica/theme.dart';
@@ -16,6 +17,13 @@ final pngMic = base64Decode(
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  /// Textul în lista din Acasă, inclusiv sub marginea ecranului. Doar Acasă:
+  /// Profilul (ascuns în spate) listează și el problemele utilizatorului.
+  Finder inAcasa(String text) => find.descendant(
+        of: find.byType(HomeScreen, skipOffstage: false),
+        matching: find.text(text, skipOffstage: false),
+      );
 
   Problema problema({
     String titlu = 'Robinetul picură',
@@ -124,7 +132,7 @@ void main() {
     await asteapta(tester);
     expect(find.byType(ProblemDetailScreen), findsNothing);
     expect(find.text('Problema a fost ștearsă.'), findsOneWidget);
-    expect(find.text('Robinetul picură', skipOffstage: false), findsNothing);
+    expect(inAcasa('Robinetul picură'), findsNothing);
     final p = await salvata(tester); // datele rămân
     expect(p.stare, StareProblema.eliminata);
     expect(p.titlu, 'Robinetul picură');

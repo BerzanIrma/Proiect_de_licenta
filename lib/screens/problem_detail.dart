@@ -115,13 +115,13 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
           _mesaj('Poți marca drept rezolvată doar o problemă publicată.');
         } else {
           await _schimbaStarea(
-            StareProblema.rezolvata,
+            () => _probleme.marcheazaRezolvata(_p.id),
             'Problema a fost marcată ca rezolvată.',
           );
         }
       case _Actiune.publicaDinNou:
         await _schimbaStarea(
-          StareProblema.publicata,
+          () => _probleme.modifica(_p.copyWith(stare: StareProblema.publicata)),
           'Problema a fost publicată din nou.',
         );
       case _Actiune.sterge:
@@ -129,10 +129,10 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
     }
   }
 
-  Future<void> _schimbaStarea(StareProblema stare, String mesaj) async {
+  Future<void> _schimbaStarea(Future<Problema> Function() operatie, String mesaj) async {
     setState(() => _lucreaza = true);
     try {
-      final p = await _probleme.modifica(_p.copyWith(stare: stare));
+      final p = await operatie();
       if (!mounted) return;
       setState(() => _p = p);
       _mesaj(mesaj);

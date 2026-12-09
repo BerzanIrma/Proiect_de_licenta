@@ -5,6 +5,7 @@ import '../avatar.dart';
 import '../data/solutii_repository.dart';
 import '../format_data.dart';
 import '../models/comentariu.dart';
+import '../models/evaluare.dart';
 import '../models/problema.dart';
 import '../models/solutie.dart';
 import '../models/vot.dart';
@@ -33,7 +34,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
 
   List<Solutie>? _lista; // null = se încarcă
   Map<String, List<Comentariu>> _comentarii = {};
-  Map<String, RezumatVoturi> _voturiSolutii = {};
+  Map<String, RezumatEvaluari> _evaluari = {};
   Map<String, RezumatVoturi> _voturiComentarii = {};
   bool _eroareIncarcare = false;
   OrdineSolutii _ordine = OrdineSolutii.apreciate;
@@ -87,13 +88,14 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
         for (final s in lista) s.id: await _repo.comentariiPentru(s.id),
       };
       if (!mounted) return;
-      final voturi = await _citesteVoturi(lista, comentarii);
+      final evaluari = await _repo.evaluariPentru(lista.map((s) => s.id), _email);
+      final voturi = await _citesteVoturiComentarii(comentarii);
       if (!mounted) return;
       setState(() {
         _lista = lista;
         _comentarii = comentarii;
-        _voturiSolutii = voturi.$1;
-        _voturiComentarii = voturi.$2;
+        _evaluari = evaluari;
+        _voturiComentarii = voturi;
         _eroareIncarcare = false;
       });
     } catch (_) {
@@ -101,52 +103,63 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     }
   }
 
-  Future<(Map<String, RezumatVoturi>, Map<String, RezumatVoturi>)> _citesteVoturi(
-    List<Solutie> lista,
+  // Like/dislike au rămas doar la comentarii; soluțiile au note 1–5.
+  Future<Map<String, RezumatVoturi>> _citesteVoturiComentarii(
     Map<String, List<Comentariu>> comentarii,
-  ) async =>
-      (
-        await _repo.voturiPentru(TipTinta.solutie, lista.map((s) => s.id), _email),
-        await _repo.voturiPentru(
-          TipTinta.comentariu,
-          comentarii.values.expand((l) => l).map((c) => c.id),
-          _email,
-        ),
+  ) =>
+      _repo.voturiPentru(
+        TipTinta.comentariu,
+        comentarii.values.expand((l) => l).map((c) => c.id),
+        _email,
       );
 
-  int _scor(Solutie s) {
-    final v = _voturiSolutii[s.id] ?? RezumatVoturi.gol;
-    return v.likes - v.dislikes;
+  RezumatEvaluari _ev(Solutie s) => _evaluari[s.id] ?? RezumatEvaluari.gol;
+
+  /// Ordinea „cele mai apreciate”: media mai mare, apoi mai multe evaluări,
+  /// apoi cea mai veche (a venit prima cu ideea).
+  int _comparaAprecierea(Solutie a, Solutie b) {
+    final ea = _ev(a), eb = _ev(b);
+    final m = eb.medie.compareTo(ea.medie);
+    if (m != 0) return m;
+    final n = eb.numar.compareTo(ea.numar);
+    return n != 0 ? n : a.data.compareTo(b.data);
   }
 
   List<Solutie> _sortate(List<Solutie> lista) {
     final l = List.of(lista);
     switch (_ordine) {
       case OrdineSolutii.apreciate:
-        // La scor egal, cea mai veche întâi: a venit prima cu ideea.
-        l.sort((a, b) {
-          final d = _scor(b).compareTo(_scor(a));
-          return d != 0 ? d : a.data.compareTo(b.data);
-        });
+        l.sort(_comparaAprecierea);
       case OrdineSolutii.noi:
         l.sort((a, b) => b.data.compareTo(a.data));
     }
     return l;
   }
 
-  /// Soluția cu cel mai bun scor, dacă are măcar un like și nu e singura.
+  /// Soluția cu cea mai bună medie, dacă are evaluări și nu e singura.
   String? _ceaMaiApreciata(List<Solutie> lista) {
     if (lista.length < 2) return null;
-    Solutie? best;
-    for (final s in lista) {
-      if (best == null ||
-          _scor(s) > _scor(best) ||
-          (_scor(s) == _scor(best) && s.data.isBefore(best.data))) {
-        best = s;
-      }
+    final best = (List.of(lista)..sort(_comparaAprecierea)).first;
+    return _ev(best).numar > 0 ? best.id : null;
+  }
+
+  Future<void> _evalueaza(Solutie s, int nota) async {
+    final email = _email;
+    if (email == null || _lucreaza) return;
+    setState(() => _lucreaza = true);
+    try {
+      await _repo.evalueaza(idSolutie: s.id, idEvaluator: email, nota: nota);
+      final evaluari = await _repo.evaluariPentru((_lista ?? const []).map((x) => x.id), email);
+      if (!mounted) return;
+      setState(() => _evaluari = evaluari);
+      _mesaj('Ai dat nota $nota.');
+    } on VotPropriuException {
+      if (mounted) _mesaj('Nu îți poți evalua propria soluție.');
+    } catch (_) {
+      if (mounted) _mesaj('Evaluarea nu a putut fi salvată. Încearcă din nou.');
+    } finally {
+      if (mounted) setState(() => _lucreaza = false);
     }
-    final v = _voturiSolutii[best!.id] ?? RezumatVoturi.gol;
-    return v.likes > 0 && _scor(best) > 0 ? best.id : null;
   }
 
   void _mesaj(String text) => ScaffoldMessenger.of(context)
@@ -313,12 +326,9 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     setState(() => _lucreaza = true);
     try {
       await _repo.voteaza(tip: tip, idTinta: id, idUtilizator: email, like: like);
-      final voturi = await _citesteVoturi(_lista ?? const [], _comentarii);
+      final voturi = await _citesteVoturiComentarii(_comentarii);
       if (!mounted) return;
-      setState(() {
-        _voturiSolutii = voturi.$1;
-        _voturiComentarii = voturi.$2;
-      });
+      setState(() => _voturiComentarii = voturi);
     } on VotPropriuException {
       if (mounted) _mesaj('Nu îți poți vota propria soluție sau propriul comentariu.');
     } catch (_) {
@@ -329,8 +339,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
   }
 
   Widget _butoaneVot(TipTinta tip, String id, String idAutor, String? email, {bool mic = false}) {
-    final rezumat = (tip == TipTinta.solutie ? _voturiSolutii : _voturiComentarii)[id] ??
-        RezumatVoturi.gol;
+    final rezumat = _voturiComentarii[id] ?? RezumatVoturi.gol;
     // Vizitatorii neautentificați văd doar numerele.
     if (email == null) {
       return _Voturi(rezumat: rezumat, mic: mic, onLike: null, onDislike: null);
@@ -535,8 +544,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Row(
                 children: [
-                  _butoaneVot(TipTinta.solutie, s.id, s.idAutor, email),
-                  const Spacer(),
+                  Expanded(child: _MediaEvaluari(_ev(s))),
                   if (comentarii.isNotEmpty || (email != null && _sePotAdauga))
                     // Flexible: pe ecrane înguste sau cu text mărit, eticheta
                     // se scurtează în loc să iasă din card.
@@ -562,6 +570,12 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                 ],
               ),
             ),
+            // Autorul nu-și evaluează soluția, deci nu vede stelele active.
+            if (email != null && !eAutor)
+              _NotaMea(
+                nota: _ev(s).notaMea,
+                onNota: _lucreaza ? null : (n) => _evalueaza(s, n),
+              ),
             if (deschisa) _discutie(s, comentarii, auth, email),
             const SizedBox(height: 6),
           ],
@@ -1024,4 +1038,84 @@ class _Voturi extends StatelessWidget {
       ],
     );
   }
+}
+
+/// „★ 4,3 · 12 evaluări” sau „Nicio evaluare”.
+class _MediaEvaluari extends StatelessWidget {
+  final RezumatEvaluari ev;
+  const _MediaEvaluari(this.ev);
+
+  @override
+  Widget build(BuildContext context) {
+    final text = switch (ev.numar) {
+      0 => 'Nicio evaluare',
+      1 => '1 evaluare',
+      < 20 && final n => '$n evaluări',
+      final n => '$n de evaluări',
+    };
+    return Padding(
+      padding: const EdgeInsets.only(left: 8),
+      child: Row(
+        children: [
+          Icon(ev.numar == 0 ? Icons.star_border_rounded : Icons.star_rounded,
+              size: 20, color: cGoldDeep),
+          const SizedBox(width: 4),
+          if (ev.numar > 0) ...[
+            Text(
+              ev.medie.toStringAsFixed(1).replaceAll('.', ','),
+              key: const Key('media_evaluari'),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            ),
+            const Text('  ·  ', style: TextStyle(color: cBrownSoft)),
+          ],
+          Flexible(
+            child: Text(text,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: cBrownSoft, fontSize: 13)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// „Nota ta:” și cinci stele; stelele pline arată nota dată.
+class _NotaMea extends StatelessWidget {
+  final int? nota;
+  final void Function(int)? onNota;
+  const _NotaMea({required this.nota, required this.onNota});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
+        child: Row(
+          children: [
+            Text(nota == null ? 'Evaluează:' : 'Nota ta:',
+                style: const TextStyle(color: cBrownSoft, fontSize: 13)),
+            const SizedBox(width: 4),
+            for (var i = 1; i <= 5; i++)
+              Semantics(
+                button: true,
+                selected: (nota ?? 0) >= i,
+                label: 'Nota $i',
+                excludeSemantics: true,
+                child: Tooltip(
+                  message: 'Nota $i',
+                  child: InkResponse(
+                    radius: 20,
+                    onTap: onNota == null ? null : () => onNota!(i),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        (nota ?? 0) >= i ? Icons.star_rounded : Icons.star_border_rounded,
+                        size: 28,
+                        color: cGoldDeep,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
 }

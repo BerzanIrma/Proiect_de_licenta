@@ -3,7 +3,6 @@ import 'package:asistenta_casnica/data/probleme_repository.dart';
 import 'package:asistenta_casnica/data/solutii_repository.dart';
 import 'package:asistenta_casnica/main.dart';
 import 'package:asistenta_casnica/models/problema.dart';
-import 'package:asistenta_casnica/models/vot.dart';
 import 'package:asistenta_casnica/screens/problem_detail.dart';
 import 'package:asistenta_casnica/theme.dart';
 import 'package:flutter/material.dart';
@@ -283,66 +282,88 @@ void main() {
       .last
       .data!;
 
-  testWidgets('like / dislike la soluția și comentariul altcuiva', (tester) async {
+  testWidgets('like / dislike la comentariul altcuiva', (tester) async {
     await deschide(tester, pregateste: (r) async {
       final s = await r.adaugaSolutie(idProblema: 'p1', idAutor: 'ion@exemplu.md', text: solutieBuna);
       await r.adaugaComentariu(idSolutie: s.id, idAutor: 'ion@exemplu.md', text: 'A mers la mine.');
     });
     await apasa(tester, find.text('1 comentariu'));
     await arata(tester, find.text('A mers la mine.'));
-    final likeSolutie = vot(solutieBuna, 'Îmi place');
-    final dislikeSolutie = vot(solutieBuna, 'Nu îmi place');
-    final dislikeComentariu = vot('A mers la mine.', 'Nu îmi place');
+    final like = vot('A mers la mine.', 'Îmi place');
+    final dislike = vot('A mers la mine.', 'Nu îmi place');
 
-    await apasa(tester, likeSolutie);
-    expect(numar(tester, likeSolutie), '1');
-    expect(find.byIcon(Icons.thumb_up), findsOneWidget); // plin = votul meu
-
-    await apasa(tester, dislikeSolutie); // schimbă votul
-    expect(numar(tester, likeSolutie), '0');
-    expect(numar(tester, dislikeSolutie), '1');
-
-    await apasa(tester, dislikeSolutie); // retrage votul
-    expect(numar(tester, dislikeSolutie), '0');
-    expect(find.byIcon(Icons.thumb_down), findsNothing);
-
-    await apasa(tester, dislikeComentariu);
-    expect(numar(tester, dislikeComentariu), '1');
-    expect(numar(tester, dislikeSolutie), '0');
+    await apasa(tester, like);
+    expect(numar(tester, like), '1');
+    await apasa(tester, dislike); // schimbă votul
+    expect((numar(tester, like), numar(tester, dislike)), ('0', '1'));
+    await apasa(tester, dislike); // retrage votul
+    expect(numar(tester, dislike), '0');
   });
 
-  testWidgets('la propria soluție: voturile se văd, iar apăsarea explică de ce nu', (tester) async {
+  testWidgets('soluțiile nu mai au like/dislike, ci note 1–5', (tester) async {
+    await deschide(tester, pregateste: (r) async {
+      await r.adaugaSolutie(idProblema: 'p1', idAutor: 'ion@exemplu.md', text: solutieBuna);
+    });
+    await arata(tester, find.text(solutieBuna));
+    expect(find.byTooltip('Îmi place'), findsNothing);
+    expect(find.text('Nicio evaluare'), findsOneWidget);
+    expect(find.text('Evaluează:'), findsOneWidget);
+
+    await apasa(tester, find.byTooltip('Nota 4'));
+    expect(find.text('Ai dat nota 4.'), findsOneWidget);
+    expect(find.text('Nota ta:'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('media_evaluari'))).data, '4,0');
+    expect(find.text('1 evaluare'), findsOneWidget);
+
+    await apasa(tester, find.byTooltip('Nota 2')); // nota se poate schimba
+    expect(tester.widget<Text>(find.byKey(const Key('media_evaluari'))).data, '2,0');
+    expect(find.text('1 evaluare'), findsOneWidget);
+  });
+
+  testWidgets('media altor evaluări; autorul nu vede stelele de evaluat', (tester) async {
     await deschide(tester, pregateste: (r) async {
       final s = await r.adaugaSolutie(idProblema: 'p1', idAutor: 'elena@exemplu.md', text: solutieBuna);
-      await r.voteaza(tip: TipTinta.solutie, idTinta: s.id, idUtilizator: 'ion@exemplu.md', like: true);
+      await r.evalueaza(idSolutie: s.id, idEvaluator: 'ion@exemplu.md', nota: 5);
+      await r.evalueaza(idSolutie: s.id, idEvaluator: 'ana@exemplu.md', nota: 4);
     });
-    final like = vot(solutieBuna, 'Îmi place');
-    await apasa(tester, like);
-    expect(numar(tester, like), '1'); // neschimbat
-    expect(find.text('Nu îți poți vota propria soluție.'), findsOneWidget);
+    await arata(tester, find.text(solutieBuna));
+    expect(tester.widget<Text>(find.byKey(const Key('media_evaluari'))).data, '4,5');
+    expect(find.text('2 evaluări'), findsOneWidget);
+    expect(find.byTooltip('Nota 5'), findsNothing);
   });
 
-  testWidgets('sortare: cele mai apreciate întâi, insignă; apoi cele mai noi', (tester) async {
+  testWidgets('sortare după media notelor, insignă; apoi cele mai noi', (tester) async {
     await deschide(tester, pregateste: (r) async {
-      await r.adaugaSolutie(idProblema: 'p1', idAutor: 'ion@exemplu.md', text: 'Prima soluție, fără voturi.');
+      final a = await r.adaugaSolutie(
+          idProblema: 'p1', idAutor: 'ion@exemplu.md', text: 'Prima soluție, notă mică.');
       await Future.delayed(const Duration(milliseconds: 5));
       final b = await r.adaugaSolutie(
           idProblema: 'p1', idAutor: 'ana@exemplu.md', text: 'A doua soluție, apreciată.');
-      await r.voteaza(tip: TipTinta.solutie, idTinta: b.id, idUtilizator: 'ion@exemplu.md', like: true);
+      await r.evalueaza(idSolutie: a.id, idEvaluator: 'ana@exemplu.md', nota: 2);
+      await r.evalueaza(idSolutie: b.id, idEvaluator: 'ion@exemplu.md', nota: 5);
     });
     double y(String t) => tester.getTopLeft(find.text(t)).dy;
 
-    await arata(tester, find.text('Prima soluție, fără voturi.'));
-    expect(y('A doua soluție, apreciată.'), lessThan(y('Prima soluție, fără voturi.')));
+    await arata(tester, find.text('Prima soluție, notă mică.'));
+    expect(y('A doua soluție, apreciată.'), lessThan(y('Prima soluție, notă mică.')));
     expect(find.text('Cea mai apreciată'), findsOneWidget);
     expect(find.text('Autorul problemei'), findsOneWidget); // ion e autorul problemei
 
     await apasa(tester, find.text('Cele mai noi'));
-    await arata(tester, find.text('Prima soluție, fără voturi.'));
-    expect(y('A doua soluție, apreciată.'), lessThan(y('Prima soluție, fără voturi.')));
+    await arata(tester, find.text('Prima soluție, notă mică.'));
+    expect(y('A doua soluție, apreciată.'), lessThan(y('Prima soluție, notă mică.')));
 
-    // Un dislike de la Elena: scorul devine 0, deci nicio insignă.
-    await apasa(tester, vot('A doua soluție, apreciată.', 'Nu îmi place'));
-    expect(find.text('Cea mai apreciată'), findsNothing);
+    // Elena dă 5 primei: media ei devine 3,5, a doua rămâne prima.
+    await apasa(tester, find.text('Cele mai apreciate'));
+    await arata(tester, find.text('Prima soluție, notă mică.'));
+    final stea = find.descendant(
+      of: find.ancestor(
+          of: find.text('Prima soluție, notă mică.'),
+          matching: find.byWidgetPredicate((w) =>
+              w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('solutie-'))),
+      matching: find.byTooltip('Nota 5'),
+    );
+    await apasa(tester, stea);
+    expect(y('A doua soluție, apreciată.'), lessThan(y('Prima soluție, notă mică.')));
   });
 }

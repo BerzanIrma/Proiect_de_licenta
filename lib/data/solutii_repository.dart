@@ -3,9 +3,13 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/comentariu.dart';
+import '../models/evaluare.dart';
+import '../models/problema.dart';
 import '../models/solutie.dart';
 import '../models/vot.dart';
 import 'id_nou.dart';
+import 'probleme_repository.dart';
+import 'recompense_repository.dart';
 
 /// Regulile pentru textul soluțiilor și al comentariilor.
 class ValidariSolutie {
@@ -57,6 +61,14 @@ class SolutiiRepository {
   static const _kSolutii = 'solutii';
   static const _kComentarii = 'comentarii';
   static const _kVoturi = 'voturi';
+  static const _kEvaluari = 'evaluari';
+
+  final RecompenseRepository _recompense;
+  final ProblemeRepository _probleme;
+
+  SolutiiRepository({RecompenseRepository? recompense, ProblemeRepository? probleme})
+      : _recompense = recompense ?? RecompenseRepository(),
+        _probleme = probleme ?? ProblemeRepository();
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
@@ -79,6 +91,7 @@ class SolutiiRepository {
   Future<List<Solutie>> _solutii() => _citeste(_kSolutii, Solutie.fromJson);
   Future<List<Comentariu>> _comentarii() => _citeste(_kComentarii, Comentariu.fromJson);
   Future<List<Vot>> _voturi() => _citeste(_kVoturi, Vot.fromJson);
+  Future<List<Evaluare>> _evaluari() => _citeste(_kEvaluari, Evaluare.fromJson);
 
   static String _verifica(String text, String? Function(String?) regula) {
     final eroare = regula(text);
@@ -241,6 +254,79 @@ class SolutiiRepository {
           likes: likes[id] ?? 0,
           dislikes: dislikes[id] ?? 0,
           votulMeu: aleMele[id],
+        ),
+    };
+  }
+
+  // ---- Evaluări (note 1–5) ----
+
+  /// Toate soluțiile nesterse ale unui autor, de la cea mai nouă.
+  Future<List<Solutie>> solutiileAutorului(String idAutor) async =>
+      (await _solutii()).where((s) => s.idAutor == idAutor && !s.stearsa).toList()
+        ..sort((a, b) => b.data.compareTo(a.data));
+
+  /// Dă sau schimbă nota (1–5) a unui utilizator pentru o soluție. Prima notă
+  /// de cel puțin 4 de la un evaluator aduce puncte autorului soluției (o
+  /// singură dată; nu și dacă problema a fost ștearsă). Aruncă
+  /// [ElementNegasitException] pentru o soluție inexistentă sau ștearsă,
+  /// [VotPropriuException] pentru propria soluție și [ArgumentError] pentru
+  /// o notă în afara intervalului.
+  Future<void> evalueaza({
+    required String idSolutie,
+    required String idEvaluator,
+    required int nota,
+  }) async {
+    if (nota < 1 || nota > 5) throw ArgumentError.value(nota, 'nota', 'trebuie să fie 1–5');
+    final solutie =
+        (await _solutii()).where((s) => s.id == idSolutie && !s.stearsa).firstOrNull;
+    if (solutie == null) throw ElementNegasitException(idSolutie);
+    if (solutie.idAutor == idEvaluator) throw const VotPropriuException();
+
+    final evaluari = await _evaluari();
+    final i = evaluari.indexWhere((e) => e.idSolutie == idSolutie && e.idEvaluator == idEvaluator);
+    final noua =
+        Evaluare(idSolutie: idSolutie, idEvaluator: idEvaluator, nota: nota, data: DateTime.now());
+    if (i == -1) {
+      evaluari.add(noua);
+    } else {
+      evaluari[i] = noua;
+    }
+    await _scrie(_kEvaluari, evaluari.map((e) => e.toJson()));
+
+    final problema =
+        (await _probleme.toate()).where((p) => p.id == solutie.idProblema).firstOrNull;
+    if (problema == null || problema.stare == StareProblema.eliminata) return;
+    await _recompense.pentruEvaluare(
+      autorSolutiei: solutie.idAutor,
+      idSolutie: idSolutie,
+      idProblema: solutie.idProblema,
+      idEvaluator: idEvaluator,
+      nota: nota,
+    );
+  }
+
+  /// Media, numărul evaluărilor și nota lui [idUtilizator] pentru fiecare
+  /// soluție din [ids].
+  Future<Map<String, RezumatEvaluari>> evaluariPentru(
+    Iterable<String> ids,
+    String? idUtilizator,
+  ) async {
+    final cautate = ids.toSet();
+    final note = <String, List<int>>{};
+    final aleMele = <String, int>{};
+    for (final e in await _evaluari()) {
+      if (!cautate.contains(e.idSolutie)) continue;
+      (note[e.idSolutie] ??= []).add(e.nota);
+      if (e.idEvaluator == idUtilizator) aleMele[e.idSolutie] = e.nota;
+    }
+    return {
+      for (final id in cautate)
+        id: RezumatEvaluari(
+          medie: (note[id]?.isEmpty ?? true)
+              ? 0
+              : note[id]!.reduce((a, b) => a + b) / note[id]!.length,
+          numar: note[id]?.length ?? 0,
+          notaMea: aleMele[id],
         ),
     };
   }
