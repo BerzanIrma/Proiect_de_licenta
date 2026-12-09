@@ -7,6 +7,7 @@ import '../avatar.dart';
 import '../categorie_iconita.dart';
 import '../data/categorii.dart';
 import '../data/probleme_repository.dart';
+import '../data/salvari_repository.dart';
 import '../data/solutii_repository.dart';
 import '../format_data.dart';
 import '../models/problema.dart';
@@ -44,11 +45,13 @@ class ProblemDetailScreen extends StatefulWidget {
   final Problema problema;
   final ProblemeRepository? probleme;
   final SolutiiRepository? solutii;
+  final SalvariRepository? salvari;
   const ProblemDetailScreen({
     super.key,
     required this.problema,
     this.probleme,
     this.solutii,
+    this.salvari,
   });
 
   @override
@@ -60,6 +63,32 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
       widget.probleme ?? ProblemeRepository();
   late final SolutiiRepository _solutii = widget.solutii ?? SolutiiRepository();
   final _cheieSolutii = GlobalKey<SectiuneSolutiiState>();
+  late final SalvariRepository _salvari = widget.salvari ?? SalvariRepository();
+  bool? _salvata; // null = se încarcă sau utilizator neautentificat
+
+  String? get _email => mounted
+      ? context.getInheritedWidgetOfExactType<AuthScope>()?.notifier?.utilizator?.email
+      : null;
+
+  Future<void> _citesteSalvarea() async {
+    final email = _email;
+    if (email == null) return;
+    final salvata = await _salvari.esteSalvata(email, _p.id);
+    if (mounted) setState(() => _salvata = salvata);
+  }
+
+  Future<void> _comutaSalvarea() async {
+    final email = _email;
+    if (email == null) return;
+    try {
+      final salvata = await _salvari.comuta(email, _p.id);
+      if (!mounted) return;
+      setState(() => _salvata = salvata);
+      _mesaj(salvata ? 'Problema a fost salvată.' : 'Problema a fost eliminată din salvate.');
+    } catch (_) {
+      if (mounted) _mesaj('Salvarea nu a reușit. Încearcă din nou.');
+    }
+  }
   late Problema _p = widget.problema;
   List<String> _fisiere = []; // căile de pe disc ale fotografiilor
   bool _lucreaza = false;
@@ -68,6 +97,7 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
   void initState() {
     super.initState();
     _rezolvaFotografii();
+    _citesteSalvarea();
   }
 
   Future<void> _rezolvaFotografii() async {
@@ -191,6 +221,15 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
           ),
           actions: [
+            if (email != null && _salvata != null)
+              IconButton(
+                tooltip: _salvata! ? 'Elimină din salvate' : 'Salvează',
+                icon: Icon(
+                  _salvata! ? Icons.bookmark : Icons.bookmark_border,
+                  color: _salvata! ? cGoldDeep : cBrown,
+                ),
+                onPressed: _comutaSalvarea,
+              ),
             if (eAutor)
               PopupMenuButton<_Actiune>(
                 tooltip: 'Acțiuni',

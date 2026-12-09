@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../screens/home.dart';
 import '../screens/new_problem.dart';
 import '../screens/profile.dart';
+import '../screens/saved.dart';
+import '../screens/search.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -17,7 +19,23 @@ class MainNavigation extends StatefulWidget {
 class _MainNavigationState extends State<MainNavigation> {
   int _index = 0;
   int _versiuneAcasa = 0; // crește ca Acasă să-și reîncarce lista
-  int _versiuneProfil = 0; // crește la fiecare deschidere a tabului Profil
+  // Cresc la fiecare deschidere a tabului, ca ecranul să se reîncarce.
+  int _versiuneCautare = 0;
+  int _versiuneSalvate = 0;
+  int _versiuneProfil = 0;
+
+  void _deschideTab(int i) => setState(() {
+        _index = i;
+        // Datele se pot schimba din alte ecrane (ex. o problemă salvată).
+        switch (i) {
+          case 1:
+            _versiuneCautare++;
+          case 2:
+            _versiuneSalvate++;
+          case 3:
+            _versiuneProfil++;
+        }
+      });
 
   Future<void> _problemaNoua() async {
     final publicata = await Navigator.of(context).push<bool>(MaterialPageRoute(
@@ -41,10 +59,10 @@ class _MainNavigationState extends State<MainNavigation> {
         body: IndexedStack(index: _index, children: [
           HomeScreen(
             versiune: _versiuneAcasa,
-            onCauta: () => setState(() => _index = 1),
+            onCauta: () => _deschideTab(1),
           ),
-          const EcranGol(titlu: 'Căutare'),
-          const EcranGol(titlu: 'Salvate'),
+          SearchScreen(versiune: _versiuneCautare),
+          SavedScreen(versiune: _versiuneSalvate),
           ProfileScreen(versiune: _versiuneProfil),
         ]),
         floatingActionButton: FloatingActionButton(
@@ -78,11 +96,7 @@ class _MainNavigationState extends State<MainNavigation> {
     final culoare = activ ? cBrown : cBrownSoft;
     return Expanded(
       child: InkWell(
-        onTap: () => setState(() {
-          _index = i;
-          // Punctele și listele se pot schimba din alte ecrane.
-          if (i == 3) _versiuneProfil++;
-        }),
+        onTap: () => _deschideTab(i),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(activ ? iconActiv : icon, color: culoare),
           const SizedBox(height: 2),
