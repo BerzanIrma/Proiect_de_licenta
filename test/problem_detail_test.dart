@@ -81,7 +81,7 @@ void main() {
     expect(find.text('Picură toată noaptea, chiar și strâns tare.'), findsOneWidget);
     expect(find.text('Instalații sanitare'), findsOneWidget);
     expect(find.text('Publicată'), findsOneWidget);
-    expect(find.text('● Urgență ridicată'), findsOneWidget);
+    expect(find.text('Urgență ridicată'), findsOneWidget);
     expect(find.text('Elena Rusu'), findsOneWidget);
     expect(find.text('Publicată pe 1 decembrie 2026'), findsOneWidget);
     expect(find.byTooltip('Acțiuni'), findsOneWidget);
@@ -184,7 +184,8 @@ void main() {
       child: MaterialApp(home: ProblemDetailScreen(problema: p, probleme: repo)),
     ));
     await asteapta(tester);
-    expect(find.text('Fotografii (2)'), findsOneWidget);
+    expect(find.text('Fotografii'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget); // bulina cu numărul
 
     await tester.tap(find.bySemanticsLabel('Mărește fotografia 2'));
     await asteapta(tester);

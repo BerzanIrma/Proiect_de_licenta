@@ -3,23 +3,20 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../auth/auth_service.dart';
+import '../avatar.dart';
+import '../categorie_iconita.dart';
 import '../data/categorii.dart';
 import '../data/probleme_repository.dart';
+import '../data/solutii_repository.dart';
+import '../format_data.dart';
 import '../models/problema.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'new_problem.dart';
+import 'sectiune_solutii.dart';
 
 /// Rezultatul cu care se închide ecranul de detalii după o ștergere.
 const rezultatStearsa = 'stearsa';
-
-const _luni = [
-  'ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie',
-  'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie',
-];
-
-/// „9 decembrie 2026”.
-String dataInRomana(DateTime d) => '${d.day} ${_luni[d.month - 1]} ${d.year}';
 
 /// Eticheta pentru starea unei probleme: (text, fundal, text).
 (String, Color, Color) etichetaStare(StareProblema s) => switch (s) {
@@ -46,7 +43,13 @@ enum _Actiune { modifica, rezolvata, publicaDinNou, sterge }
 class ProblemDetailScreen extends StatefulWidget {
   final Problema problema;
   final ProblemeRepository? probleme;
-  const ProblemDetailScreen({super.key, required this.problema, this.probleme});
+  final SolutiiRepository? solutii;
+  const ProblemDetailScreen({
+    super.key,
+    required this.problema,
+    this.probleme,
+    this.solutii,
+  });
 
   @override
   State<ProblemDetailScreen> createState() => _ProblemDetailScreenState();
@@ -55,6 +58,8 @@ class ProblemDetailScreen extends StatefulWidget {
 class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
   late final ProblemeRepository _probleme =
       widget.probleme ?? ProblemeRepository();
+  late final SolutiiRepository _solutii = widget.solutii ?? SolutiiRepository();
+  final _cheieSolutii = GlobalKey<SectiuneSolutiiState>();
   late Problema _p = widget.problema;
   List<String> _fisiere = []; // căile de pe disc ale fotografiilor
   bool _lucreaza = false;
@@ -173,14 +178,18 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
-    final eAutor = auth.utilizator?.email == _p.idAutor;
-    final autor = auth.numeDupaEmail(_p.idAutor) ?? _p.idAutor;
-    final (textStare, fundalStare, culoareStare) = etichetaStare(_p.stare);
-    final (textUrgenta, culoareUrgenta) = _urgente[_p.urgenta]!;
+    final email = auth.utilizator?.email;
+    final eAutor = email == _p.idAutor;
+    final poatePropune = email != null &&
+        const {StareProblema.publicata, StareProblema.rezolvata}.contains(_p.stare);
 
     return GradientBackground(
       child: Scaffold(
         appBar: AppBar(
+          title: const Text(
+            'Detalii problemă',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+          ),
           actions: [
             if (eAutor)
               PopupMenuButton<_Actiune>(
@@ -191,90 +200,38 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
                 itemBuilder: (_) => [
                   const PopupMenuItem(
                     value: _Actiune.modifica,
-                    child: Text('Modifică'),
+                    child: _ElementMeniu(Icons.edit_outlined, 'Modifică'),
                   ),
                   const PopupMenuItem(
                     value: _Actiune.rezolvata,
-                    child: Text('Marchează ca rezolvată'),
+                    child: _ElementMeniu(Icons.task_alt, 'Marchează ca rezolvată'),
                   ),
                   if (_p.stare == StareProblema.inCompletare)
                     const PopupMenuItem(
                       value: _Actiune.publicaDinNou,
-                      child: Text('Publică din nou'),
+                      child: _ElementMeniu(Icons.publish_outlined, 'Publică din nou'),
                     ),
                   const PopupMenuItem(
                     value: _Actiune.sterge,
-                    child: Text('Șterge', style: TextStyle(color: cWarnFg)),
+                    child: _ElementMeniu(Icons.delete_outline, 'Șterge', culoare: cWarnFg),
                   ),
                 ],
               ),
           ],
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
-            Text(
-              _p.titlu,
-              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Pill(categoriaDupaId(_p.idCategorie)?.denumire ?? 'Fără categorie'),
-                Pill(textStare, bg: fundalStare, fg: culoareStare),
-                Text(
-                  '● $textUrgenta',
-                  style: TextStyle(color: culoareUrgenta, fontSize: 13),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                const CircleAvatar(
-                  radius: 16,
-                  backgroundColor: cGold,
-                  child: Icon(Icons.person, size: 18, color: cBrown),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        autor,
-                        key: const Key('autor'),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      if (_p.dataPublicarii != null)
-                        Text(
-                          'Publicată pe ${dataInRomana(_p.dataPublicarii!)}',
-                          style: const TextStyle(color: cBrownSoft, fontSize: 13),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            SoftCard(
-              child: Text(
-                _p.descriere,
-                style: const TextStyle(fontSize: 15, height: 1.4),
-              ),
+            _CardProblema(
+              problema: _p,
+              autor: auth.numeDupaEmail(_p.idAutor) ?? _p.idAutor,
             ),
             if (_fisiere.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                'Fotografii (${_fisiere.length})',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-              ),
+              const SizedBox(height: 20),
+              _TitluSectiune('Fotografii', numar: _fisiere.length),
               const SizedBox(height: 10),
               SizedBox(
-                height: 110,
+                height: 104,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: _fisiere.length,
@@ -291,19 +248,221 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
                         ),
                       ),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: _Imagine(_fisiere[i], latura: 110, cacheWidth: 330),
+                        borderRadius: BorderRadius.circular(18),
+                        child: _Imagine(_fisiere[i], latura: 104, cacheWidth: 312),
                       ),
                     ),
                   ),
                 ),
               ),
             ],
+            const SizedBox(height: 28),
+            SectiuneSolutii(key: _cheieSolutii, problema: _p, solutii: _solutii),
           ],
         ),
+        bottomNavigationBar: poatePropune
+            ? _BaraPropunere(
+                nume: auth.utilizator!.nume,
+                email: email,
+                onTap: () => _cheieSolutii.currentState?.deschidePropunere(),
+              )
+            : null,
       ),
     );
   }
+}
+
+/// Titlul unei secțiuni, cu numărul de elemente într-o bulină.
+class _TitluSectiune extends StatelessWidget {
+  final String text;
+  final int numar;
+  const _TitluSectiune(this.text, {required this.numar});
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Text(text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+            decoration: BoxDecoration(color: cGoldSoft, borderRadius: BorderRadius.circular(10)),
+            child: Text('$numar',
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          ),
+        ],
+      );
+}
+
+class _ElementMeniu extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final Color culoare;
+  const _ElementMeniu(this.icon, this.text, {this.culoare = cBrown});
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 20, color: culoare),
+          const SizedBox(width: 12),
+          Flexible(child: Text(text, style: TextStyle(color: culoare))),
+        ],
+      );
+}
+
+/// Cardul de sus: categoria, titlul, starea, urgența, descrierea și autorul.
+class _CardProblema extends StatelessWidget {
+  final Problema problema;
+  final String autor;
+  const _CardProblema({required this.problema, required this.autor});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = problema;
+    final (textStare, fundalStare, culoareStare) = etichetaStare(p.stare);
+    final (textUrgenta, culoareUrgenta) = _urgente[p.urgenta]!;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: cCream.withAlpha(240),
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(color: Colors.brown.withAlpha(25), blurRadius: 18, offset: const Offset(0, 6)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [cGoldSoft, cGold]),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(iconitaCategorie(p.idCategorie), size: 22, color: cBrown),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  categoriaDupaId(p.idCategorie)?.denumire ?? 'Fără categorie',
+                  style: const TextStyle(
+                      color: cBrownSoft, fontSize: 14, fontWeight: FontWeight.w500),
+                ),
+              ),
+              Pill(textStare, bg: fundalStare, fg: culoareStare),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            p.titlu,
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, height: 1.2),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(Icons.circle, size: 9, color: culoareUrgenta),
+              const SizedBox(width: 6),
+              Text(textUrgenta,
+                  style: TextStyle(color: culoareUrgenta, fontSize: 13, fontWeight: FontWeight.w500)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(p.descriere, style: const TextStyle(fontSize: 15, height: 1.5)),
+          const SizedBox(height: 18),
+          Divider(height: 1, color: cBrownSoft.withAlpha(50)),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              AvatarInitiale(nume: autor, email: p.idAutor, raza: 18),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(autor,
+                        key: const Key('autor'),
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    if (p.dataPublicarii != null)
+                      Text(
+                        'Publicată pe ${dataInRomana(p.dataPublicarii!)}',
+                        style: const TextStyle(color: cBrownSoft, fontSize: 13),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bara fixă de jos, ca într-o aplicație de mesaje: deschide formularul
+/// pentru o soluție nouă.
+class _BaraPropunere extends StatelessWidget {
+  final String nume;
+  final String email;
+  final VoidCallback onTap;
+  const _BaraPropunere({required this.nume, required this.email, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          color: cCream,
+          boxShadow: [
+            BoxShadow(color: Colors.brown.withAlpha(30), blurRadius: 16, offset: const Offset(0, -4)),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: Row(
+              children: [
+                AvatarInitiale(nume: nume, email: email, raza: 18),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    label: 'Propune o soluție',
+                    excludeSemantics: true,
+                    child: Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      child: InkWell(
+                        key: const Key('bara_propunere'),
+                        borderRadius: BorderRadius.circular(24),
+                        onTap: onTap,
+                        child: const Padding(
+                          padding: EdgeInsets.fromLTRB(18, 8, 6, 8),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text('Propune o soluție…',
+                                    style: TextStyle(color: cBrownSoft, fontSize: 15)),
+                              ),
+                              CircleAvatar(
+                                radius: 17,
+                                backgroundColor: cBrown,
+                                child: Icon(Icons.lightbulb_outline, size: 18, color: cGold),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 }
 
 class _Imagine extends StatelessWidget {

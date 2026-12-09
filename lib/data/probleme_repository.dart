@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/problema.dart';
+import 'id_nou.dart';
 
 class ProblemaNegasitaException implements Exception {
   final String id;
@@ -44,14 +44,6 @@ class ProblemeRepository {
         .setString(_kProbleme, jsonEncode(probleme.map((p) => p.toJson()).toList()));
   }
 
-  static String _idNou() {
-    final r = Random.secure();
-    final aleator = List<int>.generate(8, (_) => r.nextInt(256))
-        .map((b) => b.toRadixString(16).padLeft(2, '0'))
-        .join();
-    return '${DateTime.now().microsecondsSinceEpoch}-$aleator';
-  }
-
   /// Salvează o problemă nouă. Id-ul primit este ignorat: repository-ul
   /// generează unul nou și întoarce problema așa cum a fost salvată.
   ///
@@ -64,7 +56,7 @@ class ProblemeRepository {
     Problema problema, {
     List<String> fotografii = const [],
   }) async {
-    final id = _idNou();
+    final id = idNou();
     final relative = <String>[];
     try {
       if (fotografii.isNotEmpty) {

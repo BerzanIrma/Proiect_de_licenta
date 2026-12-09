@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../auth/auth_service.dart';
+import '../categorie_iconita.dart';
 import '../data/categorii.dart';
 import '../data/probleme_repository.dart';
 import '../data/solutii_repository.dart';
@@ -158,7 +159,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _deschide(Problema p) async {
     final rezultat = await Navigator.of(context).push<String>(MaterialPageRoute(
-      builder: (_) => ProblemDetailScreen(problema: p, probleme: _probleme),
+      builder: (_) =>
+          ProblemDetailScreen(problema: p, probleme: _probleme, solutii: _solutii),
     ));
     if (!mounted) return;
     if (rezultat == rezultatStearsa) {
@@ -271,15 +273,6 @@ class _CardProblema extends StatelessWidget {
   const _CardProblema(
       {required this.problema, required this.numarSolutii, required this.onTap});
 
-  static const _iconite = <String, IconData>{
-    'electrocasnice': Icons.local_laundry_service_outlined,
-    'instalatii_sanitare': Icons.water_drop_outlined,
-    'electricitate': Icons.bolt_outlined,
-    'incalzire_climatizare': Icons.thermostat_outlined,
-    'reparatii_intretinere': Icons.handyman_outlined,
-    'curatenie_igiena': Icons.cleaning_services_outlined,
-  };
-
   static const _urgenta = <NivelUrgenta, (String, Color)>{
     NivelUrgenta.scazut: ('Urgență scăzută', cGreenFg),
     NivelUrgenta.mediu: ('Urgență medie', cOrange),
@@ -301,8 +294,7 @@ class _CardProblema extends StatelessWidget {
           decoration: BoxDecoration(
               gradient: const LinearGradient(colors: [cGoldSoft, cGold]),
               borderRadius: BorderRadius.circular(18)),
-          child: Icon(_iconite[problema.idCategorie] ?? Icons.home_repair_service_outlined,
-              size: 28),
+          child: Icon(iconitaCategorie(problema.idCategorie), size: 28),
         ),
         const SizedBox(width: 14),
         Expanded(
