@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:asistenta_casnica/features/auth/auth_service.dart';
 import 'package:asistenta_casnica/features/auth/widgets/auth_widgets.dart';
@@ -5,9 +7,15 @@ import 'package:asistenta_casnica/features/auth/login_screen.dart';
 import 'package:asistenta_casnica/app/main_navigation.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
+import 'package:asistenta_casnica/data/servicii/supabase_conexiune.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Doar conexiunea: login-ul și datele rămân deocamdată locale.
+  if (await initializeazaSupabase()) {
+    // Nu blocăm pornirea: rezultatul apare în consolă când vine răspunsul.
+    unawaited(verificaConexiuneaSupabase());
+  }
   final auth = AuthService()..init();
   runApp(App(auth: auth));
 }

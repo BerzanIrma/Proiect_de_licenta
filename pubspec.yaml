@@ -38,6 +38,7 @@ dependencies:
   crypto: ^3.0.8
   image_picker: ^1.2.4
   path_provider: ^2.1.6
+  supabase_flutter: ^2.18.4
 
 dev_dependencies:
   flutter_test:

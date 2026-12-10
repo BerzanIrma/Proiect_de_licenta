@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Pentru Supabase (în debug e deja adăugată automat, în release nu). -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="asistenta_casnica"
         android:name="${applicationName}"
