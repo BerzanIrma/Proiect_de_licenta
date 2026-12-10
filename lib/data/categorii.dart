@@ -1,4 +1,4 @@
-import '../models/categorie.dart';
+import 'package:asistenta_casnica/data/models/categorie.dart';
 
 /// Lista fixă de categorii. Id-urile sunt stabile: sunt salvate în probleme.
 const categorii = <Categorie>[

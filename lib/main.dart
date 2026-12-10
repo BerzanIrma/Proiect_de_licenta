@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'auth/auth_service.dart';
-import 'auth/auth_widgets.dart';
-import 'auth/login_screen.dart';
-import 'navigation/main_navigation.dart';
-import 'theme.dart';
-import 'widgets.dart';
+import 'package:asistenta_casnica/features/auth/auth_service.dart';
+import 'package:asistenta_casnica/features/auth/widgets/auth_widgets.dart';
+import 'package:asistenta_casnica/features/auth/login_screen.dart';
+import 'package:asistenta_casnica/app/main_navigation.dart';
+import 'package:asistenta_casnica/core/tema/tema.dart';
+import 'package:asistenta_casnica/core/widgets/comune.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,14 +41,22 @@ class AuthGate extends StatelessWidget {
       return const GradientBackground(
         child: Scaffold(
           body: Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              AppLogo(size: 88),
-              SizedBox(height: 18),
-              Text('Asistență casnică',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-              SizedBox(height: 4),
-              Text('Comunitatea care repară', style: TextStyle(color: cBrownSoft)),
-            ]),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppLogo(size: 88),
+                SizedBox(height: 18),
+                Text(
+                  'Asistență casnică',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Comunitatea care repară',
+                  style: TextStyle(color: cTextFin),
+                ),
+              ],
+            ),
           ),
         ),
       );

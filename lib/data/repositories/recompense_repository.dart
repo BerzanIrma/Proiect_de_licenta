@@ -1,0 +1,102 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:asistenta_casnica/core/config/puncte.dart';
+import 'package:asistenta_casnica/data/models/recompensa.dart';
+import 'package:asistenta_casnica/core/utils/id_nou.dart';
+
+/// Păstrează recompensele local, în SharedPreferences. Regulile „o singură
+/// dată” sunt aici, ca să nu depindă de ecranul din care vine acțiunea.
+class RecompenseRepository {
+  static const _kRecompense = 'recompense';
+
+  Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
+
+  Future<List<Recompensa>> _toate() async {
+    final raw = (await _prefs).getString(_kRecompense);
+    if (raw == null) return [];
+    return (jsonDecode(raw) as List)
+        .map((e) => Recompensa.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  Future<Recompensa> _adauga(List<Recompensa> toate, Recompensa r) async {
+    await (await _prefs).setString(
+      _kRecompense,
+      jsonEncode([...toate, r].map((x) => x.toJson()).toList()),
+    );
+    return r;
+  }
+
+  /// Recompensele unui utilizator, de la cea mai nouă.
+  Future<List<Recompensa>> alUtilizatorului(String idUtilizator) async =>
+      (await _toate()).where((r) => r.idUtilizator == idUtilizator).toList()
+        ..sort((a, b) => b.data.compareTo(a.data));
+
+  Future<int> puncte(String idUtilizator) async =>
+      (await alUtilizatorului(idUtilizator))
+          .fold<int>(0, (s, r) => s + r.puncte);
+
+  /// +[puncteEvaluareBuna] pentru [autorSolutiei], dacă [nota] e cel puțin
+  /// [notaMinimaPentruPuncte] și evaluatorul nu a mai adus puncte acestei
+  /// soluții. Întoarce recompensa sau null dacă nu s-a acordat.
+  Future<Recompensa?> pentruEvaluare({
+    required String autorSolutiei,
+    required String idSolutie,
+    required String idProblema,
+    required String idEvaluator,
+    required int nota,
+  }) async {
+    if (nota < notaMinimaPentruPuncte) return null;
+    final toate = await _toate();
+    final dejaDat = toate.any(
+      (r) =>
+          r.tip == TipRecompensa.evaluareBuna &&
+          r.idSolutie == idSolutie &&
+          r.idEvaluator == idEvaluator,
+    );
+    if (dejaDat) return null;
+    return _adauga(
+      toate,
+      Recompensa(
+        id: idNou(),
+        tip: TipRecompensa.evaluareBuna,
+        idUtilizator: autorSolutiei,
+        puncte: puncteEvaluareBuna,
+        data: DateTime.now(),
+        idProblema: idProblema,
+        idSolutie: idSolutie,
+        idEvaluator: idEvaluator,
+        nota: nota,
+      ),
+    );
+  }
+
+  /// +[puncteProblemaRezolvata] pentru autorul problemei, o singură dată pe
+  /// problemă. Întoarce recompensa sau null dacă fusese deja acordată.
+  Future<Recompensa?> pentruProblemaRezolvata({
+    required String autorProblemei,
+    required String idProblema,
+  }) async {
+    final toate = await _toate();
+    if (toate.any(
+      (r) =>
+          r.tip == TipRecompensa.problemaRezolvata &&
+          r.idProblema == idProblema,
+    )) {
+      return null;
+    }
+    return _adauga(
+      toate,
+      Recompensa(
+        id: idNou(),
+        tip: TipRecompensa.problemaRezolvata,
+        idUtilizator: autorProblemei,
+        puncte: puncteProblemaRezolvata,
+        data: DateTime.now(),
+        idProblema: idProblema,
+      ),
+    );
+  }
+}

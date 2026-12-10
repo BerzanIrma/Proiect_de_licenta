@@ -1,0 +1,222 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:asistenta_casnica/data/models/problema.dart';
+import 'package:asistenta_casnica/core/utils/id_nou.dart';
+import 'package:asistenta_casnica/data/repositories/recompense_repository.dart';
+
+class ProblemaNegasitaException implements Exception {
+  final String id;
+  const ProblemaNegasitaException(this.id);
+  @override
+  String toString() => 'Problema cu id-ul $id nu există.';
+}
+
+/// Păstrează problemele local (pe dispozitiv), în SharedPreferences, ca JSON.
+/// Ecranele folosesc doar metodele de mai jos: adauga, toate, modifica, sterge.
+/// Când trecem la Supabase, înlocuim doar această clasă, cu aceleași metode.
+class ProblemeRepository {
+  static const _kProbleme = 'probleme';
+  static const _folderFotografii = 'fotografii';
+
+  /// Folderul aplicației în care se copiază fotografiile. În teste se
+  /// înlocuiește cu un folder temporar.
+  final Future<Directory> Function() _folderAplicatie;
+
+  final RecompenseRepository _recompense;
+
+  ProblemeRepository({
+    Future<Directory> Function()? folderAplicatie,
+    RecompenseRepository? recompense,
+  }) : _folderAplicatie = folderAplicatie ?? getApplicationDocumentsDirectory,
+       _recompense = recompense ?? RecompenseRepository();
+
+  Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
+
+  Future<List<Problema>> _citeste() async {
+    final raw = (await _prefs).getString(_kProbleme);
+    if (raw == null) return [];
+    return (jsonDecode(raw) as List)
+        .map((e) => Problema.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  Future<void> _scrie(List<Problema> probleme) async {
+    await (await _prefs).setString(
+      _kProbleme,
+      jsonEncode(probleme.map((p) => p.toJson()).toList()),
+    );
+  }
+
+  /// Salvează o problemă nouă. Id-ul primit este ignorat: repository-ul
+  /// generează unul nou și întoarce problema așa cum a fost salvată.
+  ///
+  /// [fotografii] sunt căi către fișiere temporare (de la cameră sau galerie).
+  /// Se copiază în folderul aplicației, iar problema păstrează căile relative,
+  /// pentru că pe iOS calea completă a folderului se schimbă la actualizări.
+  /// Dacă ceva eșuează, fișierele deja copiate se șterg și problema nu se
+  /// salvează.
+  Future<Problema> adauga(
+    Problema problema, {
+    List<String> fotografii = const [],
+  }) async {
+    final id = idNou();
+    final relative = <String>[];
+    try {
+      if (fotografii.isNotEmpty) {
+        final baza = await _folderAplicatie();
+        final folder = Directory('${baza.path}/$_folderFotografii/$id');
+        await folder.create(recursive: true);
+        for (var i = 0; i < fotografii.length; i++) {
+          final rel =
+              '$_folderFotografii/$id/${i + 1}${_extensie(fotografii[i])}';
+          await File(fotografii[i]).copy('${baza.path}/$rel');
+          relative.add(rel);
+        }
+      }
+      final probleme = await _citeste();
+      final noua = problema.copyWith(id: id, fotografii: relative);
+      probleme.add(noua);
+      await _scrie(probleme);
+      return noua;
+    } catch (_) {
+      await _stergeFotografii(id);
+      rethrow;
+    }
+  }
+
+  static String _extensie(String cale) {
+    final nume = cale.split(Platform.pathSeparator).last.split('/').last;
+    final punct = nume.lastIndexOf('.');
+    return punct > 0 ? nume.substring(punct).toLowerCase() : '.jpg';
+  }
+
+  /// Fișierul de pe disc pentru o cale salvată în [Problema.fotografii].
+  Future<File> fisierFotografie(String caleRelativa) async =>
+      File('${(await _folderAplicatie()).path}/$caleRelativa');
+
+  Future<void> _stergeFotografii(String id) async {
+    try {
+      final folder = Directory(
+        '${(await _folderAplicatie()).path}/$_folderFotografii/$id',
+      );
+      if (await folder.exists()) await folder.delete(recursive: true);
+    } catch (_) {
+      // Fișierele rămase nu împiedică ștergerea problemei.
+    }
+  }
+
+  /// Toate problemele salvate, în ordinea în care au fost adăugate.
+  Future<List<Problema>> toate() => _citeste();
+
+  /// Înlocuiește problema cu același id. Aruncă [ProblemaNegasitaException]
+  /// dacă nu există. Întoarce problema așa cum a fost salvată.
+  ///
+  /// Fără [fotografii], pozele rămân cele din [problema]. Cu [fotografii],
+  /// lista e cea finală: căile deja salvate rămân, căile temporare (poze noi)
+  /// se copiază, iar pozele scoase din listă se șterg după salvare. Dacă o
+  /// copiere eșuează, problema rămâne neschimbată.
+  Future<Problema> modifica(
+    Problema problema, {
+    List<String>? fotografii,
+  }) async {
+    final probleme = await _citeste();
+    final i = probleme.indexWhere((p) => p.id == problema.id);
+    if (i == -1) throw ProblemaNegasitaException(problema.id);
+    final vechi = probleme[i].fotografii;
+    if (fotografii == null ||
+        (fotografii.every(vechi.contains) &&
+            vechi.every(fotografii.contains))) {
+      // Pozele nu se schimbă (eventual doar ordinea): nu atingem discul.
+      if (fotografii != null) {
+        problema = problema.copyWith(fotografii: fotografii);
+      }
+      probleme[i] = problema;
+      await _scrie(probleme);
+      return problema;
+    }
+
+    final baza = await _folderAplicatie();
+    final copiate = <String>[];
+    final finale = <String>[];
+    try {
+      final marca = DateTime.now().microsecondsSinceEpoch;
+      for (final (n, cale) in fotografii.indexed) {
+        if (vechi.contains(cale)) {
+          finale.add(cale);
+          continue;
+        }
+        final rel =
+            '$_folderFotografii/${problema.id}/$marca-${n + 1}${_extensie(cale)}';
+        await Directory('${baza.path}/$_folderFotografii/${problema.id}')
+            .create(recursive: true);
+        await File(cale).copy('${baza.path}/$rel');
+        copiate.add(rel);
+        finale.add(rel);
+      }
+      final salvata = problema.copyWith(fotografii: finale);
+      probleme[i] = salvata;
+      await _scrie(probleme);
+      for (final rel in vechi.where((c) => !finale.contains(c))) {
+        await _stergeFisier(baza, rel);
+      }
+      return salvata;
+    } catch (_) {
+      for (final rel in copiate) {
+        await _stergeFisier(baza, rel);
+      }
+      rethrow;
+    }
+  }
+
+  static Future<void> _stergeFisier(Directory baza, String rel) async {
+    try {
+      final f = File('${baza.path}/$rel');
+      if (await f.exists()) await f.delete();
+    } catch (_) {
+      // Un fișier rămas pe disc nu strică datele problemei.
+    }
+  }
+
+  /// Marchează ca rezolvată o problemă publicată și dă autorului punctele
+  /// pentru asta (o singură dată pe problemă). Aruncă [StateError] dacă
+  /// problema nu e publicată.
+  Future<Problema> marcheazaRezolvata(String id) async {
+    final p = (await _citeste()).where((p) => p.id == id).firstOrNull;
+    if (p == null) throw ProblemaNegasitaException(id);
+    if (p.stare != StareProblema.publicata) {
+      throw StateError('Doar o problemă publicată poate fi marcată rezolvată.');
+    }
+    final rezolvata = await modifica(
+      p.copyWith(stare: StareProblema.rezolvata),
+    );
+    await _recompense.pentruProblemaRezolvata(
+      autorProblemei: p.idAutor,
+      idProblema: id,
+    );
+    return rezolvata;
+  }
+
+  /// Ștergere logică: problema trece în starea „eliminată” și nu mai apare
+  /// în liste, dar datele și fotografiile rămân.
+  Future<Problema> elimina(String id) async {
+    final p = (await _citeste()).where((p) => p.id == id).firstOrNull;
+    if (p == null) throw ProblemaNegasitaException(id);
+    return modifica(p.copyWith(stare: StareProblema.eliminata));
+  }
+
+  /// Șterge definitiv problema cu id-ul dat (și pozele ei). Ecranele folosesc
+  /// [elimina]; aceasta rămâne pentru curățenie. Aruncă [ProblemaNegasitaException]
+  /// dacă nu există.
+  Future<void> sterge(String id) async {
+    final probleme = await _citeste();
+    final inainte = probleme.length;
+    probleme.removeWhere((p) => p.id == id);
+    if (probleme.length == inainte) throw ProblemaNegasitaException(id);
+    await _scrie(probleme);
+    await _stergeFotografii(id);
+  }
+}
