@@ -126,6 +126,10 @@ class SolutiiRepository {
           .toList()
         ..sort((a, b) => a.data.compareTo(b.data));
 
+  /// Soluția cu id-ul dat, chiar dacă e ștearsă (pentru moderare), sau null.
+  Future<Solutie?> solutieDupaId(String id) async =>
+      (await _solutii()).where((s) => s.id == id).firstOrNull;
+
   /// Aruncă [TextInvalidException] dacă textul nu respectă regulile.
   Future<Solutie> adaugaSolutie({
     required String idProblema,
@@ -176,6 +180,10 @@ class SolutiiRepository {
           .where((c) => c.idSolutie == idSolutie && !c.sters)
           .toList()
         ..sort((a, b) => a.data.compareTo(b.data));
+
+  /// Comentariul cu id-ul dat, chiar dacă e șters (pentru moderare), sau null.
+  Future<Comentariu?> comentariuDupaId(String id) async =>
+      (await _comentarii()).where((c) => c.id == id).firstOrNull;
 
   /// Aruncă [TextInvalidException] dacă textul nu respectă regulile și
   /// [ElementNegasitException] dacă soluția nu există (sau e ștearsă).

@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:asistenta_casnica/data/models/problema.dart';
+import 'package:asistenta_casnica/data/models/raportare.dart';
 import 'package:asistenta_casnica/core/utils/id_nou.dart';
 import 'package:asistenta_casnica/data/repositories/recompense_repository.dart';
 
@@ -18,8 +19,19 @@ class ProblemaNegasitaException implements Exception {
 /// Păstrează problemele local (pe dispozitiv), în SharedPreferences, ca JSON.
 /// Ecranele folosesc doar metodele de mai jos: adauga, toate, modifica, sterge.
 /// Când trecem la Supabase, înlocuim doar această clasă, cu aceleași metode.
+/// Utilizatorul a raportat deja acest conținut.
+class RaportareDuplicataException implements Exception {
+  const RaportareDuplicataException();
+  @override
+  String toString() => 'Ai raportat deja acest conținut.';
+}
+
 class ProblemeRepository {
   static const _kProbleme = 'probleme';
+  static const _kRaportari = 'raportari';
+
+  /// Lungimea maximă a textului opțional dintr-o raportare.
+  static const textRaportareMax = 500;
   static const _folderFotografii = 'fotografii';
 
   /// Folderul aplicației în care se copiază fotografiile. În teste se
@@ -218,5 +230,91 @@ class ProblemeRepository {
     if (probleme.length == inainte) throw ProblemaNegasitaException(id);
     await _scrie(probleme);
     await _stergeFotografii(id);
+  }
+
+  // ---- Raportări ----
+
+  Future<List<Raportare>> _citesteRaportari() async {
+    final raw = (await _prefs).getString(_kRaportari);
+    if (raw == null) return [];
+    return (jsonDecode(raw) as List)
+        .map((e) => Raportare.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  Future<void> _scrieRaportari(List<Raportare> raportari) async {
+    await (await _prefs).setString(
+      _kRaportari,
+      jsonEncode(raportari.map((r) => r.toJson()).toList()),
+    );
+  }
+
+  /// Salvează raportarea unei probleme, soluții sau a unui comentariu, în
+  /// starea „în așteptare”. Aruncă [RaportareDuplicataException] dacă
+  /// utilizatorul a raportat deja același conținut. Textul gol devine null.
+  Future<Raportare> raporteaza({
+    required TipContinut tip,
+    required String idContinut,
+    required String idUtilizator,
+    required MotivRaportare motiv,
+    String? text,
+  }) async {
+    final raportari = await _citesteRaportari();
+    if (raportari.any(
+      (r) =>
+          r.tip == tip &&
+          r.idContinut == idContinut &&
+          r.idUtilizator == idUtilizator,
+    )) {
+      throw const RaportareDuplicataException();
+    }
+    final curat = text?.trim() ?? '';
+    final noua = Raportare(
+      id: idNou(),
+      tip: tip,
+      idContinut: idContinut,
+      idUtilizator: idUtilizator,
+      motiv: motiv,
+      text: curat.isEmpty
+          ? null
+          : curat.length > textRaportareMax
+          ? curat.substring(0, textRaportareMax)
+          : curat,
+      data: DateTime.now(),
+    );
+    raportari.add(noua);
+    await _scrieRaportari(raportari);
+    return noua;
+  }
+
+  /// true dacă utilizatorul a raportat deja conținutul dat.
+  Future<bool> aRaportat({
+    required TipContinut tip,
+    required String idContinut,
+    required String idUtilizator,
+  }) async => (await _citesteRaportari()).any(
+    (r) =>
+        r.tip == tip &&
+        r.idContinut == idContinut &&
+        r.idUtilizator == idUtilizator,
+  );
+
+  /// Toate raportările, opțional doar cele cu starea [stare], cele mai noi
+  /// primele.
+  Future<List<Raportare>> raportari({StareRaportare? stare}) async =>
+      (await _citesteRaportari())
+          .where((r) => stare == null || r.stare == stare)
+          .toList()
+        ..sort((a, b) => b.data.compareTo(a.data));
+
+  /// Marchează raportarea ca rezolvată. Aruncă [StateError] dacă nu există.
+  Future<Raportare> rezolvaRaportarea(String id) async {
+    final raportari = await _citesteRaportari();
+    final i = raportari.indexWhere((r) => r.id == id);
+    if (i == -1) throw StateError('Raportarea cu id-ul $id nu există.');
+    final rezolvata = raportari[i].copyWith(stare: StareRaportare.rezolvata);
+    raportari[i] = rezolvata;
+    await _scrieRaportari(raportari);
+    return rezolvata;
   }
 }

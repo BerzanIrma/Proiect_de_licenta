@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:asistenta_casnica/features/auth/auth_service.dart';
 import 'package:asistenta_casnica/core/widgets/avatar.dart';
+import 'package:asistenta_casnica/core/widgets/dialog_raportare.dart';
+import 'package:asistenta_casnica/data/models/raportare.dart';
+import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
 import 'package:asistenta_casnica/data/repositories/solutii_repository.dart';
 import 'package:asistenta_casnica/core/utils/format_data.dart';
 import 'package:asistenta_casnica/data/models/comentariu.dart';
@@ -20,22 +23,42 @@ import 'package:asistenta_casnica/features/solutii/widgets/solutii_widgets.dart'
 class SectiuneSolutii extends StatefulWidget {
   final Problema problema;
   final SolutiiRepository solutii;
+
+  /// Unde se salvează raportările soluțiilor și comentariilor.
+  final ProblemeRepository? probleme;
+
+  /// Soluția cu comentariile deschise de la început (ex. la deschiderea unui
+  /// comentariu raportat).
+  final String? discutieDeschisa;
   const SectiuneSolutii({
     super.key,
     required this.problema,
     required this.solutii,
+    this.probleme,
+    this.discutieDeschisa,
   });
 
   @override
   State<SectiuneSolutii> createState() => SectiuneSolutiiState();
 }
 
-enum _ActiuneSolutie { modifica, sterge }
+enum _ActiuneSolutie { modifica, sterge, raporteaza }
 
 enum OrdineSolutii { apreciate, noi }
 
 class SectiuneSolutiiState extends State<SectiuneSolutii> {
   SolutiiRepository get _repo => widget.solutii;
+  late final ProblemeRepository _probleme =
+      widget.probleme ?? ProblemeRepository();
+
+  Future<void> _raporteaza(TipContinut tip, String id, String email) =>
+      raporteazaContinut(
+        context,
+        repo: _probleme,
+        tip: tip,
+        idContinut: id,
+        email: email,
+      );
 
   List<Solutie>? _lista; // null = se încarcă
   Map<String, List<Comentariu>> _comentarii = {};
@@ -79,6 +102,8 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
   @override
   void initState() {
     super.initState();
+    final discutie = widget.discutieDeschisa;
+    if (discutie != null) _deschise.add(discutie);
     _incarca();
   }
 
@@ -288,6 +313,9 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
           () => _repo.stergeSolutie(s.id),
           reusit: 'Soluția a fost ștearsă.',
         );
+      case _ActiuneSolutie.raporteaza:
+        final email = AuthScope.of(context).utilizator?.email;
+        if (email != null) await _raporteaza(TipContinut.solutie, s.id, email);
     }
   }
 
@@ -600,6 +628,20 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                       ),
                     ],
                   )
+                else if (email != null && !eAutor)
+                  PopupMenuButton<_ActiuneSolutie>(
+                    key: ValueKey('actiuni-solutie-${s.id}'),
+                    tooltip: 'Mai multe',
+                    color: cSuprafata,
+                    icon: const Icon(Icons.more_horiz, color: cTextFin),
+                    onSelected: (a) => _actiuneSolutie(s, a),
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: _ActiuneSolutie.raporteaza,
+                        child: Text('Raportează'),
+                      ),
+                    ],
+                  )
                 else
                   const SizedBox(width: 12),
               ],
@@ -825,6 +867,19 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                         onPressed: _lucreaza
                             ? null
                             : () => _stergeComentariu(c),
+                      )
+                    else if (email != null)
+                      IconButton(
+                        key: ValueKey('raporteaza-comentariu-${c.id}'),
+                        tooltip: 'Raportează comentariul',
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(
+                          Icons.outlined_flag,
+                          size: 18,
+                          color: cTextFin,
+                        ),
+                        onPressed: () =>
+                            _raporteaza(TipContinut.comentariu, c.id, email),
                       ),
                   ],
                 ),

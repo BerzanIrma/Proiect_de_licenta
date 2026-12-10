@@ -2,18 +2,26 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Rolul unui cont. Administratorul vede în Profil secțiunea „Administrare”.
+enum RolUtilizator { utilizator, administrator }
 
 class Utilizator {
   final String nume;
   final String email;
   final DateTime membruDin;
+  final RolUtilizator rol;
   const Utilizator({
     required this.nume,
     required this.email,
     required this.membruDin,
+    this.rol = RolUtilizator.utilizator,
   });
+
+  bool get esteAdministrator => rol == RolUtilizator.administrator;
 
   String get initiale {
     final parti = nume
@@ -30,12 +38,15 @@ class Utilizator {
     'nume': nume,
     'email': email,
     'membruDin': membruDin.toIso8601String(),
+    'rol': rol.name,
   };
 
   factory Utilizator.fromJson(Map<String, dynamic> j) => Utilizator(
     nume: j['nume'] as String,
     email: j['email'] as String,
     membruDin: DateTime.parse(j['membruDin'] as String),
+    // Conturile create înainte de roluri sunt utilizatori obișnuiți.
+    rol: RolUtilizator.values.asNameMap()[j['rol']] ?? RolUtilizator.utilizator,
   );
 }
 
@@ -54,6 +65,21 @@ class AuthService extends ChangeNotifier {
   static const _kConturi = 'auth_conturi';
   static const _kSesiune = 'auth_sesiune';
 
+  // ===========================================================================
+  // ⚠️ DOAR PENTRU DEZVOLTARE — contul de test al administratorului.
+  // Se creează local, la prima pornire, numai în modul debug, ca să putem
+  // vedea raportările. În PASUL 14 se șterge tot acest bloc (și
+  // [_creeazaAdministratorDeTest]): rolul de administrator va veni din
+  // Supabase, nu dintr-un cont creat pe dispozitiv.
+  // ===========================================================================
+  static const emailAdministratorTest = 'admin@asistenta.md';
+  static const parolaAdministratorTest = 'admin123';
+
+  /// Dacă se creează contul de test la pornire. Implicit doar în debug.
+  final bool contAdministratorDeTest;
+
+  AuthService({this.contAdministratorDeTest = kDebugMode});
+
   SharedPreferences? _prefs;
   Utilizator? _utilizator;
   bool _initializat = false;
@@ -64,6 +90,7 @@ class AuthService extends ChangeNotifier {
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
+    if (contAdministratorDeTest) await _creeazaAdministratorDeTest();
     final email = _prefs!.getString(_kSesiune);
     if (email != null) {
       final cont = _conturi()[email];
@@ -86,6 +113,25 @@ class AuthService extends ChangeNotifier {
   Future<void> _salveazaConturi(Map<String, dynamic> c) =>
       _prefs!.setString(_kConturi, jsonEncode(c));
 
+  /// ⚠️ DOAR PENTRU DEZVOLTARE (se elimină în pasul 14, vezi mai sus).
+  /// Creează contul de administrator dacă nu există deja.
+  Future<void> _creeazaAdministratorDeTest() async {
+    final conturi = _conturi();
+    if (conturi.containsKey(emailAdministratorTest)) return;
+    final salt = _saltNou();
+    conturi[emailAdministratorTest] = {
+      'salt': salt,
+      'hash': _hash(parolaAdministratorTest, salt),
+      'user': Utilizator(
+        nume: 'Administrator',
+        email: emailAdministratorTest,
+        membruDin: DateTime.now(),
+        rol: RolUtilizator.administrator,
+      ).toJson(),
+    };
+    await _salveazaConturi(conturi);
+  }
+
   static String _hash(String parola, String salt) =>
       sha256.convert(utf8.encode('$salt:$parola')).toString();
 
@@ -103,15 +149,22 @@ class AuthService extends ChangeNotifier {
   }) async {
     await Future.delayed(const Duration(milliseconds: 500));
     final e = _normalizeaza(email);
+    if (e == emailAdministratorTest) {
+      throw const AuthException(
+        'Acest email este rezervat. Folosește altă adresă.',
+      );
+    }
     final conturi = _conturi();
     if (conturi.containsKey(e)) {
       throw const AuthException('Există deja un cont cu acest email.');
     }
     final salt = _saltNou();
+    // Un cont nou e mereu utilizator obișnuit; rolul nu se alege aici.
     final user = Utilizator(
       nume: nume.trim(),
       email: e,
       membruDin: DateTime.now(),
+      rol: RolUtilizator.utilizator,
     );
     conturi[e] = {
       'salt': salt,

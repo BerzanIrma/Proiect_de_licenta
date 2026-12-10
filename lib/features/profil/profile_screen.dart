@@ -18,6 +18,7 @@ import 'package:asistenta_casnica/data/models/solutie.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/features/probleme/problem_detail_screen.dart';
+import 'package:asistenta_casnica/features/administrare/raportari_screen.dart';
 
 (Color, Color) _culoriNivel(Nivel n) => switch (n) {
   Nivel.bronze => (const Color(0xFFF6E1CF), const Color(0xFF9A5B2B)),
@@ -156,6 +157,15 @@ class _ProfileScreenState extends State<ProfileScreen>
     await _incarca();
   }
 
+  Future<void> _deschideRaportari() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RaportariScreen(probleme: _probleme, solutii: _solutii),
+      ),
+    );
+    await _incarca();
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
@@ -225,6 +235,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                     _titlu('Recompense', date.recompense.length),
                     const SizedBox(height: 10),
                     ..._recompenseWidget(date),
+                    if (u.esteAdministrator) ...[
+                      const SizedBox(height: 22),
+                      _SectiuneAdministrare(onRaportari: _deschideRaportari),
+                    ],
                     const SizedBox(height: 22),
                     Container(
                       decoration: BoxDecoration(
@@ -739,6 +753,61 @@ class _RandRecompensa extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Secțiunea vizibilă doar administratorilor: intrarea spre „Raportări”.
+class _SectiuneAdministrare extends StatelessWidget {
+  final VoidCallback onRaportari;
+  const _SectiuneAdministrare({required this.onRaportari});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const Key('administrare'),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Row(
+        children: [
+          Icon(Icons.admin_panel_settings_outlined, color: cText),
+          SizedBox(width: 8),
+          Text(
+            'Administrare',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+      const SizedBox(height: 10),
+      SoftCard(
+        key: const Key('deschide_raportari'),
+        onTap: onRaportari,
+        child: const Row(
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: cPrimarFin,
+              child: Icon(Icons.outlined_flag, size: 20, color: cPrimar),
+            ),
+            SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Raportări',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                  ),
+                  Text(
+                    'Conținutul raportat de utilizatori',
+                    style: TextStyle(color: cTextFin, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: cTextFin),
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 class _Mesaj extends StatelessWidget {

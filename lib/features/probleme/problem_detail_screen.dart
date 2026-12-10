@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:asistenta_casnica/features/auth/auth_service.dart';
 import 'package:asistenta_casnica/core/widgets/banner_risc.dart';
+import 'package:asistenta_casnica/core/widgets/dialog_raportare.dart';
+import 'package:asistenta_casnica/data/models/raportare.dart';
 import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
 import 'package:asistenta_casnica/data/repositories/salvari_repository.dart';
 import 'package:asistenta_casnica/data/repositories/solutii_repository.dart';
@@ -20,19 +22,23 @@ enum _Actiune { modifica, rezolvata, publicaDinNou, sterge }
 
 /// Detaliile unei probleme. Autorul are un meniu cu Modifică, Marchează ca
 /// rezolvată, Publică din nou (dacă e în completare) și Șterge. Ceilalți
-/// utilizatori văd doar detaliile.
+/// utilizatori conectați pot raporta problema.
 /// Se închide cu [rezultatStearsa] după ștergere.
 class ProblemDetailScreen extends StatefulWidget {
   final Problema problema;
   final ProblemeRepository? probleme;
   final SolutiiRepository? solutii;
   final SalvariRepository? salvari;
+
+  /// Soluția ale cărei comentarii apar deschise de la început.
+  final String? discutieDeschisa;
   const ProblemDetailScreen({
     super.key,
     required this.problema,
     this.probleme,
     this.solutii,
     this.salvari,
+    this.discutieDeschisa,
   });
 
   @override
@@ -231,6 +237,19 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
                 ),
                 onPressed: _comutaSalvarea,
               ),
+            if (email != null && !eAutor)
+              IconButton(
+                key: const Key('raporteaza_problema'),
+                tooltip: 'Raportează',
+                icon: const Icon(Icons.outlined_flag, color: cText),
+                onPressed: () => raporteazaContinut(
+                  context,
+                  repo: _probleme,
+                  tip: TipContinut.problema,
+                  idContinut: _p.id,
+                  email: email,
+                ),
+              ),
             if (eAutor)
               PopupMenuButton<_Actiune>(
                 tooltip: 'Acțiuni',
@@ -319,6 +338,8 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
               key: _cheieSolutii,
               problema: _p,
               solutii: _solutii,
+              probleme: _probleme,
+              discutieDeschisa: widget.discutieDeschisa,
             ),
           ],
         ),
