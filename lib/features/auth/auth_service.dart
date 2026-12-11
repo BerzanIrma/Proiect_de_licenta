@@ -1,13 +1,19 @@
 import 'dart:convert';
-import 'dart:math';
 
-import 'package:crypto/crypto.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:asistenta_casnica/features/auth/supabase_auth_backend.dart';
+
 /// Rolul unui cont. Administratorul vede în Profil secțiunea „Administrare”.
 enum RolUtilizator { utilizator, administrator }
+
+/// Rolul dintr-o valoare citită (ex. coloana „profiluri.rol”). Orice altă
+/// valoare decât „administrator” înseamnă utilizator obișnuit.
+RolUtilizator rolDin(Object? valoare) =>
+    valoare == RolUtilizator.administrator.name
+    ? RolUtilizator.administrator
+    : RolUtilizator.utilizator;
 
 class Utilizator {
   final String nume;
@@ -45,8 +51,7 @@ class Utilizator {
     nume: j['nume'] as String,
     email: j['email'] as String,
     membruDin: DateTime.parse(j['membruDin'] as String),
-    // Conturile create înainte de roluri sunt utilizatori obișnuiți.
-    rol: RolUtilizator.values.asNameMap()[j['rol']] ?? RolUtilizator.utilizator,
+    rol: rolDin(j['rol']),
   );
 }
 
@@ -57,158 +62,119 @@ class AuthException implements Exception {
   String toString() => mesaj;
 }
 
-/// Autentificare locală (pe dispozitiv). Conturile sunt salvate în
-/// SharedPreferences, iar parolele doar ca hash SHA-256 cu salt.
-/// Când adăugăm un backend (ex. Firebase), înlocuim doar această clasă —
-/// ecranele folosesc aceleași metode: login, register, logout, resetPassword.
+/// Unde se fac efectiv înregistrarea, autentificarea și celelalte. În
+/// aplicație: [SupabaseAuthBackend]. În teste: o implementare locală.
+/// Toate metodele aruncă [AuthException] cu mesaje în română.
+abstract class AuthBackend {
+  /// Utilizatorul sesiunii salvate pe dispozitiv, sau null.
+  Future<Utilizator?> sesiuneCurenta();
+
+  /// Creează contul (mereu cu rolul „utilizator”). Întoarce utilizatorul
+  /// conectat, sau null dacă trebuie întâi confirmat emailul.
+  Future<Utilizator?> inregistreaza({
+    required String nume,
+    required String email,
+    required String parola,
+  });
+
+  Future<Utilizator> autentifica({
+    required String email,
+    required String parola,
+  });
+
+  Future<void> trimiteResetareParola(String email);
+
+  Future<void> deconecteaza();
+}
+
+/// Starea autentificării pentru ecrane. Lucrul efectiv îl face [AuthBackend]
+/// (Supabase Auth); aici rămân utilizatorul curent și numele cunoscute.
+/// Ecranele folosesc: login, register, logout, resetPassword.
 class AuthService extends ChangeNotifier {
-  static const _kConturi = 'auth_conturi';
-  static const _kSesiune = 'auth_sesiune';
+  /// Numele conturilor care s-au conectat pe acest dispozitiv (email → nume),
+  /// ca problemele și soluțiile salvate local să arate numele autorului.
+  static const _kNume = 'auth_nume_cunoscute';
 
-  // ===========================================================================
-  // ⚠️ DOAR PENTRU DEZVOLTARE — contul de test al administratorului.
-  // Se creează local, la prima pornire, numai în modul debug, ca să putem
-  // vedea raportările. În PASUL 14 se șterge tot acest bloc (și
-  // [_creeazaAdministratorDeTest]): rolul de administrator va veni din
-  // Supabase, nu dintr-un cont creat pe dispozitiv.
-  // ===========================================================================
-  static const emailAdministratorTest = 'admin@asistenta.md';
-  static const parolaAdministratorTest = 'admin123';
+  final AuthBackend _backend;
 
-  /// Dacă se creează contul de test la pornire. Implicit doar în debug.
-  final bool contAdministratorDeTest;
-
-  AuthService({this.contAdministratorDeTest = kDebugMode});
+  AuthService({AuthBackend? backend})
+    : _backend = backend ?? SupabaseAuthBackend();
 
   SharedPreferences? _prefs;
   Utilizator? _utilizator;
   bool _initializat = false;
+  Map<String, String> _nume = {};
 
   Utilizator? get utilizator => _utilizator;
   bool get autentificat => _utilizator != null;
   bool get initializat => _initializat;
 
+  /// Reia sesiunea salvată, dacă există; rolul se citește din nou din baza
+  /// de date, la fiecare pornire.
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
-    if (contAdministratorDeTest) await _creeazaAdministratorDeTest();
-    final email = _prefs!.getString(_kSesiune);
-    if (email != null) {
-      final cont = _conturi()[email];
-      if (cont != null) {
-        _utilizator = Utilizator.fromJson(
-          Map<String, dynamic>.from(cont['user'] as Map),
-        );
-      }
+    final raw = _prefs!.getString(_kNume);
+    if (raw != null) {
+      _nume = Map<String, String>.from(jsonDecode(raw) as Map);
+    }
+    try {
+      _utilizator = await _backend.sesiuneCurenta();
+      if (_utilizator != null) await _tineMinte(_utilizator!);
+    } catch (e) {
+      debugPrint('Sesiunea nu a putut fi reluată: $e');
     }
     _initializat = true;
     notifyListeners();
   }
 
-  Map<String, dynamic> _conturi() {
-    final raw = _prefs!.getString(_kConturi);
-    if (raw == null) return {};
-    return Map<String, dynamic>.from(jsonDecode(raw) as Map);
-  }
-
-  Future<void> _salveazaConturi(Map<String, dynamic> c) =>
-      _prefs!.setString(_kConturi, jsonEncode(c));
-
-  /// ⚠️ DOAR PENTRU DEZVOLTARE (se elimină în pasul 14, vezi mai sus).
-  /// Creează contul de administrator dacă nu există deja.
-  Future<void> _creeazaAdministratorDeTest() async {
-    final conturi = _conturi();
-    if (conturi.containsKey(emailAdministratorTest)) return;
-    final salt = _saltNou();
-    conturi[emailAdministratorTest] = {
-      'salt': salt,
-      'hash': _hash(parolaAdministratorTest, salt),
-      'user': Utilizator(
-        nume: 'Administrator',
-        email: emailAdministratorTest,
-        membruDin: DateTime.now(),
-        rol: RolUtilizator.administrator,
-      ).toJson(),
-    };
-    await _salveazaConturi(conturi);
-  }
-
-  static String _hash(String parola, String salt) =>
-      sha256.convert(utf8.encode('$salt:$parola')).toString();
-
-  static String _saltNou() {
-    final r = Random.secure();
-    return base64Url.encode(List<int>.generate(16, (_) => r.nextInt(256)));
-  }
-
   static String _normalizeaza(String email) => email.trim().toLowerCase();
 
-  Future<void> register({
+  Future<void> _tineMinte(Utilizator u) async {
+    if (_nume[u.email] == u.nume) return;
+    _nume[u.email] = u.nume;
+    await _prefs?.setString(_kNume, jsonEncode(_nume));
+  }
+
+  /// Întoarce true dacă utilizatorul e conectat imediat și false dacă
+  /// trebuie întâi să-și confirme emailul.
+  Future<bool> register({
     required String nume,
     required String email,
     required String parola,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    final e = _normalizeaza(email);
-    if (e == emailAdministratorTest) {
-      throw const AuthException(
-        'Acest email este rezervat. Folosește altă adresă.',
-      );
-    }
-    final conturi = _conturi();
-    if (conturi.containsKey(e)) {
-      throw const AuthException('Există deja un cont cu acest email.');
-    }
-    final salt = _saltNou();
-    // Un cont nou e mereu utilizator obișnuit; rolul nu se alege aici.
-    final user = Utilizator(
+    final u = await _backend.inregistreaza(
       nume: nume.trim(),
-      email: e,
-      membruDin: DateTime.now(),
-      rol: RolUtilizator.utilizator,
+      email: _normalizeaza(email),
+      parola: parola,
     );
-    conturi[e] = {
-      'salt': salt,
-      'hash': _hash(parola, salt),
-      'user': user.toJson(),
-    };
-    await _salveazaConturi(conturi);
-    await _prefs!.setString(_kSesiune, e);
-    _utilizator = user;
+    if (u == null) return false;
+    await _tineMinte(u);
+    _utilizator = u;
     notifyListeners();
+    return true;
   }
 
   Future<void> login({required String email, required String parola}) async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    final e = _normalizeaza(email);
-    final cont = _conturi()[e] as Map?;
-    if (cont == null || _hash(parola, cont['salt'] as String) != cont['hash']) {
-      throw const AuthException('Email sau parolă incorectă.');
-    }
-    await _prefs!.setString(_kSesiune, e);
-    _utilizator = Utilizator.fromJson(
-      Map<String, dynamic>.from(cont['user'] as Map),
+    final u = await _backend.autentifica(
+      email: _normalizeaza(email),
+      parola: parola,
     );
+    await _tineMinte(u);
+    _utilizator = u;
     notifyListeners();
   }
 
-  /// Local nu putem trimite emailuri; verificăm doar că există contul.
-  /// Cu un backend real, aici se trimite linkul de resetare.
-  Future<void> resetPassword(String email) async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    if (!_conturi().containsKey(_normalizeaza(email))) {
-      throw const AuthException('Nu există niciun cont cu acest email.');
-    }
-  }
+  /// Trimite emailul de resetare. Din motive de siguranță, serverul nu spune
+  /// dacă există un cont cu acest email.
+  Future<void> resetPassword(String email) =>
+      _backend.trimiteResetareParola(_normalizeaza(email));
 
-  /// Numele afișat pentru un cont local, sau null dacă nu există.
-  String? numeDupaEmail(String email) {
-    if (_prefs == null) return null;
-    final cont = _conturi()[_normalizeaza(email)] as Map?;
-    return (cont?['user'] as Map?)?['nume'] as String?;
-  }
+  /// Numele afișat pentru un email, dacă acel cont s-a conectat pe acest
+  /// dispozitiv; altfel null.
+  String? numeDupaEmail(String email) => _nume[_normalizeaza(email)];
 
   Future<void> logout() async {
-    await _prefs!.remove(_kSesiune);
+    await _backend.deconecteaza();
     _utilizator = null;
     notifyListeners();
   }

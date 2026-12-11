@@ -37,10 +37,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _seIncarca = true);
     final nav = Navigator.of(context);
+    final mesageri = ScaffoldMessenger.of(context);
     try {
-      await AuthScope.of(context)
+      final conectat = await AuthScope.of(context)
           .register(nume: _nume.text, email: _email.text, parola: _parola.text);
-      // Utilizatorul e autentificat; închidem ecranele de autentificare.
+      if (!conectat) {
+        // Serverul cere confirmarea emailului înainte de prima autentificare.
+        mesageri.showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 8),
+            content: Text(
+              'Contul a fost creat. Deschide emailul trimis la '
+              '${_email.text.trim()} și confirmă adresa, apoi autentifică-te.',
+            ),
+          ),
+        );
+      }
+      // Închidem ecranele de autentificare: fie intră în aplicație, fie se
+      // întoarce la login după confirmare.
       nav.popUntil((r) => r.isFirst);
     } on AuthException catch (e) {
       if (mounted) setState(() => _eroare = e.mesaj);

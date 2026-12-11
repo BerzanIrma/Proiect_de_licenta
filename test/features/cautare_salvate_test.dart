@@ -1,3 +1,5 @@
+import '../helpers/auth_fals.dart';
+
 import 'package:asistenta_casnica/features/auth/auth_service.dart';
 import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
 import 'package:asistenta_casnica/data/repositories/salvari_repository.dart';
@@ -46,7 +48,7 @@ void main() {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final auth = AuthService();
+    final auth = AuthService(backend: AuthFals());
     await tester.runAsync(() async {
       await auth.init();
       await auth.register(

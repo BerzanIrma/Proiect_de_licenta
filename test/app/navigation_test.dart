@@ -1,3 +1,5 @@
+import '../helpers/auth_fals.dart';
+
 import 'package:asistenta_casnica/features/auth/auth_service.dart';
 import 'package:asistenta_casnica/main.dart';
 import 'package:flutter/material.dart';
@@ -14,7 +16,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
-    final auth = AuthService();
+    final auth = AuthService(backend: AuthFals());
     await tester.runAsync(() async {
       await auth.init();
       await auth.register(

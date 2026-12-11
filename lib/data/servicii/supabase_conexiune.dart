@@ -24,6 +24,9 @@ String? problemaConfigurare(String url, String cheie) {
   return null;
 }
 
+/// true după ce [initializeazaSupabase] a reușit.
+bool supabaseInitializat = false;
+
 /// Inițializează Supabase cu [SupabaseConfig]. Întoarce false (și scrie în
 /// consolă de ce) dacă lipsește configurarea sau inițializarea eșuează; în
 /// acest caz aplicația merge mai departe cu datele locale.
@@ -41,6 +44,7 @@ Future<bool> initializeazaSupabase() async {
       url: SupabaseConfig.url.trim(),
       publishableKey: SupabaseConfig.anonKey.trim(),
     );
+    supabaseInitializat = true;
     return true;
   } catch (e) {
     debugPrint('⚠️ Supabase nu a putut fi inițializat: $e');

@@ -1,3 +1,5 @@
+import '../helpers/auth_fals.dart';
+
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/data/models/raportare.dart';
@@ -84,77 +86,32 @@ void main() {
   });
 
   group('rol', () {
-    test('conturile vechi, fără rol, sunt utilizatori', () {
-      final u = Utilizator.fromJson({
-        'nume': 'Elena',
-        'email': 'elena@exemplu.md',
-        'membruDin': '2026-01-01T00:00:00.000',
-      });
-      expect(u.rol, RolUtilizator.utilizator);
-      expect(u.esteAdministrator, isFalse);
+    test('rolul vine din „profiluri.rol”; orice altceva e utilizator', () {
+      expect(rolDin('administrator'), RolUtilizator.administrator);
+      expect(rolDin('utilizator'), RolUtilizator.utilizator);
+      expect(rolDin(null), RolUtilizator.utilizator);
+      expect(rolDin('Administrator '), RolUtilizator.utilizator);
     });
 
-    test(
-      'contul de administrator de test se creează și se poate loga',
-      () async {
-        final auth = AuthService();
-        await auth.init();
-        expect(auth.autentificat, isFalse); // creat, dar nu conectat automat
-        await auth.login(
-          email: ' Admin@Asistenta.md ',
-          parola: AuthService.parolaAdministratorTest,
-        );
-        expect(auth.utilizator!.email, AuthService.emailAdministratorTest);
-        expect(auth.utilizator!.esteAdministrator, isTrue);
-
-        // A doua pornire nu-l recreează și păstrează rolul din cont.
-        final dinNou = AuthService();
-        await dinNou.init();
-        expect(dinNou.utilizator!.rol, RolUtilizator.administrator);
-      },
-    );
-
-    test('fără contul de test, emailul nu are cont', () async {
-      final auth = AuthService(contAdministratorDeTest: false);
+    test('contul nou e utilizator; rolul schimbat în bază se citește la '
+        'următoarea pornire', () async {
+      final auth = AuthService(backend: AuthFals());
       await auth.init();
-      await expectLater(
-        auth.login(
-          email: AuthService.emailAdministratorTest,
-          parola: AuthService.parolaAdministratorTest,
-        ),
-        throwsA(isA<AuthException>()),
+      await auth.register(
+        nume: 'Elena Rusu',
+        email: 'elena@exemplu.md',
+        parola: 'secret1',
       );
+      expect(auth.utilizator!.rol, RolUtilizator.utilizator);
+
+      await AuthFals.seteazaRol(
+        'elena@exemplu.md',
+        RolUtilizator.administrator,
+      );
+      final dinNou = AuthService(backend: AuthFals());
+      await dinNou.init();
+      expect(dinNou.utilizator!.esteAdministrator, isTrue);
     });
-
-    test(
-      'înregistrarea: mereu utilizator, emailul rezervat e respins',
-      () async {
-        final auth = AuthService();
-        await auth.init();
-        await expectLater(
-          auth.register(
-            nume: 'Intrus',
-            email: '  ADMIN@asistenta.md',
-            parola: 'secret1',
-          ),
-          throwsA(
-            isA<AuthException>().having(
-              (e) => e.mesaj,
-              'mesaj',
-              contains('rezervat'),
-            ),
-          ),
-        );
-        expect(auth.autentificat, isFalse);
-
-        await auth.register(
-          nume: 'Elena Rusu',
-          email: 'elena@exemplu.md',
-          parola: 'secret1',
-        );
-        expect(auth.utilizator!.rol, RolUtilizator.utilizator);
-      },
-    );
   });
 
   Future<void> asteapta(WidgetTester tester) async {
@@ -164,7 +121,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// Elena (utilizator obișnuit) sau, cu [administrator], contul de test.
+  /// Elena; cu [administrator], rolul ei din „baza de date” e administrator.
   Future<AuthService> autentificare(
     WidgetTester tester, {
     bool administrator = false,
@@ -172,20 +129,21 @@ void main() {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final auth = AuthService();
+    final auth = AuthService(backend: AuthFals());
     await tester.runAsync(() async {
       await auth.init();
+      await auth.register(
+        nume: 'Elena Rusu',
+        email: 'elena@exemplu.md',
+        parola: 'secret1',
+      );
       if (administrator) {
-        await auth.login(
-          email: AuthService.emailAdministratorTest,
-          parola: AuthService.parolaAdministratorTest,
+        await AuthFals.seteazaRol(
+          'elena@exemplu.md',
+          RolUtilizator.administrator,
         );
-      } else {
-        await auth.register(
-          nume: 'Elena Rusu',
-          email: 'elena@exemplu.md',
-          parola: 'secret1',
-        );
+        await auth.logout();
+        await auth.login(email: 'elena@exemplu.md', parola: 'secret1');
       }
     });
     return auth;
@@ -361,38 +319,6 @@ void main() {
     expect(find.byType(ProfileScreen), findsOneWidget);
     expect(administrare(), findsNothing);
     expect(find.text('Administrare', skipOffstage: false), findsNothing);
-  });
-
-  testWidgets('înregistrarea cu emailul rezervat arată un mesaj', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1170, 2532);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    final auth = AuthService();
-    await tester.runAsync(auth.init);
-    await tester.pumpWidget(App(auth: auth));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Creează unul'));
-    await tester.pumpAndSettle();
-    final campuri = find.byType(TextFormField);
-    await tester.enterText(campuri.at(0), 'Intrus');
-    await tester.enterText(campuri.at(1), AuthService.emailAdministratorTest);
-    await tester.enterText(campuri.at(2), 'secret1');
-    await tester.enterText(campuri.at(3), 'secret1');
-    await tester.ensureVisible(find.textContaining('Accept regulile'));
-    await tester.tap(find.textContaining('Accept regulile'));
-    await tester.ensureVisible(find.text('Creează contul'));
-    await tester.tap(find.text('Creează contul'));
-    await tester.runAsync(
-      () => Future.delayed(const Duration(milliseconds: 600)),
-    );
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Acest email este rezervat. Folosește altă adresă.'),
-      findsOneWidget,
-    );
-    expect(auth.autentificat, isFalse);
   });
 
   testWidgets('administratorul: Profil → Raportări, ordonate și deschise', (
