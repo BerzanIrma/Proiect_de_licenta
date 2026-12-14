@@ -49,14 +49,14 @@ abstract class ProblemeRepository {
 
   factory ProblemeRepository({
     Future<Directory> Function()? folderAplicatie,
-    RecompenseRepository? recompense,
+    RecompenseRepositoryLocal? recompense,
   }) {
     final local = ProblemeRepositoryLocal(
       folderAplicatie: folderAplicatie,
       recompense: recompense,
     );
     if (!supabaseInitializat) return local;
-    return ProblemeRepositorySupabase(local: local, recompense: recompense);
+    return ProblemeRepositorySupabase(local: local);
   }
 
   /// Salvează o problemă nouă și o întoarce așa cum a fost salvată (cu id).
@@ -110,13 +110,13 @@ class ProblemeRepositoryLocal implements ProblemeRepository {
   /// înlocuiește cu un folder temporar.
   final Future<Directory> Function() _folderAplicatie;
 
-  final RecompenseRepository _recompense;
+  final RecompenseRepositoryLocal _recompense;
 
   ProblemeRepositoryLocal({
     Future<Directory> Function()? folderAplicatie,
-    RecompenseRepository? recompense,
+    RecompenseRepositoryLocal? recompense,
   }) : _folderAplicatie = folderAplicatie ?? getApplicationDocumentsDirectory,
-       _recompense = recompense ?? RecompenseRepository();
+       _recompense = recompense ?? RecompenseRepositoryLocal();
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 

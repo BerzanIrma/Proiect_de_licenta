@@ -5,10 +5,29 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:asistenta_casnica/core/config/puncte.dart';
 import 'package:asistenta_casnica/data/models/recompensa.dart';
 import 'package:asistenta_casnica/core/utils/id_nou.dart';
+import 'package:asistenta_casnica/data/repositories/solutii_repository_supabase.dart';
+import 'package:asistenta_casnica/data/servicii/supabase_conexiune.dart';
+
+/// Recompensele (punctele) unui utilizator, doar pentru citire.
+///
+/// `RecompenseRepository()` alege varianta: [RecompenseRepositorySupabase]
+/// când Supabase e conectat (punctele le acordă trigger-ele din schema.sql),
+/// altfel [RecompenseRepositoryLocal] (și în teste).
+abstract class RecompenseRepository {
+  factory RecompenseRepository() => supabaseInitializat
+      ? RecompenseRepositorySupabase()
+      : RecompenseRepositoryLocal();
+
+  /// Recompensele unui utilizator, de la cea mai nouă.
+  Future<List<Recompensa>> alUtilizatorului(String idUtilizator);
+
+  /// Suma punctelor unui utilizator.
+  Future<int> puncte(String idUtilizator);
+}
 
 /// Păstrează recompensele local, în SharedPreferences. Regulile „o singură
 /// dată” sunt aici, ca să nu depindă de ecranul din care vine acțiunea.
-class RecompenseRepository {
+class RecompenseRepositoryLocal implements RecompenseRepository {
   static const _kRecompense = 'recompense';
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
@@ -29,11 +48,12 @@ class RecompenseRepository {
     return r;
   }
 
-  /// Recompensele unui utilizator, de la cea mai nouă.
+  @override
   Future<List<Recompensa>> alUtilizatorului(String idUtilizator) async =>
       (await _toate()).where((r) => r.idUtilizator == idUtilizator).toList()
         ..sort((a, b) => b.data.compareTo(a.data));
 
+  @override
   Future<int> puncte(String idUtilizator) async =>
       (await alUtilizatorului(idUtilizator))
           .fold<int>(0, (s, r) => s + r.puncte);

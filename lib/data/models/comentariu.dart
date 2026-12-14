@@ -9,6 +9,9 @@ class Comentariu {
   /// Ștergere logică: comentariul nu mai apare, dar datele rămân.
   final bool sters;
 
+  /// Numele autorului, din „profiluri” (doar pentru comentariile de pe server).
+  final String? numeAutor;
+
   const Comentariu({
     required this.id,
     required this.idSolutie,
@@ -16,6 +19,7 @@ class Comentariu {
     required this.text,
     required this.data,
     this.sters = false,
+    this.numeAutor,
   });
 
   Comentariu copyWith({bool? sters}) => Comentariu(
@@ -25,6 +29,7 @@ class Comentariu {
     text: text,
     data: data,
     sters: sters ?? this.sters,
+    numeAutor: numeAutor,
   );
 
   Map<String, dynamic> toJson() => {

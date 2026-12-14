@@ -452,10 +452,17 @@ void main() {
     );
     expect(find.text('1 evaluare'), findsOneWidget);
 
-    await apasa(tester, find.byTooltip('Nota 2')); // nota se poate schimba
+    // Nota e definitivă, ca în schemă: a doua apăsare doar explică.
+    await apasa(tester, find.byTooltip('Nota 2'));
+    expect(
+      find.text(
+        'Ai evaluat deja această soluție. Nota nu se mai poate schimba.',
+      ),
+      findsOneWidget,
+    );
     expect(
       tester.widget<Text>(find.byKey(const Key('media_evaluari'))).data,
-      '2,0',
+      '4,0',
     );
     expect(find.text('1 evaluare'), findsOneWidget);
   });

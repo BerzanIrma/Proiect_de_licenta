@@ -81,13 +81,16 @@ void main() {
     });
 
     test(
-      'o evaluare dă puncte o singură dată, oricum s-ar schimba nota',
+      'nota se dă o singură dată (ca în schemă); punctele tot o dată',
       () async {
         final s = await solutie((await problema()).id);
         await solutii.evalueaza(idSolutie: s, idEvaluator: 'ion@x.md', nota: 5);
-        await solutii.evalueaza(idSolutie: s, idEvaluator: 'ion@x.md', nota: 2);
-        await solutii.evalueaza(idSolutie: s, idEvaluator: 'ion@x.md', nota: 4);
+        await expectLater(
+          solutii.evalueaza(idSolutie: s, idEvaluator: 'ion@x.md', nota: 2),
+          throwsA(isA<EvaluareExistentaException>()),
+        );
         expect(await recompense.puncte('ana@x.md'), 10);
+        expect((await solutii.evaluariPentru([s], 'ion@x.md'))[s]!.notaMea, 5);
 
         // Alt evaluator: alte 10 puncte.
         await solutii.evalueaza(idSolutie: s, idEvaluator: 'eva@x.md', nota: 4);
@@ -95,12 +98,15 @@ void main() {
       },
     );
 
-    test('prima notă mică, apoi 4: punctele vin la trecerea la 4', () async {
+    test('o notă mică nu aduce puncte și nu se mai poate schimba', () async {
       final s = await solutie((await problema()).id);
       await solutii.evalueaza(idSolutie: s, idEvaluator: 'ion@x.md', nota: 2);
       expect(await recompense.puncte('ana@x.md'), 0);
-      await solutii.evalueaza(idSolutie: s, idEvaluator: 'ion@x.md', nota: 4);
-      expect(await recompense.puncte('ana@x.md'), 10);
+      await expectLater(
+        solutii.evalueaza(idSolutie: s, idEvaluator: 'ion@x.md', nota: 4),
+        throwsA(isA<EvaluareExistentaException>()),
+      );
+      expect(await recompense.puncte('ana@x.md'), 0);
     });
 
     test('fără puncte pentru conținut șters', () async {

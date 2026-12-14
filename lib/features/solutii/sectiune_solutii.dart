@@ -64,7 +64,9 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
   Map<String, List<Comentariu>> _comentarii = {};
   Map<String, RezumatEvaluari> _evaluari = {};
   Map<String, RezumatVoturi> _voturiComentarii = {};
-  bool _eroareIncarcare = false;
+
+  /// Mesajul afișat când lista nu a putut fi încărcată (ex. fără internet).
+  String? _eroareIncarcare;
   OrdineSolutii _ordine = OrdineSolutii.apreciate;
 
   // Ciorna rămâne dacă utilizatorul închide formularul fără să publice.
@@ -135,10 +137,17 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
         _comentarii = comentarii;
         _evaluari = evaluari;
         _voturiComentarii = voturi;
-        _eroareIncarcare = false;
+        _eroareIncarcare = null;
       });
-    } catch (_) {
-      if (mounted) setState(() => _eroareIncarcare = true);
+    } catch (e) {
+      if (mounted) {
+        setState(
+          () => _eroareIncarcare = mesajSolutii(
+            e,
+            'Soluțiile nu au putut fi încărcate.',
+          ),
+        );
+      }
     }
   }
 
@@ -184,6 +193,10 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
   Future<void> _evalueaza(Solutie s, int nota) async {
     final idUtilizator = _idUtilizator;
     if (idUtilizator == null || _lucreaza) return;
+    if (_ev(s).notaMea != null) {
+      _mesaj(const EvaluareExistentaException().toString());
+      return;
+    }
     setState(() => _lucreaza = true);
     try {
       await _repo.evalueaza(
@@ -200,8 +213,16 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
       _mesaj('Ai dat nota $nota.');
     } on VotPropriuException {
       if (mounted) _mesaj('Nu îți poți evalua propria soluție.');
-    } catch (_) {
-      if (mounted) _mesaj('Evaluarea nu a putut fi salvată. Încearcă din nou.');
+    } on EvaluareExistentaException catch (e) {
+      // Nota există deja pe server (ex. dată de pe alt dispozitiv): o arătăm.
+      if (mounted) _mesaj(e.toString());
+      await _incarca();
+    } catch (e) {
+      if (mounted) {
+        _mesaj(
+          mesajSolutii(e, 'Evaluarea nu a putut fi salvată. Încearcă din nou.'),
+        );
+      }
     } finally {
       if (mounted) setState(() => _lucreaza = false);
     }
@@ -227,8 +248,10 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     } on TextInvalidException catch (e) {
       laEroareText?.call(e.mesaj);
       return false;
-    } catch (_) {
-      if (mounted) _mesaj('Operația nu a reușit. Încearcă din nou.');
+    } catch (e) {
+      if (mounted) {
+        _mesaj(mesajSolutii(e, 'Operația nu a reușit. Încearcă din nou.'));
+      }
       return false;
     } finally {
       if (mounted) setState(() => _lucreaza = false);
@@ -282,8 +305,11 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
               text: text,
             );
             return null;
-          } on TextInvalidException catch (e) {
-            return e.mesaj;
+          } catch (e) {
+            return mesajSolutii(
+              e,
+              'Soluția nu a putut fi publicată. Încearcă din nou.',
+            );
           }
         },
       ),
@@ -406,8 +432,12 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
       if (mounted) {
         _mesaj('Nu îți poți vota propria soluție sau propriul comentariu.');
       }
-    } catch (_) {
-      if (mounted) _mesaj('Votul nu a putut fi salvat. Încearcă din nou.');
+    } catch (e) {
+      if (mounted) {
+        _mesaj(
+          mesajSolutii(e, 'Votul nu a putut fi salvat. Încearcă din nou.'),
+        );
+      }
     } finally {
       if (mounted) setState(() => _lucreaza = false);
     }
@@ -503,9 +533,21 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
           ),
           const SizedBox(height: 12),
         ],
-        if (_eroareIncarcare)
-          const InformatieSolutii('Soluțiile nu au putut fi încărcate.')
-        else if (lista == null)
+        if (_eroareIncarcare case final eroare?) ...[
+          InformatieSolutii(eroare),
+          Align(
+            child: TextButton.icon(
+              key: const Key('reincarca_solutii'),
+              onPressed: () {
+                setState(() => _eroareIncarcare = null);
+                _incarca();
+              },
+              style: TextButton.styleFrom(foregroundColor: cText),
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Reîncearcă'),
+            ),
+          ),
+        ] else if (lista == null)
           const Padding(
             padding: EdgeInsets.all(24),
             child: Center(child: CircularProgressIndicator(color: cText)),
@@ -575,7 +617,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     final seModifica = _idModificata == s.id;
     final comentarii = _comentarii[s.id] ?? const [];
     final deschisa = _deschise.contains(s.id);
-    final nume = auth.numeDupaId(s.idAutor) ?? s.idAutor;
+    final nume = s.numeAutor ?? auth.numeDupaId(s.idAutor) ?? s.idAutor;
     final autorulProblemei = s.idAutor == widget.problema.idAutor;
 
     return Container(
@@ -804,7 +846,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     AuthService auth,
     String? idUtilizator,
   ) {
-    final nume = auth.numeDupaId(c.idAutor) ?? c.idAutor;
+    final nume = c.numeAutor ?? auth.numeDupaId(c.idAutor) ?? c.idAutor;
     return Padding(
       key: ValueKey('comentariu-${c.id}'),
       padding: const EdgeInsets.only(top: 8, bottom: 4),

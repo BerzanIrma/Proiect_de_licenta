@@ -11,7 +11,6 @@ import 'package:asistenta_casnica/data/categorii.dart';
 import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/data/models/raportare.dart';
 import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
-import 'package:asistenta_casnica/data/repositories/recompense_repository.dart';
 
 /// Mesajele de eroare pentru probleme, afișate în aplicație.
 abstract final class MesajeProbleme {
@@ -160,15 +159,12 @@ class ProblemeRepositorySupabase implements ProblemeRepository {
 
   final sb.SupabaseClient? _clientDat;
   final ProblemeRepositoryLocal _peDispozitiv;
-  final RecompenseRepository _recompense;
 
   ProblemeRepositorySupabase({
     required ProblemeRepositoryLocal local,
     sb.SupabaseClient? client,
-    RecompenseRepository? recompense,
   }) : _peDispozitiv = local,
-       _clientDat = client,
-       _recompense = recompense ?? RecompenseRepository();
+       _clientDat = client;
 
   sb.SupabaseClient get _client => _clientDat ?? sb.Supabase.instance.client;
 
@@ -346,13 +342,8 @@ class ProblemeRepositorySupabase implements ProblemeRepository {
     if (p.stare != StareProblema.publicata) {
       throw StateError('Doar o problemă publicată poate fi marcată rezolvată.');
     }
-    // Punctele pe server le acordă trigger-ul; cele din aplicație rămân
-    // deocamdată locale.
+    // Punctele le acordă trigger-ul puncte_problema_rezolvata din schema.sql.
     await _actualizeaza(id, {'stare': stareServer(StareProblema.rezolvata)});
-    await _recompense.pentruProblemaRezolvata(
-      autorProblemei: p.idAutor,
-      idProblema: id,
-    );
     return _citesteUna(id);
   });
 

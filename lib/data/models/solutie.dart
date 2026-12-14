@@ -11,6 +11,9 @@ class Solutie {
   /// Ștergere logică: soluția nu mai apare, dar datele rămân.
   final bool stearsa;
 
+  /// Numele autorului, din „profiluri” (doar pentru soluțiile de pe server).
+  final String? numeAutor;
+
   const Solutie({
     required this.id,
     required this.idProblema,
@@ -19,6 +22,7 @@ class Solutie {
     required this.data,
     this.dataModificarii,
     this.stearsa = false,
+    this.numeAutor,
   });
 
   Solutie copyWith({String? text, DateTime? dataModificarii, bool? stearsa}) =>
@@ -30,6 +34,7 @@ class Solutie {
         data: data,
         dataModificarii: dataModificarii ?? this.dataModificarii,
         stearsa: stearsa ?? this.stearsa,
+        numeAutor: numeAutor,
       );
 
   Map<String, dynamic> toJson() => {
