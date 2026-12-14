@@ -22,8 +22,8 @@ void main() {
   });
   tearDown(() => tmp.delete(recursive: true));
 
-  ProblemeRepository repo() =>
-      ProblemeRepository(folderAplicatie: () async => aplicatie);
+  ProblemeRepositoryLocal repo() =>
+      ProblemeRepositoryLocal(folderAplicatie: () async => aplicatie);
 
   Problema ciorna() => const Problema(
     id: '',

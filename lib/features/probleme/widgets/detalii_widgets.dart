@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:asistenta_casnica/core/widgets/avatar.dart';
 import 'package:asistenta_casnica/core/widgets/categorie_iconita.dart';
@@ -9,6 +7,7 @@ import 'package:asistenta_casnica/core/utils/etichete.dart';
 import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
+import 'package:asistenta_casnica/core/widgets/imagine_fotografie.dart';
 
 // Componentele vizuale ale paginii de detalii a unei probleme.
 
@@ -257,25 +256,20 @@ class BaraPropunere extends StatelessWidget {
   );
 }
 
-class ImagineLocala extends StatelessWidget {
+/// O fotografie a problemei: pătrat cu latura [latura] sau întreagă.
+class ImagineProblema extends StatelessWidget {
   final String cale;
   final double? latura;
   final int? cacheWidth;
-  const ImagineLocala(this.cale, {super.key, this.latura, this.cacheWidth});
+  const ImagineProblema(this.cale, {super.key, this.latura, this.cacheWidth});
 
   @override
-  Widget build(BuildContext context) => Image.file(
-    File(cale),
-    width: latura,
-    height: latura,
+  Widget build(BuildContext context) => ImagineFotografie(
+    cale,
+    latime: latura,
+    inaltime: latura,
     fit: latura == null ? BoxFit.contain : BoxFit.cover,
     cacheWidth: cacheWidth,
-    errorBuilder: (_, _, _) => Container(
-      width: latura ?? 120,
-      height: latura ?? 120,
-      color: cSuprafata,
-      child: const Icon(Icons.broken_image_outlined, color: cTextFin),
-    ),
   );
 }
 
@@ -326,7 +320,7 @@ class _GalerieFotografiiState extends State<GalerieFotografii> {
       itemBuilder: (_, i) => InteractiveViewer(
         minScale: 1,
         maxScale: 5,
-        child: Center(child: ImagineLocala(widget.fisiere[i])),
+        child: Center(child: ImagineProblema(widget.fisiere[i])),
       ),
     ),
   );

@@ -249,8 +249,8 @@ void main() {
     final p = (await tester.runAsync(() => repo.toate()))!.single;
     expect(p.fotografii, hasLength(2));
     for (final rel in p.fotografii) {
-      final f = (await tester.runAsync(() => repo.fisierFotografie(rel)))!;
-      expect(f.existsSync(), isTrue);
+      final f = (await tester.runAsync(() => repo.sursaFotografie(rel)))!;
+      expect(File(f).existsSync(), isTrue);
     }
     expect(find.byType(NewProblemScreen), findsNothing);
   });

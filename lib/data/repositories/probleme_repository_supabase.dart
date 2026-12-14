@@ -1,16 +1,15 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
-import 'package:asistenta_casnica/core/utils/id_nou.dart';
 import 'package:asistenta_casnica/data/categorii.dart';
 import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/data/models/raportare.dart';
+import 'package:asistenta_casnica/data/repositories/fotografii_supabase.dart';
 import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
+import 'package:asistenta_casnica/data/servicii/compresie_fotografii.dart';
 
 /// Mesajele de eroare pentru probleme, afișate în aplicație.
 abstract final class MesajeProbleme {
@@ -34,6 +33,11 @@ abstract final class MesajeProbleme {
   static const server =
       'Serverul nu a putut procesa cererea. Încearcă din nou.';
   static const necunoscuta = 'A apărut o eroare. Încearcă din nou.';
+  static const preaMulteFotografii =
+      'O problemă poate avea cel mult 5 fotografii.';
+  static const fotografiiNesalvate =
+      'Fotografiile nu au putut fi salvate. Problema nu a fost publicată; '
+      'încearcă din nou.';
 }
 
 // ---- Conversii (fără rețea, ca să poată fi testate) ----
@@ -58,17 +62,29 @@ StareProblema stareDinServer(String valoare) => _stariServer.entries
     )
     .key;
 
-/// Coloanele citite pentru o problemă, cu numele autorului din „profiluri”.
-const coloaneProblema =
+/// Coloanele citite pentru o problemă, fără fotografii.
+const coloaneProblemaFaraImagini =
     'id, titlu, descriere, nivel_urgenta, stare, id_autor, id_categorie, '
     'data_publicare, stearsa_la, profiluri(nume)';
 
+/// Coloanele citite pentru o problemă, cu numele autorului din „profiluri”
+/// și fotografiile din „imagini”. Politica citire_imagini arată pozele doar
+/// dacă problema e vizibilă (deci nu pe cele ascunse sau șterse).
+const coloaneProblema = '$coloaneProblemaFaraImagini, imagini(id, cale_fisier)';
+
+/// Căile fotografiilor din rândurile „imagini” ale unei probleme, în ordinea
+/// încărcării.
+List<String> fotografiiDinRand(Map<String, dynamic> r) {
+  final imagini = [
+    for (final i in (r['imagini'] as List?) ?? const [])
+      Map<String, dynamic>.from(i as Map),
+  ]..sort((a, b) => (a['id'] as num).compareTo(b['id'] as num));
+  return [for (final i in imagini) i['cale_fisier'] as String];
+}
+
 /// O problemă din rândul citit din tabelul „probleme” (cu [coloaneProblema]).
 /// O problemă ștearsă de autor (`stearsa_la` completat) apare ca „eliminată”.
-Problema problemaDinRand(
-  Map<String, dynamic> r, {
-  List<String> fotografii = const [],
-}) {
+Problema problemaDinRand(Map<String, dynamic> r) {
   final idCategorie = (r['id_categorie'] as num?)?.toInt();
   final data = r['data_publicare'] as String?;
   return Problema(
@@ -84,7 +100,7 @@ Problema problemaDinRand(
         : stareDinServer(r['stare'] as String),
     idAutor: r['id_autor'] as String,
     dataPublicarii: data == null ? null : DateTime.parse(data).toLocal(),
-    fotografii: fotografii,
+    fotografii: fotografiiDinRand(r),
     numeAutor: (r['profiluri'] as Map?)?['nume'] as String?,
   );
 }
@@ -107,6 +123,11 @@ Map<String, dynamic> continutPentruServer(Problema p) {
 /// Traduce o eroare de la Supabase sau de rețea într-un mesaj în română.
 ProblemeException traduceEroareaProbleme(Object e) {
   if (e is ProblemeException) return e;
+  if (e is FotografieException) return ProblemeException(e.mesaj);
+  if (e is sb.StorageException) {
+    final mesaj = mesajEroareStorage(e);
+    if (mesaj != null) return ProblemeException(mesaj);
+  }
   if (e is SocketException ||
       e is TimeoutException ||
       e.toString().contains('ClientException') ||
@@ -118,6 +139,8 @@ ProblemeException traduceEroareaProbleme(Object e) {
       // Rândul nu trece de politicile RLS sau lipsesc drepturile pe tabel.
       '42501' => MesajeProbleme.faraDrept,
       // Mesajele trigger-elor din schema.sql sunt deja în română.
+      'P0001' when e.message.contains('cel mult 5 imagini') =>
+        MesajeProbleme.preaMulteFotografii,
       'P0001' => e.message,
       '23514' => MesajeProbleme.textInvalid,
       '23503' => MesajeProbleme.legaturaLipsa,
@@ -127,6 +150,10 @@ ProblemeException traduceEroareaProbleme(Object e) {
     };
     if (mesaj != null) return ProblemeException(mesaj);
     debugPrint('Eroare Supabase netradusă (probleme): ${e.code} ${e.message}');
+    return const ProblemeException(MesajeProbleme.server);
+  }
+  if (e is sb.StorageException) {
+    debugPrint('Eroare Storage netradusă: ${e.statusCode} ${e.message}');
     return const ProblemeException(MesajeProbleme.server);
   }
   debugPrint('Eroare netradusă (probleme): $e');
@@ -147,28 +174,35 @@ Future<void> incarcaCategoriileDinServer({sb.SupabaseClient? client}) async {
   }
 }
 
-/// Problemele stau în Supabase (tabelul „probleme”); fotografiile și
-/// raportările rămân deocamdată pe dispozitiv, prin [ProblemeRepositoryLocal].
+/// Problemele stau în Supabase (tabelul „probleme”), iar fotografiile în
+/// Storage (bucket-ul [bucketFotografii]) și în tabelul „imagini”.
+/// Raportările rămân deocamdată pe dispozitiv, prin [ProblemeRepositoryLocal].
 ///
 /// Ce vede fiecare hotărăsc politicile RLS din schema.sql: oricine vede
-/// problemele publicate sau rezolvate, neșterse; autorul își vede toate
-/// problemele; administratorul le vede pe toate.
+/// problemele publicate sau rezolvate, neșterse, cu pozele lor; autorul își
+/// vede toate problemele; administratorul le vede pe toate.
 class ProblemeRepositorySupabase implements ProblemeRepository {
-  /// Fotografiile problemelor de pe server: id problemă → căi relative.
-  static const _kFotografii = 'probleme_server_fotografii';
-
   final sb.SupabaseClient? _clientDat;
   final ProblemeRepositoryLocal _peDispozitiv;
+  final FotografiiSupabase _fotografii;
+
+  /// false după ce serverul a refuzat citirea tabelului „imagini” (ex. dacă
+  /// poze_storage.sql nu a fost rulat): problemele se citesc fără poze, ca
+  /// lista să meargă în continuare.
+  bool _imaginiDisponibile = true;
 
   ProblemeRepositorySupabase({
     required ProblemeRepositoryLocal local,
     sb.SupabaseClient? client,
+    FotografiiSupabase? fotografii,
   }) : _peDispozitiv = local,
-       _clientDat = client;
+       _clientDat = client,
+       _fotografii = fotografii ?? FotografiiSupabase(client: client);
 
   sb.SupabaseClient get _client => _clientDat ?? sb.Supabase.instance.client;
 
   sb.SupabaseQueryBuilder get _tabel => _client.from('probleme');
+  sb.SupabaseQueryBuilder get _imagini => _client.from('imagini');
 
   String get _idUtilizator {
     final id = _client.auth.currentUser?.id;
@@ -199,58 +233,72 @@ class ProblemeRepositorySupabase implements ProblemeRepository {
   static int _idNumeric(String id) =>
       int.tryParse(id) ?? (throw ProblemaNegasitaException(id));
 
-  // ---- Fotografii (locale) ----
-
-  Future<Map<String, List<String>>> _fotografii() async {
-    final raw = (await SharedPreferences.getInstance()).getString(_kFotografii);
-    if (raw == null) return {};
-    return (jsonDecode(raw) as Map).map(
-      (k, v) => MapEntry(k as String, (v as List).cast<String>()),
-    );
-  }
-
-  Future<void> _salveazaFotografii(String id, List<String>? cai) async {
-    final toate = await _fotografii();
-    if (cai == null || cai.isEmpty) {
-      toate.remove(id);
-    } else {
-      toate[id] = cai;
-    }
-    await (await SharedPreferences.getInstance()).setString(
-      _kFotografii,
-      jsonEncode(toate),
-    );
-  }
-
   // ---- Citire ----
 
+  /// Rulează o citire cu fotografii; dacă serverul nu dă voie la „imagini”,
+  /// o repetă fără ele.
+  Future<T> _cuImagini<T>(Future<T> Function(String coloane) citire) async {
+    if (!_imaginiDisponibile) return citire(coloaneProblemaFaraImagini);
+    try {
+      return await citire(coloaneProblema);
+    } on sb.PostgrestException catch (e) {
+      final despreImagini = '${e.message} ${e.details ?? ''} ${e.hint ?? ''}'
+          .contains('imagini');
+      if (!despreImagini) rethrow;
+      debugPrint(
+        '⚠️ Fotografiile nu pot fi citite (${e.code}: ${e.message}). '
+        'Rulează supabase/poze_storage.sql.',
+      );
+      _imaginiDisponibile = false;
+      return citire(coloaneProblemaFaraImagini);
+    }
+  }
+
   Future<Problema> _citesteUna(String id) async {
-    final r = await _tabel
-        .select(coloaneProblema)
-        .eq('id', _idNumeric(id))
-        .maybeSingle();
-    if (r == null) throw ProblemaNegasitaException(id);
-    return problemaDinRand(
-      r,
-      fotografii: (await _fotografii())[id] ?? const [],
+    final r = await _cuImagini(
+      (coloane) =>
+          _tabel.select(coloane).eq('id', _idNumeric(id)).maybeSingle(),
     );
+    if (r == null) throw ProblemaNegasitaException(id);
+    return problemaDinRand(r);
   }
 
   @override
   Future<List<Problema>> toate() => _ruleaza(() async {
     await _asiguraCategorii();
-    final randuri = await _tabel.select(coloaneProblema).order('creata_la');
-    final fotografii = await _fotografii();
-    return [
-      for (final r in randuri)
-        problemaDinRand(r, fotografii: fotografii['${r['id']}'] ?? const []),
-    ];
+    final randuri = await _cuImagini(
+      (coloane) => _tabel.select(coloane).order('creata_la'),
+    );
+    return randuri.map(problemaDinRand).toList();
   });
+
+  // ---- Fotografii ----
+
+  /// Încarcă pozele noi de pe telefon (cel mult 5 în total, cu [pastrate]).
+  Future<List<String>> _incarcaFotografii(
+    List<String> locale, {
+    int pastrate = 0,
+  }) async {
+    if (locale.isEmpty) return const [];
+    if (pastrate + locale.length > LimiteFotografii.numarMaxim) {
+      throw const ProblemeException(MesajeProbleme.preaMulteFotografii);
+    }
+    return _fotografii.incarca(locale, _idUtilizator);
+  }
+
+  /// Rândurile din „imagini” pentru fotografiile deja încărcate.
+  Future<void> _adaugaImagini(String id, List<String> cai) async {
+    if (cai.isEmpty) return;
+    await _imagini.insert([
+      for (final c in cai) {'id_problema': _idNumeric(id), 'cale_fisier': c},
+    ]);
+  }
 
   // ---- Scriere ----
 
   /// Publică problema cu autorul = utilizatorul conectat. Fotografiile se
-  /// copiază întâi pe dispozitiv; dacă salvarea pe server eșuează, se șterg.
+  /// comprimă și se încarcă întâi; dacă salvarea problemei sau a pozelor
+  /// eșuează, fișierele se șterg, iar problema deja creată se șterge logic.
   @override
   Future<Problema> adauga(
     Problema problema, {
@@ -259,10 +307,9 @@ class ProblemeRepositorySupabase implements ProblemeRepository {
     final idAutor = _idUtilizator;
     await _asiguraCategorii();
     final continut = continutPentruServer(problema);
-    final folder = idNou();
-    List<String> relative = const [];
+    final incarcate = await _incarcaFotografii(fotografii);
+    String? id;
     try {
-      relative = await _peDispozitiv.copiazaFotografii(folder, fotografii);
       final publicata = problema.stare == StareProblema.publicata;
       final r = await _tabel
           .insert({
@@ -274,15 +321,29 @@ class ProblemeRepositorySupabase implements ProblemeRepository {
                   .toUtc()
                   .toIso8601String(),
           })
-          .select(coloaneProblema)
+          .select('id')
           .single();
-      final id = '${r['id']}';
-      await _salveazaFotografii(id, relative);
-      return problemaDinRand(r, fotografii: relative);
-    } catch (_) {
-      await _peDispozitiv.stergeFotografiile(folder);
+      id = '${r['id']}';
+      await _adaugaImagini(id, incarcate);
+    } catch (e) {
+      await _fotografii.sterge(incarcate);
+      if (id != null) {
+        // Problema există, dar fără poze: o ștergem logic, ca autorul să
+        // poată încerca din nou fără să rămână o dublură.
+        try {
+          await _actualizeaza(id, {
+            'stearsa_la': DateTime.now().toUtc().toIso8601String(),
+          });
+        } catch (_) {}
+        final tradusa = traduceEroareaProbleme(e);
+        throw tradusa.mesaj == MesajeProbleme.preaMulteFotografii ||
+                tradusa.mesaj == MesajeProbleme.faraInternet
+            ? tradusa
+            : const ProblemeException(MesajeProbleme.fotografiiNesalvate);
+      }
       rethrow;
     }
+    return _citesteUna(id);
   });
 
   /// Actualizează rândul problemei [id]. Aruncă [ProblemaNegasitaException]
@@ -319,21 +380,42 @@ class ProblemeRepositorySupabase implements ProblemeRepository {
     }
   }
 
+  /// Fără [fotografii], pozele rămân. Cu [fotografii], lista e cea finală:
+  /// căile din Storage deja salvate rămân, pozele de pe telefon se încarcă,
+  /// iar cele scoase din listă se șterg (rândul din „imagini” și fișierul).
   @override
   Future<Problema> modifica(Problema problema, {List<String>? fotografii}) =>
       _ruleaza(() async {
         await _asiguraCategorii();
         final actuala = await _citesteUna(problema.id);
-        return _peDispozitiv.inlocuiesteFotografii(
-          problema.id,
-          vechi: actuala.fotografii,
-          fotografii: fotografii,
-          salveaza: (finale) async {
-            await _salveaza(actuala, problema);
-            await _salveazaFotografii(problema.id, finale);
-            return _citesteUna(problema.id);
-          },
+        if (fotografii == null) {
+          await _salveaza(actuala, problema);
+          return _citesteUna(problema.id);
+        }
+        final vechi = actuala.fotografii;
+        final pastrate = fotografii.where(vechi.contains).toList();
+        final noi = fotografii.where((c) => !vechi.contains(c)).toList();
+        final scoase = vechi.where((c) => !fotografii.contains(c)).toList();
+
+        final incarcate = await _incarcaFotografii(
+          noi,
+          pastrate: pastrate.length,
         );
+        try {
+          await _salveaza(actuala, problema);
+          if (scoase.isNotEmpty) {
+            await _imagini
+                .delete()
+                .eq('id_problema', _idNumeric(problema.id))
+                .inFilter('cale_fisier', scoase);
+          }
+          await _adaugaImagini(problema.id, incarcate);
+        } catch (_) {
+          await _fotografii.sterge(incarcate);
+          rethrow;
+        }
+        await _fotografii.sterge(scoase);
+        return _citesteUna(problema.id);
       });
 
   @override
@@ -348,7 +430,8 @@ class ProblemeRepositorySupabase implements ProblemeRepository {
   });
 
   /// Autorul își șterge problema prin `stearsa_la` (ștergere logică din
-  /// schemă); administratorul o trece în starea „eliminată”.
+  /// schemă); administratorul o trece în starea „eliminată”. Pozele rămân în
+  /// Storage, dar politica citire_imagini nu le mai arată.
   Future<void> _elimina(Problema p) async {
     if (p.idAutor == _idUtilizator) {
       await _actualizeaza(p.id, {
@@ -368,18 +451,23 @@ class ProblemeRepositorySupabase implements ProblemeRepository {
     return p.copyWith(stare: StareProblema.eliminata);
   });
 
+  /// Ștergere definitivă: rândurile din „imagini” dispar odată cu problema
+  /// (on delete cascade), iar fișierele se șterg din Storage.
   @override
   Future<void> sterge(String id) => _ruleaza(() async {
+    final p = await _citesteUna(id);
     final r = await _tabel.delete().eq('id', _idNumeric(id)).select('id');
     if (r.isEmpty) throw ProblemaNegasitaException(id);
-    await _salveazaFotografii(id, null);
+    await _fotografii.sterge(p.fotografii);
   });
 
-  // ---- Pe dispozitiv ----
-
+  /// Adresa publică pentru o cale din Storage; o poză abia aleasă (de pe
+  /// telefon) rămâne calea fișierului.
   @override
-  Future<File> fisierFotografie(String caleRelativa) =>
-      _peDispozitiv.fisierFotografie(caleRelativa);
+  Future<String> sursaFotografie(String cale) async =>
+      esteCaleDinStorage(cale) ? _fotografii.adresa(cale) : cale;
+
+  // ---- Pe dispozitiv ----
 
   @override
   Future<Raportare> raporteaza({

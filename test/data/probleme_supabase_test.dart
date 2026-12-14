@@ -34,6 +34,11 @@ Map<String, dynamic> rand({
   'data_publicare': '2026-12-01T10:00:00+00:00',
   'stearsa_la': stearsaLa,
   'profiluri': numeAutor == null ? null : {'nume': numeAutor},
+  // în ordinea primită de la server, nu neapărat a încărcării
+  'imagini': [
+    {'id': 12, 'cale_fisier': 'uuid-elena/b.jpg'},
+    {'id': 11, 'cale_fisier': 'uuid-elena/a.jpg'},
+  ],
 };
 
 void main() {
@@ -71,7 +76,7 @@ void main() {
     setUp(() => actualizeazaCategorii(randuriCategorii));
 
     test('câmpurile și numele autorului', () {
-      final p = problemaDinRand(rand(), fotografii: ['fotografii/a/1.jpg']);
+      final p = problemaDinRand(rand());
       expect(p.id, '42');
       expect(p.idCategorie, 'instalatii_sanitare');
       expect(p.urgenta, NivelUrgenta.ridicat);
@@ -79,7 +84,7 @@ void main() {
       expect(p.idAutor, 'uuid-elena');
       expect(p.numeAutor, 'Elena Rusu');
       expect(p.dataPublicarii, DateTime.utc(2026, 12, 1, 10).toLocal());
-      expect(p.fotografii, ['fotografii/a/1.jpg']);
+      expect(p.fotografii, ['uuid-elena/a.jpg', 'uuid-elena/b.jpg']);
     });
 
     test('toate stările din schemă', () {

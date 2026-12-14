@@ -21,8 +21,9 @@ class Problema {
   /// null cât timp problema nu a fost încă publicată.
   final DateTime? dataPublicarii;
 
-  /// Căile fotografiilor, relative la folderul aplicației (vezi
-  /// ProblemeRepository.fisierFotografie). Cel mult 5.
+  /// Căile fotografiilor: în bucket-ul Storage (pe server) sau relative la
+  /// folderul aplicației (local). Se afișează prin
+  /// ProblemeRepository.sursaFotografie. Cel mult 5.
   final List<String> fotografii;
 
   /// Numele autorului, citit din baza de date („profiluri”); null în

@@ -140,9 +140,9 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
   Future<void> _rezolvaCai(List<String> relative) async {
     for (final rel in relative) {
       try {
-        final f = await _probleme.fisierFotografie(rel);
+        final sursa = await _probleme.sursaFotografie(rel);
         if (!mounted) return;
-        setState(() => _caiSalvate[rel] = f.path);
+        setState(() => _caiSalvate[rel] = sursa);
       } catch (_) {
         // Miniatura va arăta iconița de imagine lipsă.
       }

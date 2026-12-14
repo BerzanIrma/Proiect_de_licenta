@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:asistenta_casnica/core/widgets/imagine_fotografie.dart';
 import 'package:flutter/material.dart';
 import 'package:asistenta_casnica/core/utils/etichete.dart';
 import 'package:asistenta_casnica/core/widgets/categorie_iconita.dart';
@@ -361,15 +360,13 @@ class MiniaturaFoto extends StatelessWidget {
         Positioned.fill(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(14),
-            child: Image.file(
-              File(cale),
+            child: ImagineFotografie(
+              cale,
+              latime: laturaMiniatura,
+              inaltime: laturaMiniatura,
               fit: BoxFit.cover,
               cacheWidth: 264, // 88 px × 3, nu încărcăm poza întreagă
               semanticLabel: 'Fotografia $numar',
-              errorBuilder: (_, _, _) => Container(
-                color: cSuprafata,
-                child: const Icon(Icons.broken_image_outlined, color: cTextFin),
-              ),
             ),
           ),
         ),

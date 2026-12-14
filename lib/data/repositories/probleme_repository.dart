@@ -78,8 +78,9 @@ abstract class ProblemeRepository {
   /// Ștergere definitivă (pentru curățenie).
   Future<void> sterge(String id);
 
-  /// Fișierul de pe disc pentru o cale salvată în [Problema.fotografii].
-  Future<File> fisierFotografie(String caleRelativa);
+  /// De unde se afișează o fotografie din [Problema.fotografii]: adresa
+  /// web (pe server) sau calea fișierului de pe telefon.
+  Future<String> sursaFotografie(String cale);
 
   Future<Raportare> raporteaza({
     required TipContinut tip,
@@ -188,9 +189,13 @@ class ProblemeRepositoryLocal implements ProblemeRepository {
     return punct > 0 ? nume.substring(punct).toLowerCase() : '.jpg';
   }
 
-  @override
+  /// Fișierul de pe disc pentru o cale salvată în [Problema.fotografii].
   Future<File> fisierFotografie(String caleRelativa) async =>
       File('${(await _folderAplicatie()).path}/$caleRelativa');
+
+  @override
+  Future<String> sursaFotografie(String cale) async =>
+      (await fisierFotografie(cale)).path;
 
   /// Șterge folderul cu fotografiile problemei [id], dacă există.
   Future<void> stergeFotografiile(String id) async {

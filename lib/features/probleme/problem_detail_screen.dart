@@ -86,7 +86,7 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
   }
 
   late Problema _p = widget.problema;
-  List<String> _fisiere = []; // căile de pe disc ale fotografiilor
+  List<String> _fisiere = []; // adresele sau căile fotografiilor
   bool _lucreaza = false;
 
   @override
@@ -101,7 +101,7 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
     final fisiere = <String>[];
     for (final r in rel) {
       try {
-        fisiere.add((await _probleme.fisierFotografie(r)).path);
+        fisiere.add(await _probleme.sursaFotografie(r));
       } catch (_) {
         fisiere.add(r); // va apărea ca imagine lipsă
       }
@@ -329,7 +329,7 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(18),
-                        child: ImagineLocala(
+                        child: ImagineProblema(
                           _fisiere[i],
                           latura: 104,
                           cacheWidth: 312,
