@@ -16,6 +16,10 @@ class AuthFals implements AuthBackend {
   final bool cuConfirmareEmail;
   AuthFals({this.cuConfirmareEmail = false});
 
+  /// Simulează „profiluri” imposibil de citit (ex. fără internet): rolul
+  /// utilizatorului întors e neconfirmat.
+  static bool profilIndisponibil = false;
+
   /// Ultimul email pentru care s-a cerut resetarea parolei.
   String? resetareCeruta;
 
@@ -41,7 +45,8 @@ class AuthFals implements AuthBackend {
     nume: cont['nume'] as String,
     email: email,
     membruDin: DateTime.parse(cont['membruDin'] as String),
-    rol: rolDin(cont['rol']),
+    rol: profilIndisponibil ? RolUtilizator.utilizator : rolDin(cont['rol']),
+    rolConfirmat: !profilIndisponibil,
   );
 
   @override

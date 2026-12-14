@@ -6,6 +6,7 @@ import 'package:asistenta_casnica/features/profil/profile_screen.dart';
 import 'package:asistenta_casnica/features/salvate/saved_screen.dart';
 import 'package:asistenta_casnica/features/cautare/search_screen.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
+import 'package:asistenta_casnica/core/widgets/bara_navigare.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 
 /// Navigarea principală
@@ -72,95 +73,37 @@ class _MainNavigationState extends State<MainNavigation> {
             ProfileScreen(versiune: _versiuneProfil),
           ],
         ),
-        bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: Container(
-            height: 70,
-            decoration: BoxDecoration(
-              color: cSuprafata,
-              borderRadius: BorderRadius.circular(28),
-              boxShadow: [
-                BoxShadow(
-                  color: cPrimar.withAlpha(40),
-                  blurRadius: 30,
-                  offset: const Offset(0, 10),
-                ),
-              ],
+        bottomNavigationBar: BaraNavigare(
+          children: [
+            _buton(0, Icons.home_outlined, Icons.home_rounded, 'Acasă'),
+            _buton(1, Icons.search_rounded, Icons.search_rounded, 'Căutare'),
+            _ButonPlus(onTap: _problemaNoua),
+            _buton(
+              2,
+              Icons.bookmark_outline_rounded,
+              Icons.bookmark_rounded,
+              'Salvate',
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Row(
-              children: [
-                _buton(0, Icons.home_outlined, Icons.home_rounded, 'Acasă'),
-                _buton(
-                  1,
-                  Icons.search_rounded,
-                  Icons.search_rounded,
-                  'Căutare',
-                ),
-                _ButonPlus(onTap: _problemaNoua),
-                _buton(
-                  2,
-                  Icons.bookmark_outline_rounded,
-                  Icons.bookmark_rounded,
-                  'Salvate',
-                ),
-                _buton(
-                  3,
-                  Icons.person_outline_rounded,
-                  Icons.person_rounded,
-                  'Profil',
-                ),
-              ],
+            _buton(
+              3,
+              Icons.person_outline_rounded,
+              Icons.person_rounded,
+              'Profil',
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buton(int i, IconData icon, IconData iconActiv, String eticheta) {
-    final activ = _index == i;
-    final culoare = activ ? cPrimar : cTextFin;
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: activ,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () => _deschideTab(i),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOut,
-                padding: EdgeInsets.symmetric(
-                  horizontal: activ ? 16 : 0,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: activ ? cPrimarFin : Colors.transparent,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(activ ? iconActiv : icon, color: culoare, size: 24),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                eticheta,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: culoare,
-                  fontWeight: activ ? FontWeight.w700 : FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _buton(int i, IconData icon, IconData iconActiv, String eticheta) =>
+      ButonNavigare(
+        activ: _index == i,
+        icon: icon,
+        iconActiv: iconActiv,
+        eticheta: eticheta,
+        onTap: () => _deschideTab(i),
+      );
 }
 
 /// Butonul „+” din mijlocul barei: cerc cu gradient, ridicat puțin.

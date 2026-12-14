@@ -50,8 +50,10 @@ Future<void> raporteazaContinut(
     mesaj('Mulțumim! Raportarea a fost trimisă și va fi verificată.');
   } on RaportareDuplicataException {
     mesaj(_dejaRaportat(tip));
-  } catch (_) {
-    mesaj('Raportarea nu a putut fi trimisă. Încearcă din nou.');
+  } catch (e) {
+    mesaj(
+      mesajEroare(e, 'Raportarea nu a putut fi trimisă. Încearcă din nou.'),
+    );
   }
 }
 

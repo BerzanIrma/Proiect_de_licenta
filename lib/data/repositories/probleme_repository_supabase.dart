@@ -9,6 +9,7 @@ import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/data/models/raportare.dart';
 import 'package:asistenta_casnica/data/repositories/fotografii_supabase.dart';
 import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
+import 'package:asistenta_casnica/data/repositories/raportari_conversii.dart';
 import 'package:asistenta_casnica/data/servicii/compresie_fotografii.dart';
 
 /// Mesajele de eroare pentru probleme, afișate în aplicație.
@@ -176,14 +177,13 @@ Future<void> incarcaCategoriileDinServer({sb.SupabaseClient? client}) async {
 
 /// Problemele stau în Supabase (tabelul „probleme”), iar fotografiile în
 /// Storage (bucket-ul [bucketFotografii]) și în tabelul „imagini”.
-/// Raportările rămân deocamdată pe dispozitiv, prin [ProblemeRepositoryLocal].
+/// Raportările stau în tabelul „raportari”.
 ///
 /// Ce vede fiecare hotărăsc politicile RLS din schema.sql: oricine vede
 /// problemele publicate sau rezolvate, neșterse, cu pozele lor; autorul își
 /// vede toate problemele; administratorul le vede pe toate.
 class ProblemeRepositorySupabase implements ProblemeRepository {
   final sb.SupabaseClient? _clientDat;
-  final ProblemeRepositoryLocal _peDispozitiv;
   final FotografiiSupabase _fotografii;
 
   /// false după ce serverul a refuzat citirea tabelului „imagini” (ex. dacă
@@ -192,11 +192,9 @@ class ProblemeRepositorySupabase implements ProblemeRepository {
   bool _imaginiDisponibile = true;
 
   ProblemeRepositorySupabase({
-    required ProblemeRepositoryLocal local,
     sb.SupabaseClient? client,
     FotografiiSupabase? fotografii,
-  }) : _peDispozitiv = local,
-       _clientDat = client,
+  }) : _clientDat = client,
        _fotografii = fotografii ?? FotografiiSupabase(client: client);
 
   sb.SupabaseClient get _client => _clientDat ?? sb.Supabase.instance.client;
@@ -216,6 +214,8 @@ class ProblemeRepositorySupabase implements ProblemeRepository {
     try {
       return await operatie();
     } on ProblemaNegasitaException {
+      rethrow;
+    } on RaportareDuplicataException {
       rethrow;
     } on StateError {
       rethrow;
@@ -467,8 +467,11 @@ class ProblemeRepositorySupabase implements ProblemeRepository {
   Future<String> sursaFotografie(String cale) async =>
       esteCaleDinStorage(cale) ? _fotografii.adresa(cale) : cale;
 
-  // ---- Pe dispozitiv ----
+  // ---- Raportări (tabelul „raportari”) ----
 
+  /// Salvează raportarea în baza de date, cu autorul = utilizatorul conectat.
+  /// Aruncă [RaportareDuplicataException] dacă a mai raportat conținutul
+  /// (indexul unic din schemă).
   @override
   Future<Raportare> raporteaza({
     required TipContinut tip,
@@ -476,30 +479,45 @@ class ProblemeRepositorySupabase implements ProblemeRepository {
     required String idUtilizator,
     required MotivRaportare motiv,
     String? text,
-  }) => _peDispozitiv.raporteaza(
-    tip: tip,
-    idContinut: idContinut,
-    idUtilizator: idUtilizator,
-    motiv: motiv,
-    text: text,
-  );
+  }) => _ruleaza(() async {
+    final id = _idNumeric(idContinut);
+    var curat = text?.trim() ?? '';
+    if (curat.length > ProblemeRepository.textRaportareMax) {
+      curat = curat.substring(0, ProblemeRepository.textRaportareMax);
+    }
+    try {
+      final r = await _client
+          .from('raportari')
+          .insert({
+            'id_utilizator': _idUtilizator,
+            'tip_continut': tip.name,
+            coloanaContinut(tip): id,
+            'motiv': motivPentruServer(motiv, curat),
+          })
+          .select(coloaneRaportare)
+          .single();
+      return raportareDinRand(r);
+    } on sb.PostgrestException catch (e) {
+      if (e.code == '23505') throw const RaportareDuplicataException();
+      rethrow;
+    }
+  });
 
   @override
   Future<bool> aRaportat({
     required TipContinut tip,
     required String idContinut,
     required String idUtilizator,
-  }) => _peDispozitiv.aRaportat(
-    tip: tip,
-    idContinut: idContinut,
-    idUtilizator: idUtilizator,
-  );
-
-  @override
-  Future<List<Raportare>> raportari({StareRaportare? stare}) =>
-      _peDispozitiv.raportari(stare: stare);
-
-  @override
-  Future<Raportare> rezolvaRaportarea(String id) =>
-      _peDispozitiv.rezolvaRaportarea(id);
+  }) => _ruleaza(() async {
+    final id = int.tryParse(idContinut);
+    if (id == null) return false;
+    final r = await _client
+        .from('raportari')
+        .select('id')
+        .eq('id_utilizator', _idUtilizator)
+        .eq('tip_continut', tip.name)
+        .eq(coloanaContinut(tip), id)
+        .maybeSingle();
+    return r != null;
+  });
 }

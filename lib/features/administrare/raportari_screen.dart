@@ -2,40 +2,44 @@ import 'package:flutter/material.dart';
 
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/utils/format_data.dart';
+import 'package:asistenta_casnica/core/widgets/animatii/intrare_cascada.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
-import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/data/models/raportare.dart';
-import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
-import 'package:asistenta_casnica/data/repositories/solutii_repository.dart';
-import 'package:asistenta_casnica/features/probleme/problem_detail_screen.dart';
+import 'package:asistenta_casnica/data/repositories/administrare_repository.dart';
+import 'package:asistenta_casnica/features/administrare/continut_admin_screen.dart';
+import 'package:asistenta_casnica/features/administrare/widgets/admin_ui.dart';
 
-/// Lista raportărilor, pentru administrator: cele în așteptare primele,
-/// apoi cele rezolvate, fiecare grup de la cea mai nouă. Apăsarea pe o
-/// raportare deschide conținutul raportat.
+/// Pagina principală a administratorului: raportările de la cea mai veche
+/// (cele nerezolvate întâi), cele de peste 48 de ore evidențiate. Apăsarea
+/// deschide conținutul raportat, cu deciziile.
 class RaportariScreen extends StatefulWidget {
-  final ProblemeRepository? probleme;
-  final SolutiiRepository? solutii;
-  const RaportariScreen({super.key, this.probleme, this.solutii});
+  final AdministrareRepository repo;
+
+  /// Crește când lista trebuie reîncărcată (ex. la deschiderea filei).
+  final int versiune;
+
+  /// Numărul de raportări nerezolvate, după fiecare încărcare.
+  final ValueChanged<int>? onNerezolvate;
+
+  /// Ora curentă (în teste se fixează).
+  final DateTime Function() acum;
+
+  const RaportariScreen({
+    super.key,
+    required this.repo,
+    this.versiune = 0,
+    this.onNerezolvate,
+    this.acum = DateTime.now,
+  });
 
   @override
   State<RaportariScreen> createState() => _RaportariScreenState();
 }
 
-/// Ordinea din listă: în așteptare primele, apoi după dată, descrescător.
-List<Raportare> ordoneazaRaportari(Iterable<Raportare> raportari) =>
-    raportari.toList()..sort((a, b) {
-      final stare = a.stare.index.compareTo(b.stare.index);
-      return stare != 0 ? stare : b.data.compareTo(a.data);
-    });
-
 class _RaportariScreenState extends State<RaportariScreen> {
-  late final ProblemeRepository _probleme =
-      widget.probleme ?? ProblemeRepository();
-  late final SolutiiRepository _solutii =
-      widget.solutii ?? SolutiiRepository(probleme: _probleme);
-
   List<Raportare>? _lista; // null = se încarcă
-  bool _eroare = false;
+  String? _eroare;
+  bool _rezolvate = false; // fila „Rezolvate”
 
   @override
   void initState() {
@@ -43,233 +47,303 @@ class _RaportariScreenState extends State<RaportariScreen> {
     _incarca();
   }
 
+  @override
+  void didUpdateWidget(RaportariScreen old) {
+    super.didUpdateWidget(old);
+    if (old.versiune != widget.versiune) _incarca();
+  }
+
   Future<void> _incarca() async {
     try {
-      final lista = ordoneazaRaportari(await _probleme.raportari());
+      final lista = await widget.repo.raportari();
+      if (!mounted) return;
+      setState(() {
+        _lista = lista;
+        _eroare = null;
+      });
+      widget.onNerezolvate?.call(lista.where((r) => !r.stare.rezolvata).length);
+    } catch (e) {
       if (mounted) {
-        setState(() {
-          _lista = lista;
-          _eroare = false;
-        });
+        setState(
+          () => _eroare = mesajAdministrare(
+            e,
+            'Raportările nu au putut fi încărcate.',
+          ),
+        );
       }
-    } catch (_) {
-      if (mounted) setState(() => _eroare = true);
     }
   }
 
-  void _mesaj(String text) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
-
-  /// Găsește problema în care se află conținutul raportat și o deschide.
-  /// Pentru un comentariu, discuția soluției lui apare deschisă.
   Future<void> _deschide(Raportare r) async {
-    try {
-      String? idProblema;
-      String? discutie;
-      switch (r.tip) {
-        case TipContinut.problema:
-          idProblema = r.idContinut;
-        case TipContinut.solutie:
-          final s = await _solutii.solutieDupaId(r.idContinut);
-          if (s == null || s.stearsa) {
-            return _mesaj('Soluția raportată a fost ștearsă.');
-          }
-          idProblema = s.idProblema;
-        case TipContinut.comentariu:
-          final c = await _solutii.comentariuDupaId(r.idContinut);
-          if (c == null || c.sters) {
-            return _mesaj('Comentariul raportat a fost șters.');
-          }
-          final s = await _solutii.solutieDupaId(c.idSolutie);
-          if (s == null || s.stearsa) {
-            return _mesaj('Soluția acestui comentariu a fost ștearsă.');
-          }
-          idProblema = s.idProblema;
-          discutie = s.id;
-      }
-      final p = (await _probleme.toate())
-          .where((p) => p.id == idProblema)
-          .firstOrNull;
-      if (!mounted) return;
-      if (p == null || p.stare == StareProblema.eliminata) {
-        return _mesaj('Problema a fost ștearsă.');
-      }
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => ProblemDetailScreen(
-            problema: p,
-            probleme: _probleme,
-            solutii: _solutii,
-            discutieDeschisa: discutie,
-          ),
-        ),
-      );
-      await _incarca();
-    } catch (_) {
-      if (mounted) {
-        _mesaj('Conținutul nu a putut fi deschis. Încearcă din nou.');
-      }
-    }
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ContinutAdminScreen.pentruRaportare(widget.repo, r),
+      ),
+    );
+    await _incarca();
   }
 
   @override
   Widget build(BuildContext context) {
     final lista = _lista;
-    final inAsteptare =
-        lista?.where((r) => r.stare == StareRaportare.inAsteptare).length ?? 0;
-    return GradientBackground(
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text(
-            'Raportări',
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
-        ),
-        body: RefreshIndicator(
-          color: cText,
-          onRefresh: _incarca,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-            children: [
-              if (_eroare)
-                const _Mesaj(
-                  'Raportările nu au putut fi încărcate. Trage în jos ca să reîncerci.',
-                )
-              else if (lista == null)
-                const Padding(
-                  padding: EdgeInsets.all(40),
-                  child: Center(child: CircularProgressIndicator(color: cText)),
-                )
-              else if (lista.isEmpty)
-                const _Mesaj('Nu există nicio raportare.')
-              else ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-                  child: Text(
-                    inAsteptare == 1
-                        ? '1 raportare în așteptare'
-                        : '$inAsteptare raportări în așteptare',
-                    key: const Key('numar_in_asteptare'),
-                    style: const TextStyle(color: cTextFin),
+    final acum = widget.acum();
+    final nerezolvate = lista?.where((r) => !r.stare.rezolvata).toList() ?? [];
+    final restante = nerezolvate.where((r) => r.restanta(acum)).length;
+    final afisate = _rezolvate
+        ? lista?.where((r) => r.stare.rezolvata).toList() ?? []
+        : nerezolvate;
+
+    final rezolvate = (lista?.length ?? 0) - nerezolvate.length;
+    String nr(int n) => lista == null ? '–' : '$n';
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: RefreshIndicator(
+        color: cText,
+        onRefresh: _incarca,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: 120),
+          children: [
+            AntetAdmin(
+              titlu: 'Raportări',
+              subtitlu: 'Conținut semnalat de comunitate',
+              icon: Icons.flag_rounded,
+              jos: Row(
+                children: [
+                  PlacaStatistica(
+                    valoare: nr(nerezolvate.length),
+                    eticheta: 'De rezolvat',
+                    icon: Icons.inbox_rounded,
+                    cheieValoare: const Key('numar_nerezolvate'),
                   ),
-                ),
-                for (final r in lista)
-                  _CardRaportare(
-                    key: ValueKey('raportare-${r.id}'),
-                    raportare: r,
-                    onTap: () => _deschide(r),
+                  const SizedBox(width: 10),
+                  PlacaStatistica(
+                    valoare: nr(restante),
+                    eticheta: 'Peste 48 h',
+                    icon: Icons.timer_outlined,
+                    accent: restante > 0
+                        ? const Color(0xFFFF9C7A)
+                        : cAccentCaldDeschis,
                   ),
-              ],
-            ],
-          ),
+                  const SizedBox(width: 10),
+                  PlacaStatistica(
+                    valoare: nr(rezolvate),
+                    eticheta: 'Rezolvate',
+                    icon: Icons.task_alt_rounded,
+                    accent: const Color(0xFFA9D99F),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_eroare case final eroare?)
+                    StareGoala(
+                      icon: Icons.cloud_off_outlined,
+                      text: '$eroare Trage în jos ca să reîncerci.',
+                    )
+                  else if (lista == null)
+                    const Padding(
+                      padding: EdgeInsets.all(40),
+                      child: Center(
+                        child: CircularProgressIndicator(color: cText),
+                      ),
+                    )
+                  else ...[
+                    Comutator<bool>(
+                      ales: _rezolvate,
+                      onAles: (v) => setState(() => _rezolvate = v),
+                      optiuni: [
+                        (false, 'De rezolvat · ${nerezolvate.length}'),
+                        (true, 'Rezolvate · $rezolvate'),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    if (!_rezolvate && restante > 0)
+                      BandaAlerta(
+                        restante == 1
+                            ? '1 așteaptă de peste 48 de ore'
+                            : '$restante așteaptă de peste 48 de ore',
+                        key: const Key('numar_restante'),
+                      ),
+                    if (afisate.isEmpty)
+                      StareGoala(
+                        icon: _rezolvate
+                            ? Icons.history_rounded
+                            : Icons.verified_outlined,
+                        text: _rezolvate
+                            ? 'Nicio raportare rezolvată încă.'
+                            : 'Nu există raportări de rezolvat.',
+                        detaliu: _rezolvate
+                            ? null
+                            : 'Totul e în ordine. Revino mai târziu.',
+                      )
+                    else
+                      for (final (i, r) in afisate.indexed)
+                        IntrareCascada(
+                          index: i,
+                          child: CardRaportare(
+                            key: ValueKey('raportare-${r.id}'),
+                            raportare: r,
+                            restanta: r.restanta(acum),
+                            onTap: () => _deschide(r),
+                          ),
+                        ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-(String, IconData) _tip(TipContinut t) => switch (t) {
-  TipContinut.problema => ('Problemă', Icons.report_outlined),
-  TipContinut.solutie => ('Soluție', Icons.lightbulb_outline),
-  TipContinut.comentariu => ('Comentariu', Icons.chat_bubble_outline),
-};
+/// Culoarea unei raportări: roșu = restantă, auriu = de rezolvat, apoi
+/// după decizie.
+Color culoareRaportare(Raportare r, {bool restanta = false}) {
+  if (restanta) return cRisc;
+  return switch (r.decizie) {
+    null when !r.stare.rezolvata => cAccentCald,
+    DecizieModerare.pastrata => cVerde,
+    DecizieModerare.ascunsa => cAtentie,
+    DecizieModerare.eliminata => cRisc,
+    null => cTextFin,
+  };
+}
 
-class _CardRaportare extends StatelessWidget {
+/// O raportare în listă; [restanta] (nerezolvată de peste 48 h) are
+/// chenar roșu și eticheta „> 48 h”.
+class CardRaportare extends StatelessWidget {
   final Raportare raportare;
+  final bool restanta;
   final VoidCallback onTap;
-  const _CardRaportare({
+  const CardRaportare({
     super.key,
     required this.raportare,
+    required this.restanta,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final r = raportare;
-    final (tip, icon) = _tip(r.tip);
-    final asteapta = r.stare == StareRaportare.inAsteptare;
-    return SoftCard(
+    final (tip, icon) = denumireTip(r.tip);
+    final culoare = culoareRaportare(r, restanta: restanta);
+    final card = CardCuDunga(
+      culoare: culoare,
+      evidentiat: restanta,
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: const BoxDecoration(
-                  color: cPrimarFin,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 18, color: cPrimar),
+              IconitaPatrat(
+                icon,
+                culoare: restanta ? cRisc : cPrimar,
+                fundal: restanta ? cRiscFundal : cPrimarFin,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  tip,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tip,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      r.motiv.denumire,
+                      style: TextStyle(
+                        color: restanta ? cRisc : cTextFin,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Pill(
-                r.stare.denumire,
-                bg: asteapta ? cAtentieFundal : cVerdeFundal,
-                fg: asteapta ? cAtentie : cVerde,
-              ),
+              if (restanta)
+                const Pill('> 48 h', bg: cRiscFundal, fg: cRisc)
+              else
+                Pill(
+                  r.decizie?.denumire ?? r.stare.denumire,
+                  bg: culoare.withAlpha(40),
+                  fg: r.stare.rezolvata ? culoare : cAtentie,
+                ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text.rich(
-            TextSpan(
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            decoration: BoxDecoration(
+              color: cFundal,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(
+              r.text ?? 'Fără detalii.',
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.4,
+                color: r.text == null ? cTextFin : cText,
+                fontStyle: r.text == null ? FontStyle.italic : null,
+              ),
+            ),
+          ),
+          if (r.stare.rezolvata && r.motivDecizie != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const TextSpan(
-                  text: 'Motiv: ',
-                  style: TextStyle(color: cTextFin),
-                ),
-                TextSpan(
-                  text: r.motiv.denumire,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                Icon(Icons.gavel_rounded, size: 15, color: culoare),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    r.motivDecizie!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, color: cText),
+                  ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            r.text ?? 'Fără detalii.',
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.4,
-              color: r.text == null ? cTextFin : cText,
-              fontStyle: r.text == null ? FontStyle.italic : null,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            dataSiOra(r.data),
-            style: const TextStyle(color: cTextFin, fontSize: 12),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Icon(Icons.schedule_rounded, size: 14, color: cTextFin),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  '${timpRelativ(r.data)} · ${dataSiOra(r.data)}',
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: cTextFin, fontSize: 12),
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: cTextFin,
+              ),
+            ],
           ),
         ],
       ),
     );
+    if (!restanta) return card;
+    return KeyedSubtree(key: ValueKey('restanta-${r.id}'), child: card);
   }
-}
-
-class _Mesaj extends StatelessWidget {
-  final String text;
-  const _Mesaj(this.text);
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 40),
-    child: Text(
-      text,
-      textAlign: TextAlign.center,
-      style: const TextStyle(color: cTextFin, fontSize: 14, height: 1.4),
-    ),
-  );
 }

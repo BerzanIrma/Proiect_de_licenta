@@ -51,12 +51,11 @@ abstract class ProblemeRepository {
     Future<Directory> Function()? folderAplicatie,
     RecompenseRepositoryLocal? recompense,
   }) {
-    final local = ProblemeRepositoryLocal(
+    if (supabaseInitializat) return ProblemeRepositorySupabase();
+    return ProblemeRepositoryLocal(
       folderAplicatie: folderAplicatie,
       recompense: recompense,
     );
-    if (!supabaseInitializat) return local;
-    return ProblemeRepositorySupabase(local: local);
   }
 
   /// Salvează o problemă nouă și o întoarce așa cum a fost salvată (cu id).
@@ -95,10 +94,6 @@ abstract class ProblemeRepository {
     required String idContinut,
     required String idUtilizator,
   });
-
-  Future<List<Raportare>> raportari({StareRaportare? stare});
-
-  Future<Raportare> rezolvaRaportarea(String id);
 }
 
 /// Păstrează problemele local (pe dispozitiv), în SharedPreferences, ca JSON.
@@ -410,22 +405,43 @@ class ProblemeRepositoryLocal implements ProblemeRepository {
 
   /// Toate raportările, opțional doar cele cu starea [stare], cele mai noi
   /// primele.
-  @override
   Future<List<Raportare>> raportari({StareRaportare? stare}) async =>
       (await _citesteRaportari())
           .where((r) => stare == null || r.stare == stare)
           .toList()
         ..sort((a, b) => b.data.compareTo(a.data));
 
-  /// Marchează raportarea ca rezolvată. Aruncă [StateError] dacă nu există.
-  @override
-  Future<Raportare> rezolvaRaportarea(String id) async {
+  /// Decizia administratorului pentru raportarea [id]: o aplică tuturor
+  /// raportărilor în examinare ale aceluiași conținut și le întoarce. Aruncă
+  /// [StateError] dacă raportarea nu există sau e deja rezolvată.
+  Future<List<Raportare>> decideRaportarea(
+    String id,
+    DecizieModerare decizie,
+    String motiv,
+  ) async {
     final raportari = await _citesteRaportari();
-    final i = raportari.indexWhere((r) => r.id == id);
-    if (i == -1) throw StateError('Raportarea cu id-ul $id nu există.');
-    final rezolvata = raportari[i].copyWith(stare: StareRaportare.rezolvata);
-    raportari[i] = rezolvata;
+    final r = raportari.where((x) => x.id == id).firstOrNull;
+    if (r == null) throw StateError('Raportarea cu id-ul $id nu există.');
+    if (r.stare.rezolvata) {
+      throw StateError('Raportarea a fost deja rezolvată.');
+    }
+    final acum = DateTime.now();
+    final rezolvate = <Raportare>[];
+    for (final (i, x) in raportari.indexed) {
+      if (x.stare.rezolvata || x.tip != r.tip || x.idContinut != r.idContinut) {
+        continue;
+      }
+      raportari[i] = x.copyWith(
+        stare: decizie == DecizieModerare.pastrata
+            ? StareRaportare.respinsa
+            : StareRaportare.acceptata,
+        decizie: decizie,
+        motivDecizie: motiv,
+        dataDecizie: acum,
+      );
+      rezolvate.add(raportari[i]);
+    }
     await _scrieRaportari(raportari);
-    return rezolvata;
+    return rezolvate;
   }
 }

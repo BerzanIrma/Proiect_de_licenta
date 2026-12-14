@@ -7,8 +7,6 @@ import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
 import 'package:asistenta_casnica/data/repositories/solutii_repository.dart';
 import 'package:asistenta_casnica/features/auth/auth_service.dart';
 import 'package:asistenta_casnica/features/probleme/problem_detail_screen.dart';
-import 'package:asistenta_casnica/features/profil/profile_screen.dart';
-import 'package:asistenta_casnica/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -54,7 +52,7 @@ void main() {
         motiv: MotivRaportare.periculos,
       );
 
-      final toate = await ProblemeRepository().raportari();
+      final toate = await ProblemeRepositoryLocal().raportari();
       expect(toate, hasLength(3));
       expect(toate.where((r) => r.text == 'Jignește.'), hasLength(1));
       expect(
@@ -67,21 +65,47 @@ void main() {
       );
     });
 
-    test('rezolvarea schimbă starea', () async {
-      final repo = ProblemeRepository();
-      final r = await repo.raporteaza(
+    test('decizia închide toate raportările aceluiași conținut', () async {
+      final repo = ProblemeRepositoryLocal();
+      Future<Raportare> raporteaza(String cine, String id) => repo.raporteaza(
         tip: TipContinut.problema,
-        idContinut: 'p1',
-        idUtilizator: 'elena@exemplu.md',
+        idContinut: id,
+        idUtilizator: cine,
         motiv: MotivRaportare.periculos,
       );
-      await repo.rezolvaRaportarea(r.id);
-      expect(await repo.raportari(stare: StareRaportare.inAsteptare), isEmpty);
-      expect(
-        (await repo.raportari(stare: StareRaportare.rezolvata)).single.id,
-        r.id,
+      final r1 = await raporteaza('elena@exemplu.md', 'p1');
+      await raporteaza('ion@exemplu.md', 'p1');
+      final alta = await raporteaza('elena@exemplu.md', 'p2');
+
+      final rezolvate = await repo.decideRaportarea(
+        r1.id,
+        DecizieModerare.ascunsa,
+        'Instrucțiuni periculoase.',
       );
-      expect(() => repo.rezolvaRaportarea('lipsa'), throwsStateError);
+      expect(rezolvate, hasLength(2));
+      expect(
+        rezolvate.every((r) => r.stare == StareRaportare.acceptata),
+        isTrue,
+      );
+      expect(rezolvate.first.motivDecizie, 'Instrucțiuni periculoase.');
+      expect(
+        (await repo.raportari(stare: StareRaportare.inAsteptare)).single.id,
+        alta.id,
+      );
+      await expectLater(
+        repo.decideRaportarea(r1.id, DecizieModerare.pastrata, 'Din nou.'),
+        throwsStateError,
+      );
+      final pastrata = await repo.decideRaportarea(
+        alta.id,
+        DecizieModerare.pastrata,
+        'Conținut în regulă.',
+      );
+      expect(pastrata.single.stare, StareRaportare.respinsa);
+      expect(
+        () => repo.decideRaportarea('lipsa', DecizieModerare.pastrata, 'x'),
+        throwsStateError,
+      );
     });
   });
 
@@ -111,7 +135,29 @@ void main() {
       final dinNou = AuthService(backend: AuthFals());
       await dinNou.init();
       expect(dinNou.utilizator!.esteAdministrator, isTrue);
+      expect(dinNou.utilizator!.rolConfirmat, isTrue);
     });
+
+    test(
+      'profil imposibil de citit: rol neconfirmat, apoi reverificat',
+      () async {
+        addTearDown(() => AuthFals.profilIndisponibil = false);
+        final auth = AuthService(backend: AuthFals());
+        await auth.init();
+        await auth.register(
+          nume: 'Elena Rusu',
+          email: 'elena@exemplu.md',
+          parola: 'secret1',
+        );
+        AuthFals.profilIndisponibil = true;
+        final dinNou = AuthService(backend: AuthFals());
+        await dinNou.init();
+        expect(dinNou.utilizator!.rolConfirmat, isFalse);
+        expect(await dinNou.reverificaRolul(), isFalse);
+        AuthFals.profilIndisponibil = false;
+        expect(await dinNou.reverificaRolul(), isTrue);
+      },
+    );
   });
 
   Future<void> asteapta(WidgetTester tester) async {
@@ -212,7 +258,7 @@ void main() {
   }
 
   Future<List<Raportare>> salvate(WidgetTester tester) async =>
-      (await tester.runAsync(() => ProblemeRepository().raportari()))!;
+      (await tester.runAsync(() => ProblemeRepositoryLocal().raportari()))!;
 
   testWidgets('raportează o problemă; a doua oară primește un mesaj', (
     tester,
@@ -296,166 +342,5 @@ void main() {
 
     await apasa(tester, steag);
     expect(find.text('Ai raportat deja acest comentariu.'), findsOneWidget);
-  });
-
-  Future<void> deschideProfil(
-    WidgetTester tester, {
-    bool administrator = false,
-    Future<void> Function()? pregateste,
-  }) async {
-    final auth = await autentificare(tester, administrator: administrator);
-    if (pregateste != null) await tester.runAsync(pregateste);
-    await tester.pumpWidget(App(auth: auth));
-    await asteapta(tester);
-    await tester.tap(find.text('Profil').last);
-    await asteapta(tester);
-  }
-
-  Finder administrare() =>
-      find.byKey(const Key('administrare'), skipOffstage: false);
-
-  testWidgets('utilizatorul obișnuit nu vede „Administrare”', (tester) async {
-    await deschideProfil(tester);
-    expect(find.byType(ProfileScreen), findsOneWidget);
-    expect(administrare(), findsNothing);
-    expect(find.text('Administrare', skipOffstage: false), findsNothing);
-  });
-
-  testWidgets('administratorul: Profil → Raportări, ordonate și deschise', (
-    tester,
-  ) async {
-    late String idComentariu;
-    late String idRezolvata;
-    await deschideProfil(
-      tester,
-      administrator: true,
-      pregateste: () async {
-        final probleme = ProblemeRepository();
-        final p = await probleme.adauga(problema());
-        final solutii = SolutiiRepository();
-        final s = await solutii.adaugaSolutie(
-          idProblema: p.id,
-          idAutor: 'ion@exemplu.md',
-          text: 'Strânge garnitura cu o cheie.',
-        );
-        idComentariu = (await solutii.adaugaComentariu(
-          idSolutie: s.id,
-          idAutor: 'ion@exemplu.md',
-          text: 'A mers la mine.',
-        )).id;
-        // Cea mai veche, apoi rezolvată: trebuie să fie ultima.
-        idRezolvata = (await probleme.raporteaza(
-          tip: TipContinut.problema,
-          idContinut: p.id,
-          idUtilizator: 'ana@exemplu.md',
-          motiv: MotivRaportare.altul,
-        )).id;
-        await probleme.rezolvaRaportarea(idRezolvata);
-        await Future.delayed(const Duration(milliseconds: 5));
-        await probleme.raporteaza(
-          tip: TipContinut.problema,
-          idContinut: p.id,
-          idUtilizator: 'elena@exemplu.md',
-          motiv: MotivRaportare.periculos,
-          text: 'Sfat cu curent electric.',
-        );
-        await Future.delayed(const Duration(milliseconds: 5));
-        await probleme.raporteaza(
-          tip: TipContinut.comentariu,
-          idContinut: idComentariu,
-          idUtilizator: 'elena@exemplu.md',
-          motiv: MotivRaportare.ofensator,
-        );
-      },
-    );
-
-    expect(administrare(), findsOneWidget);
-    final intrare = find.byKey(const Key('deschide_raportari'));
-    await tester.ensureVisible(intrare);
-    await tester.pumpAndSettle();
-    await tester.tap(intrare);
-    await asteapta(tester);
-    expect(find.widgetWithText(AppBar, 'Raportări'), findsOneWidget);
-    expect(find.text('2 raportări în așteptare'), findsOneWidget);
-
-    // Ordinea: în așteptare (cea mai nouă prima), apoi cea rezolvată.
-    final carduri = find.byWidgetPredicate(
-      (w) =>
-          w.key is ValueKey<String> &&
-          (w.key! as ValueKey<String>).value.startsWith('raportare-'),
-    );
-    final tipuri = [
-      for (final e in carduri.evaluate())
-        find
-            .descendant(
-              of: find.byWidget(e.widget),
-              matching: find.byType(Text),
-            )
-            .evaluate()
-            .map((t) => (t.widget as Text).data)
-            .whereType<String>()
-            .first,
-    ];
-    expect(tipuri, ['Comentariu', 'Problemă', 'Problemă']);
-    expect(
-      find.descendant(
-        of: find.byKey(ValueKey('raportare-$idRezolvata')),
-        matching: find.text('Rezolvată'),
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('În așteptare'), findsNWidgets(2));
-    expect(find.text('Sfat cu curent electric.'), findsOneWidget);
-    expect(find.text('Fără detalii.'), findsNWidgets(2));
-    expect(
-      find.textContaining('Periculos', findRichText: true),
-      findsOneWidget,
-    );
-
-    // Comentariul raportat se deschide cu discuția vizibilă.
-    await tester.tap(find.text('Comentariu'));
-    await asteapta(tester);
-    expect(find.byType(ProblemDetailScreen), findsOneWidget);
-    expect(find.text('A mers la mine.', skipOffstage: false), findsOneWidget);
-    await tester.pageBack();
-    await asteapta(tester);
-
-    await tester.tap(find.text('Sfat cu curent electric.'));
-    await asteapta(tester);
-    expect(find.byType(ProblemDetailScreen), findsOneWidget);
-    expect(find.text('Robinetul picură'), findsOneWidget);
-  });
-
-  testWidgets('conținutul șters nu se deschide, apare un mesaj', (
-    tester,
-  ) async {
-    await deschideProfil(
-      tester,
-      administrator: true,
-      pregateste: () async {
-        final solutii = SolutiiRepository();
-        final s = await solutii.adaugaSolutie(
-          idProblema: 'p1',
-          idAutor: 'ion@exemplu.md',
-          text: 'Strânge garnitura cu o cheie.',
-        );
-        await solutii.stergeSolutie(s.id);
-        await ProblemeRepository().raporteaza(
-          tip: TipContinut.solutie,
-          idContinut: s.id,
-          idUtilizator: 'elena@exemplu.md',
-          motiv: MotivRaportare.spam,
-        );
-      },
-    );
-    final intrare = find.byKey(const Key('deschide_raportari'));
-    await tester.ensureVisible(intrare);
-    await tester.pumpAndSettle();
-    await tester.tap(intrare);
-    await asteapta(tester);
-    await tester.tap(find.text('Soluție'));
-    await asteapta(tester);
-    expect(find.byType(ProblemDetailScreen), findsNothing);
-    expect(find.text('Soluția raportată a fost ștearsă.'), findsOneWidget);
   });
 }

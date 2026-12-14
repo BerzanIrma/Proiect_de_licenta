@@ -94,11 +94,13 @@ class SupabaseAuthBackend implements AuthBackend {
   }
 
   /// Utilizatorul aplicației: numele și rolul din „profiluri”. Dacă profilul
-  /// nu poate fi citit (ex. fără internet), rolul rămâne „utilizator”:
-  /// „Administrare” apare doar când baza de date confirmă rolul.
+  /// nu poate fi citit (ex. fără internet), rolul e neconfirmat
+  /// ([Utilizator.rolConfirmat] = false): aplicația nu alege nicio interfață
+  /// până nu îl confirmă baza de date.
   Future<Utilizator> _utilizator(sb.User u) async {
     var nume = (u.userMetadata?['nume'] as String?)?.trim() ?? '';
     var rol = RolUtilizator.utilizator;
+    var confirmat = true;
     try {
       final profil = await _client
           .from('profiluri')
@@ -114,6 +116,7 @@ class SupabaseAuthBackend implements AuthBackend {
       }
     } catch (e) {
       debugPrint('Profilul nu a putut fi citit: $e');
+      confirmat = false;
     }
     final email = u.email ?? '';
     return Utilizator(
@@ -122,6 +125,7 @@ class SupabaseAuthBackend implements AuthBackend {
       email: email,
       membruDin: DateTime.tryParse(u.createdAt)?.toLocal() ?? DateTime.now(),
       rol: rol,
+      rolConfirmat: confirmat,
     );
   }
 

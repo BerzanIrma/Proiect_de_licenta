@@ -306,6 +306,17 @@ class SolutiiRepositoryLocal implements SolutiiRepository {
   Future<void> stergeSolutie(String id) =>
       _inlocuiesteSolutie(id, (s) => s.copyWith(stearsa: true));
 
+  /// Toate soluțiile unei probleme, inclusiv cele șterse (pentru
+  /// administrator), de la cea mai veche.
+  Future<List<Solutie>> toateSolutiilePentru(String idProblema) async =>
+      (await _solutii()).where((s) => s.idProblema == idProblema).toList()
+        ..sort((a, b) => a.data.compareTo(b.data));
+
+  /// Toate comentariile unei soluții, inclusiv cele șterse.
+  Future<List<Comentariu>> toateComentariilePentru(String idSolutie) async =>
+      (await _comentarii()).where((c) => c.idSolutie == idSolutie).toList()
+        ..sort((a, b) => a.data.compareTo(b.data));
+
   // ---- Comentarii ----
 
   /// Comentariile nesterse ale unei soluții, de la cel mai vechi.

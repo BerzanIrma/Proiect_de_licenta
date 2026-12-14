@@ -5,7 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:asistenta_casnica/features/auth/supabase_auth_backend.dart';
 
-/// Rolul unui cont. Administratorul vede în Profil secțiunea „Administrare”.
+/// Rolul unui cont. Administratorul are propria interfață (AdminNavigation),
+/// utilizatorul obișnuit pe cea cu probleme, soluții și salvări.
 enum RolUtilizator { utilizator, administrator }
 
 /// Rolul dintr-o valoare citită (ex. coloana „profiluri.rol”). Orice altă
@@ -23,12 +24,18 @@ class Utilizator {
   final String email;
   final DateTime membruDin;
   final RolUtilizator rol;
+
+  /// false dacă rolul nu a putut fi citit din „profiluri” (ex. fără
+  /// internet). Atunci aplicația nu arată nicio interfață până nu îl
+  /// confirmă baza de date.
+  final bool rolConfirmat;
   const Utilizator({
     String? id,
     required this.nume,
     required this.email,
     required this.membruDin,
     this.rol = RolUtilizator.utilizator,
+    this.rolConfirmat = true,
   }) : id = id ?? email;
 
   bool get esteAdministrator => rol == RolUtilizator.administrator;
@@ -178,6 +185,20 @@ class AuthService extends ChangeNotifier {
   /// Numele afișat pentru id-ul unui utilizator, dacă acel cont s-a conectat
   /// pe acest dispozitiv; altfel null.
   String? numeDupaId(String id) => _nume[id] ?? _nume[_normalizeaza(id)];
+
+  /// Citește din nou rolul din baza de date (după „Reîncearcă”). Întoarce
+  /// true dacă acum e confirmat.
+  Future<bool> reverificaRolul() async {
+    try {
+      final u = await _backend.sesiuneCurenta();
+      _utilizator = u;
+      if (u != null) await _tineMinte(u);
+    } catch (e) {
+      debugPrint('Rolul nu a putut fi verificat: $e');
+    }
+    notifyListeners();
+    return _utilizator?.rolConfirmat ?? false;
+  }
 
   Future<void> logout() async {
     await _backend.deconecteaza();

@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:asistenta_casnica/data/repositories/fotografii_supabase.dart';
-import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
 import 'package:asistenta_casnica/data/repositories/probleme_repository_supabase.dart';
 import 'package:asistenta_casnica/data/servicii/compresie_fotografii.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,10 +61,7 @@ void main() {
         'https://proiect.supabase.co/storage/v1/object/public/'
         'poze-probleme/uuid-elena/a.jpg',
       );
-      final repo = ProblemeRepositorySupabase(
-        local: ProblemeRepositoryLocal(),
-        client: client,
-      );
+      final repo = ProblemeRepositorySupabase(client: client);
       expect(
         await repo.sursaFotografie('uuid-elena/a.jpg'),
         foto.adresa('uuid-elena/a.jpg'),

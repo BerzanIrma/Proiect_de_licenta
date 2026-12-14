@@ -14,7 +14,9 @@ import 'package:asistenta_casnica/core/widgets/comune.dart';
 /// [dreapta] e un buton opțional (ex. eliminare din salvate).
 class CardProblema extends StatelessWidget {
   final Problema problema;
-  final int numarSolutii;
+
+  /// null = numărul nu se arată (ex. în lista administratorului).
+  final int? numarSolutii;
   final VoidCallback onTap;
   final Widget? dreapta;
   const CardProblema({
@@ -113,21 +115,22 @@ class CardProblema extends StatelessWidget {
                   ),
                 ),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.chat_bubble_outline_rounded,
-                    size: 14,
-                    color: cTextFin,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    _textSolutii(numarSolutii),
-                    style: const TextStyle(color: cTextFin, fontSize: 12.5),
-                  ),
-                ],
-              ),
+              if (numarSolutii case final numar?)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.chat_bubble_outline_rounded,
+                      size: 14,
+                      color: cTextFin,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _textSolutii(numar),
+                      style: const TextStyle(color: cTextFin, fontSize: 12.5),
+                    ),
+                  ],
+                ),
             ],
           ),
           if (areRisc(problema.titlu, problema.descriere)) ...[
