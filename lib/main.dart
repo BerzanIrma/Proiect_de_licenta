@@ -7,14 +7,16 @@ import 'package:asistenta_casnica/features/auth/login_screen.dart';
 import 'package:asistenta_casnica/app/main_navigation.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
+import 'package:asistenta_casnica/data/repositories/probleme_repository_supabase.dart';
 import 'package:asistenta_casnica/data/servicii/supabase_conexiune.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Doar conexiunea: login-ul și datele rămân deocamdată locale.
   if (await initializeazaSupabase()) {
-    // Nu blocăm pornirea: rezultatul apare în consolă când vine răspunsul.
+    // Nu blocăm pornirea: categoriile din baza de date înlocuiesc lista
+    // implicită când vine răspunsul; problemele le citește repository-ul.
     unawaited(verificaConexiuneaSupabase());
+    unawaited(incarcaCategoriileDinServer());
   }
   final auth = AuthService()..init();
   runApp(App(auth: auth));

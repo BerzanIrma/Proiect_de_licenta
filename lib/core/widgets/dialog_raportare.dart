@@ -12,7 +12,7 @@ Future<void> raporteazaContinut(
   required ProblemeRepository repo,
   required TipContinut tip,
   required String idContinut,
-  required String email,
+  required String idUtilizator,
 }) async {
   final mesageri = ScaffoldMessenger.of(context);
   void mesaj(String text) => mesageri
@@ -23,7 +23,7 @@ Future<void> raporteazaContinut(
     if (await repo.aRaportat(
       tip: tip,
       idContinut: idContinut,
-      idUtilizator: email,
+      idUtilizator: idUtilizator,
     )) {
       mesaj(_dejaRaportat(tip));
       return;
@@ -43,7 +43,7 @@ Future<void> raporteazaContinut(
     await repo.raporteaza(
       tip: tip,
       idContinut: idContinut,
-      idUtilizator: email,
+      idUtilizator: idUtilizator,
       motiv: ales.$1,
       text: ales.$2,
     );

@@ -304,19 +304,21 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
             idCategorie: _categorie!,
             urgenta: _urgenta!,
             stare: StareProblema.publicata,
-            idAutor: autor.email,
+            idAutor: autor.id,
             dataPublicarii: DateTime.now(),
           ),
           fotografii: List.of(_fotografii),
         );
       }
       if (mounted) Navigator.of(context).pop(true);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() => _seSalveaza = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Problema nu a putut fi salvată. Încearcă din nou.'),
+        SnackBar(
+          content: Text(
+            mesajEroare(e, 'Problema nu a putut fi salvată. Încearcă din nou.'),
+          ),
         ),
       );
     }

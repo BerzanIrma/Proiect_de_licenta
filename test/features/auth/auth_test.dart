@@ -227,6 +227,6 @@ void main() {
     final dinNou = AuthService(backend: AuthFals());
     await dinNou.init();
     expect(dinNou.autentificat, isFalse);
-    expect(dinNou.numeDupaEmail('ELENA@exemplu.md'), 'Elena Rusu');
+    expect(dinNou.numeDupaId('ELENA@exemplu.md'), 'Elena Rusu');
   });
 }

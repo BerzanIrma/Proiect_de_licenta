@@ -42,6 +42,7 @@ class _SearchScreenState extends State<SearchScreen> {
   List<Problema>? _toate; // null = se încarcă
   Map<String, int> _numarSolutii = {};
   bool _eroare = false;
+  String _textEroare = '';
   String? _categorie;
   NivelUrgenta? _urgenta;
 
@@ -77,8 +78,15 @@ class _SearchScreenState extends State<SearchScreen> {
         _numarSolutii = numar;
         _eroare = false;
       });
-    } catch (_) {
-      if (mounted) setState(() => _eroare = true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _eroare = true;
+          _textEroare = e is ProblemeException
+              ? '${e.mesaj} Trage în jos ca să reîncerci.'
+              : 'Problemele nu au putut fi încărcate. Trage în jos ca să reîncerci.';
+        });
+      }
     }
   }
 
@@ -242,9 +250,9 @@ class _SearchScreenState extends State<SearchScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
                 children: [
                   if (_eroare)
-                    const StareGoala(
+                    StareGoala(
                       icon: Icons.cloud_off_outlined,
-                      text: 'Problemele nu au putut fi încărcate. Trage în jos ca să reîncerci.',
+                      text: _textEroare,
                     )
                   else if (rezultate == null)
                     const Padding(

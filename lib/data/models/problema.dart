@@ -25,6 +25,10 @@ class Problema {
   /// ProblemeRepository.fisierFotografie). Cel mult 5.
   final List<String> fotografii;
 
+  /// Numele autorului, citit din baza de date („profiluri”); null în
+  /// varianta locală.
+  final String? numeAutor;
+
   const Problema({
     required this.id,
     required this.titlu,
@@ -35,6 +39,7 @@ class Problema {
     required this.idAutor,
     this.dataPublicarii,
     this.fotografii = const [],
+    this.numeAutor,
   });
 
   Problema copyWith({
@@ -47,6 +52,7 @@ class Problema {
     String? idAutor,
     DateTime? dataPublicarii,
     List<String>? fotografii,
+    String? numeAutor,
   }) => Problema(
     id: id ?? this.id,
     titlu: titlu ?? this.titlu,
@@ -57,6 +63,7 @@ class Problema {
     idAutor: idAutor ?? this.idAutor,
     dataPublicarii: dataPublicarii ?? this.dataPublicarii,
     fotografii: fotografii ?? this.fotografii,
+    numeAutor: numeAutor ?? this.numeAutor,
   );
 
   Map<String, dynamic> toJson() => {

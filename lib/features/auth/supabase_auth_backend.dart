@@ -117,6 +117,7 @@ class SupabaseAuthBackend implements AuthBackend {
     }
     final email = u.email ?? '';
     return Utilizator(
+      id: u.id,
       nume: nume.isNotEmpty ? nume : email.split('@').first,
       email: email,
       membruDin: DateTime.tryParse(u.createdAt)?.toLocal() ?? DateTime.now(),

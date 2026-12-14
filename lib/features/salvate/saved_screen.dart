@@ -44,12 +44,12 @@ class _SavedScreenState extends State<SavedScreen> {
   Map<String, int> _numarSolutii = {};
   bool _eroare = false;
 
-  String? get _email => mounted
+  String? get _idUtilizator => mounted
       ? context
             .getInheritedWidgetOfExactType<AuthScope>()
             ?.notifier
             ?.utilizator
-            ?.email
+            ?.id
       : null;
 
   @override
@@ -65,10 +65,10 @@ class _SavedScreenState extends State<SavedScreen> {
   }
 
   Future<void> _incarca() async {
-    final email = _email;
-    if (email == null) return;
+    final idUtilizator = _idUtilizator;
+    if (idUtilizator == null) return;
     try {
-      final ids = await _salvari.salvate(email);
+      final ids = await _salvari.salvate(idUtilizator);
       final dupaId = {for (final p in await _probleme.toate()) p.id: p};
       final numar = await _solutii.numarPeProbleme();
       if (!mounted) return;
@@ -87,9 +87,9 @@ class _SavedScreenState extends State<SavedScreen> {
   }
 
   Future<void> _elimina(Problema p) async {
-    final email = _email;
-    if (email == null) return;
-    await _salvari.elimina(email, p.id);
+    final idUtilizator = _idUtilizator;
+    if (idUtilizator == null) return;
+    await _salvari.elimina(idUtilizator, p.id);
     await _incarca();
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -101,7 +101,7 @@ class _SavedScreenState extends State<SavedScreen> {
             label: 'Anulează',
             textColor: cPrimar,
             onPressed: () async {
-              await _salvari.salveaza(email, p.id);
+              await _salvari.salveaza(idUtilizator, p.id);
               await _incarca();
             },
           ),

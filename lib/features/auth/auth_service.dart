@@ -16,16 +16,20 @@ RolUtilizator rolDin(Object? valoare) =>
     : RolUtilizator.utilizator;
 
 class Utilizator {
+  /// Identifică autorul problemelor, soluțiilor și salvărilor: uuid-ul din
+  /// Supabase. Fără [id] (variantele locale), e emailul.
+  final String id;
   final String nume;
   final String email;
   final DateTime membruDin;
   final RolUtilizator rol;
   const Utilizator({
+    String? id,
     required this.nume,
     required this.email,
     required this.membruDin,
     this.rol = RolUtilizator.utilizator,
-  });
+  }) : id = id ?? email;
 
   bool get esteAdministrator => rol == RolUtilizator.administrator;
 
@@ -41,6 +45,7 @@ class Utilizator {
   }
 
   Map<String, dynamic> toJson() => {
+    'id': id,
     'nume': nume,
     'email': email,
     'membruDin': membruDin.toIso8601String(),
@@ -48,6 +53,7 @@ class Utilizator {
   };
 
   factory Utilizator.fromJson(Map<String, dynamic> j) => Utilizator(
+    id: j['id'] as String?,
     nume: j['nume'] as String,
     email: j['email'] as String,
     membruDin: DateTime.parse(j['membruDin'] as String),
@@ -91,8 +97,8 @@ abstract class AuthBackend {
 /// (Supabase Auth); aici rămân utilizatorul curent și numele cunoscute.
 /// Ecranele folosesc: login, register, logout, resetPassword.
 class AuthService extends ChangeNotifier {
-  /// Numele conturilor care s-au conectat pe acest dispozitiv (email → nume),
-  /// ca problemele și soluțiile salvate local să arate numele autorului.
+  /// Numele conturilor care s-au conectat pe acest dispozitiv (id → nume),
+  /// ca soluțiile și comentariile salvate local să arate numele autorului.
   static const _kNume = 'auth_nume_cunoscute';
 
   final AuthBackend _backend;
@@ -130,8 +136,8 @@ class AuthService extends ChangeNotifier {
   static String _normalizeaza(String email) => email.trim().toLowerCase();
 
   Future<void> _tineMinte(Utilizator u) async {
-    if (_nume[u.email] == u.nume) return;
-    _nume[u.email] = u.nume;
+    if (_nume[u.id] == u.nume) return;
+    _nume[u.id] = u.nume;
     await _prefs?.setString(_kNume, jsonEncode(_nume));
   }
 
@@ -169,9 +175,9 @@ class AuthService extends ChangeNotifier {
   Future<void> resetPassword(String email) =>
       _backend.trimiteResetareParola(_normalizeaza(email));
 
-  /// Numele afișat pentru un email, dacă acel cont s-a conectat pe acest
-  /// dispozitiv; altfel null.
-  String? numeDupaEmail(String email) => _nume[_normalizeaza(email)];
+  /// Numele afișat pentru id-ul unui utilizator, dacă acel cont s-a conectat
+  /// pe acest dispozitiv; altfel null.
+  String? numeDupaId(String id) => _nume[id] ?? _nume[_normalizeaza(id)];
 
   Future<void> logout() async {
     await _backend.deconecteaza();

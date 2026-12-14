@@ -51,13 +51,13 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
   late final ProblemeRepository _probleme =
       widget.probleme ?? ProblemeRepository();
 
-  Future<void> _raporteaza(TipContinut tip, String id, String email) =>
+  Future<void> _raporteaza(TipContinut tip, String id, String idUtilizator) =>
       raporteazaContinut(
         context,
         repo: _probleme,
         tip: tip,
         idContinut: id,
-        email: email,
+        idUtilizator: idUtilizator,
       );
 
   List<Solutie>? _lista; // null = se încarcă
@@ -91,12 +91,12 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
 
   // Fără dependență: se apelează și din initState. După închiderea
   // ecranului contextul nu mai e valid, deci nu mai avem utilizator.
-  String? get _email => mounted
+  String? get _idUtilizator => mounted
       ? context
             .getInheritedWidgetOfExactType<AuthScope>()
             ?.notifier
             ?.utilizator
-            ?.email
+            ?.id
       : null;
 
   @override
@@ -126,7 +126,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
       if (!mounted) return;
       final evaluari = await _repo.evaluariPentru(
         lista.map((s) => s.id),
-        _email,
+        _idUtilizator,
       );
       final voturi = await _citesteVoturiComentarii(comentarii);
       if (!mounted) return;
@@ -148,7 +148,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
   ) => _repo.voturiPentru(
     TipTinta.comentariu,
     comentarii.values.expand((l) => l).map((c) => c.id),
-    _email,
+    _idUtilizator,
   );
 
   RezumatEvaluari _ev(Solutie s) => _evaluari[s.id] ?? RezumatEvaluari.gol;
@@ -182,14 +182,18 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
   }
 
   Future<void> _evalueaza(Solutie s, int nota) async {
-    final email = _email;
-    if (email == null || _lucreaza) return;
+    final idUtilizator = _idUtilizator;
+    if (idUtilizator == null || _lucreaza) return;
     setState(() => _lucreaza = true);
     try {
-      await _repo.evalueaza(idSolutie: s.id, idEvaluator: email, nota: nota);
+      await _repo.evalueaza(
+        idSolutie: s.id,
+        idEvaluator: idUtilizator,
+        nota: nota,
+      );
       final evaluari = await _repo.evaluariPentru(
         (_lista ?? const []).map((x) => x.id),
-        email,
+        idUtilizator,
       );
       if (!mounted) return;
       setState(() => _evaluari = evaluari);
@@ -258,8 +262,8 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
   /// Deschide formularul pentru o soluție nouă (din bara de jos sau din
   /// mesajul „Nicio soluție încă”).
   Future<void> deschidePropunere() async {
-    final email = _email;
-    if (email == null || !_sePotAdauga) return;
+    final idUtilizator = _idUtilizator;
+    if (idUtilizator == null || !_sePotAdauga) return;
     final publicata = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -274,7 +278,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
           try {
             await _repo.adaugaSolutie(
               idProblema: widget.problema.id,
-              idAutor: email,
+              idAutor: idUtilizator,
               text: text,
             );
             return null;
@@ -314,8 +318,10 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
           reusit: 'Soluția a fost ștearsă.',
         );
       case _ActiuneSolutie.raporteaza:
-        final email = AuthScope.of(context).utilizator?.email;
-        if (email != null) await _raporteaza(TipContinut.solutie, s.id, email);
+        final idUtilizator = AuthScope.of(context).utilizator?.id;
+        if (idUtilizator != null) {
+          await _raporteaza(TipContinut.solutie, s.id, idUtilizator);
+        }
     }
   }
 
@@ -346,7 +352,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     }
   });
 
-  Future<void> _trimiteComentariu(Solutie s, String email) async {
+  Future<void> _trimiteComentariu(Solutie s, String idUtilizator) async {
     final eroare = ValidariSolutie.comentariu(_comentariu.text);
     if (eroare != null) {
       setState(() => _eroareComentariu = eroare);
@@ -355,7 +361,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     final ok = await _ruleaza(
       () => _repo.adaugaComentariu(
         idSolutie: s.id,
-        idAutor: email,
+        idAutor: idUtilizator,
         text: _comentariu.text,
       ),
       reusit: 'Comentariul a fost publicat.',
@@ -383,14 +389,14 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
   }
 
   Future<void> _voteaza(TipTinta tip, String id, bool like) async {
-    final email = _email;
-    if (email == null || _lucreaza) return;
+    final idUtilizator = _idUtilizator;
+    if (idUtilizator == null || _lucreaza) return;
     setState(() => _lucreaza = true);
     try {
       await _repo.voteaza(
         tip: tip,
         idTinta: id,
-        idUtilizator: email,
+        idUtilizator: idUtilizator,
         like: like,
       );
       final voturi = await _citesteVoturiComentarii(_comentarii);
@@ -411,16 +417,16 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     TipTinta tip,
     String id,
     String idAutor,
-    String? email, {
+    String? idUtilizator, {
     bool mic = false,
   }) {
     final rezumat = _voturiComentarii[id] ?? RezumatVoturi.gol;
     // Vizitatorii neautentificați văd doar numerele.
-    if (email == null) {
+    if (idUtilizator == null) {
       return Voturi(rezumat: rezumat, mic: mic, onLike: null, onDislike: null);
     }
     // Autorul nu-și poate vota conținutul; îi spunem de ce, nu ignorăm apăsarea.
-    if (email == idAutor) {
+    if (idUtilizator == idAutor) {
       void explica() => _mesaj(
         tip == TipTinta.solutie
             ? 'Nu îți poți vota propria soluție.'
@@ -446,7 +452,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
   @override
   Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
-    final email = auth.utilizator?.email;
+    final idUtilizator = auth.utilizator?.id;
     final lista = _lista;
 
     return Column(
@@ -488,7 +494,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
           ),
         ],
         const SizedBox(height: 12),
-        if (email != null && !_sePotAdauga) ...[
+        if (idUtilizator != null && !_sePotAdauga) ...[
           InformatieSolutii(
             widget.problema.stare == StareProblema.inCompletare
                 ? 'Problema este în completare. Soluțiile se pot propune după ce '
@@ -506,14 +512,16 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
           )
         else if (lista.isEmpty)
           StareGoalaSolutii(
-            onPropune: email != null && _sePotAdauga ? deschidePropunere : null,
+            onPropune: idUtilizator != null && _sePotAdauga
+                ? deschidePropunere
+                : null,
           )
         else ...[
           for (final s in _sortate(lista))
             _solutie(
               s,
               auth,
-              email,
+              idUtilizator,
               ceaMaiApreciata: s.id == _ceaMaiApreciata(lista),
             ),
         ],
@@ -560,14 +568,14 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
   Widget _solutie(
     Solutie s,
     AuthService auth,
-    String? email, {
+    String? idUtilizator, {
     required bool ceaMaiApreciata,
   }) {
-    final eAutor = s.idAutor == email;
+    final eAutor = s.idAutor == idUtilizator;
     final seModifica = _idModificata == s.id;
     final comentarii = _comentarii[s.id] ?? const [];
     final deschisa = _deschise.contains(s.id);
-    final nume = auth.numeDupaEmail(s.idAutor) ?? s.idAutor;
+    final nume = auth.numeDupaId(s.idAutor) ?? s.idAutor;
     final autorulProblemei = s.idAutor == widget.problema.idAutor;
 
     return Container(
@@ -628,7 +636,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                       ),
                     ],
                   )
-                else if (email != null && !eAutor)
+                else if (idUtilizator != null && !eAutor)
                   PopupMenuButton<_ActiuneSolutie>(
                     key: ValueKey('actiuni-solutie-${s.id}'),
                     tooltip: 'Mai multe',
@@ -686,7 +694,8 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
               child: Row(
                 children: [
                   Expanded(child: MediaEvaluari(_ev(s))),
-                  if (comentarii.isNotEmpty || (email != null && _sePotAdauga))
+                  if (comentarii.isNotEmpty ||
+                      (idUtilizator != null && _sePotAdauga))
                     // Flexible: pe ecrane înguste sau cu text mărit, eticheta
                     // se scurtează în loc să iasă din card.
                     Flexible(
@@ -711,12 +720,12 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
               ),
             ),
             // Autorul nu-și evaluează soluția, deci nu vede stelele active.
-            if (email != null && !eAutor)
+            if (idUtilizator != null && !eAutor)
               NotaMea(
                 nota: _ev(s).notaMea,
                 onNota: _lucreaza ? null : (n) => _evalueaza(s, n),
               ),
-            if (deschisa) _discutie(s, comentarii, auth, email),
+            if (deschisa) _discutie(s, comentarii, auth, idUtilizator),
             const SizedBox(height: 6),
           ],
         ],
@@ -773,7 +782,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     Solutie s,
     List<Comentariu> comentarii,
     AuthService auth,
-    String? email,
+    String? idUtilizator,
   ) => Container(
     margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
     padding: const EdgeInsets.only(left: 12),
@@ -783,15 +792,19 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final c in comentarii) _comentariuWidget(c, auth, email),
-        if (email != null && _sePotAdauga && _idComentata == s.id)
-          _campComentariu(s, auth, email),
+        for (final c in comentarii) _comentariuWidget(c, auth, idUtilizator),
+        if (idUtilizator != null && _sePotAdauga && _idComentata == s.id)
+          _campComentariu(s, auth, idUtilizator),
       ],
     ),
   );
 
-  Widget _comentariuWidget(Comentariu c, AuthService auth, String? email) {
-    final nume = auth.numeDupaEmail(c.idAutor) ?? c.idAutor;
+  Widget _comentariuWidget(
+    Comentariu c,
+    AuthService auth,
+    String? idUtilizator,
+  ) {
+    final nume = auth.numeDupaId(c.idAutor) ?? c.idAutor;
     return Padding(
       key: ValueKey('comentariu-${c.id}'),
       padding: const EdgeInsets.only(top: 8, bottom: 4),
@@ -851,11 +864,11 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                       TipTinta.comentariu,
                       c.id,
                       c.idAutor,
-                      email,
+                      idUtilizator,
                       mic: true,
                     ),
                     const Spacer(),
-                    if (c.idAutor == email)
+                    if (c.idAutor == idUtilizator)
                       IconButton(
                         tooltip: 'Șterge comentariul',
                         visualDensity: VisualDensity.compact,
@@ -868,7 +881,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                             ? null
                             : () => _stergeComentariu(c),
                       )
-                    else if (email != null)
+                    else if (idUtilizator != null)
                       IconButton(
                         key: ValueKey('raporteaza-comentariu-${c.id}'),
                         tooltip: 'Raportează comentariul',
@@ -878,8 +891,11 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                           size: 18,
                           color: cTextFin,
                         ),
-                        onPressed: () =>
-                            _raporteaza(TipContinut.comentariu, c.id, email),
+                        onPressed: () => _raporteaza(
+                          TipContinut.comentariu,
+                          c.id,
+                          idUtilizator,
+                        ),
                       ),
                   ],
                 ),
@@ -891,69 +907,74 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     );
   }
 
-  Widget _campComentariu(Solutie s, AuthService auth, String email) => Padding(
-    padding: const EdgeInsets.only(top: 8, bottom: 6),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: AvatarInitiale(
-            nume: auth.utilizator?.nume ?? email,
-            email: email,
-            raza: 13,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: TextField(
-            key: const Key('comentariu'),
-            controller: _comentariu,
-            minLines: 1,
-            maxLines: 4,
-            maxLength: ValidariSolutie.comentariuMax,
-            textCapitalization: TextCapitalization.sentences,
-            style: const TextStyle(fontSize: 14),
-            onChanged: (_) {
-              if (_eroareComentariu != null) {
-                setState(
-                  () => _eroareComentariu = ValidariSolutie.comentariu(
-                    _comentariu.text,
-                  ),
-                );
-              }
-            },
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: 'Scrie un comentariu…',
-              errorText: _eroareComentariu,
-              counterText: '',
-              filled: true,
-              fillColor: cFundal,
-              contentPadding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(20),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(20),
-                borderSide: BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(20),
-                borderSide: const BorderSide(color: cPrimar, width: 1.5),
-              ),
-              suffixIcon: IconButton(
-                tooltip: 'Trimite comentariul',
-                icon: const Icon(Icons.send_rounded, color: cPrimar, size: 20),
-                onPressed: _lucreaza
-                    ? null
-                    : () => _trimiteComentariu(s, email),
+  Widget _campComentariu(Solutie s, AuthService auth, String idUtilizator) =>
+      Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: AvatarInitiale(
+                nume: auth.utilizator?.nume ?? idUtilizator,
+                email: idUtilizator,
+                raza: 13,
               ),
             ),
-          ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                key: const Key('comentariu'),
+                controller: _comentariu,
+                minLines: 1,
+                maxLines: 4,
+                maxLength: ValidariSolutie.comentariuMax,
+                textCapitalization: TextCapitalization.sentences,
+                style: const TextStyle(fontSize: 14),
+                onChanged: (_) {
+                  if (_eroareComentariu != null) {
+                    setState(
+                      () => _eroareComentariu = ValidariSolutie.comentariu(
+                        _comentariu.text,
+                      ),
+                    );
+                  }
+                },
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: 'Scrie un comentariu…',
+                  errorText: _eroareComentariu,
+                  counterText: '',
+                  filled: true,
+                  fillColor: cFundal,
+                  contentPadding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    borderSide: const BorderSide(color: cPrimar, width: 1.5),
+                  ),
+                  suffixIcon: IconButton(
+                    tooltip: 'Trimite comentariul',
+                    icon: const Icon(
+                      Icons.send_rounded,
+                      color: cPrimar,
+                      size: 20,
+                    ),
+                    onPressed: _lucreaza
+                        ? null
+                        : () => _trimiteComentariu(s, idUtilizator),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
-    ),
-  );
+      );
 }

@@ -348,7 +348,8 @@ create policy citire_evaluari on evaluari for select using (true);
 
 -- profil: fiecare își modifică doar numele și limba (rolul și punctele nu)
 create policy modifica_profil on profiluri for update using (id = auth.uid()) with check (id = auth.uid());
-revoke update on profiluri from authenticated;
+-- profilul îl creează doar trigger-ul la_inregistrare; din aplicație nu se adaugă și nu se șterge
+revoke insert, update, delete on profiluri from anon, authenticated;
 grant update (nume, limba) on profiluri to authenticated;
 
 -- probleme
@@ -415,3 +416,9 @@ select c.id, k.cuvant, k.pondere from categorii c join (values
 
 insert into cuvinte_risc (cuvant) values
   ('scantei'),('scurtcircuit'),('miros de gaz'),('scapari de gaz'),('fum'),('electrocut'),('inunda'),('foc');
+
+-- ============ ADMINISTRATOR ============
+-- Un cont devine administrator după ce s-a înregistrat din aplicație.
+-- Înlocuiește emailul și rulează doar aceste rânduri (fără restul fișierului).
+-- update public.profiluri set rol = 'administrator'
+-- where id = (select id from auth.users where email = 'emailul-tau@exemplu.md');

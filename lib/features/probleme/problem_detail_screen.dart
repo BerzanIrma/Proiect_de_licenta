@@ -53,26 +53,26 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
   late final SalvariRepository _salvari = widget.salvari ?? SalvariRepository();
   bool? _salvata; // null = se încarcă sau utilizator neautentificat
 
-  String? get _email => mounted
+  String? get _idUtilizator => mounted
       ? context
             .getInheritedWidgetOfExactType<AuthScope>()
             ?.notifier
             ?.utilizator
-            ?.email
+            ?.id
       : null;
 
   Future<void> _citesteSalvarea() async {
-    final email = _email;
-    if (email == null) return;
-    final salvata = await _salvari.esteSalvata(email, _p.id);
+    final idUtilizator = _idUtilizator;
+    if (idUtilizator == null) return;
+    final salvata = await _salvari.esteSalvata(idUtilizator, _p.id);
     if (mounted) setState(() => _salvata = salvata);
   }
 
   Future<void> _comutaSalvarea() async {
-    final email = _email;
-    if (email == null) return;
+    final idUtilizator = _idUtilizator;
+    if (idUtilizator == null) return;
     try {
-      final salvata = await _salvari.comuta(email, _p.id);
+      final salvata = await _salvari.comuta(idUtilizator, _p.id);
       if (!mounted) return;
       setState(() => _salvata = salvata);
       _mesaj(
@@ -167,9 +167,14 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
       if (!mounted) return;
       setState(() => _p = p);
       _mesaj(mesaj);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
-        _mesaj('Modificarea nu a putut fi salvată. Încearcă din nou.');
+        _mesaj(
+          mesajEroare(
+            e,
+            'Modificarea nu a putut fi salvată. Încearcă din nou.',
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _lucreaza = false);
@@ -201,20 +206,22 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
     try {
       await _probleme.elimina(_p.id);
       if (mounted) Navigator.of(context).pop(rezultatStearsa);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() => _lucreaza = false);
-      _mesaj('Problema nu a putut fi ștearsă. Încearcă din nou.');
+      _mesaj(
+        mesajEroare(e, 'Problema nu a putut fi ștearsă. Încearcă din nou.'),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
-    final email = auth.utilizator?.email;
-    final eAutor = email == _p.idAutor;
+    final idUtilizator = auth.utilizator?.id;
+    final eAutor = idUtilizator == _p.idAutor;
     final poatePropune =
-        email != null &&
+        idUtilizator != null &&
         const {
           StareProblema.publicata,
           StareProblema.rezolvata,
@@ -228,7 +235,7 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
           ),
           actions: [
-            if (email != null && _salvata != null)
+            if (idUtilizator != null && _salvata != null)
               IconButton(
                 tooltip: _salvata! ? 'Elimină din salvate' : 'Salvează',
                 icon: Icon(
@@ -237,7 +244,7 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
                 ),
                 onPressed: _comutaSalvarea,
               ),
-            if (email != null && !eAutor)
+            if (idUtilizator != null && !eAutor)
               IconButton(
                 key: const Key('raporteaza_problema'),
                 tooltip: 'Raportează',
@@ -247,7 +254,7 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
                   repo: _probleme,
                   tip: TipContinut.problema,
                   idContinut: _p.id,
-                  email: email,
+                  idUtilizator: idUtilizator,
                 ),
               ),
             if (eAutor)
@@ -293,7 +300,7 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
           children: [
             CardDetaliiProblema(
               problema: _p,
-              autor: auth.numeDupaEmail(_p.idAutor) ?? _p.idAutor,
+              autor: _p.numeAutor ?? auth.numeDupaId(_p.idAutor) ?? _p.idAutor,
             ),
             if (areRisc(_p.titlu, _p.descriere)) ...[
               const SizedBox(height: 14),
@@ -346,7 +353,7 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
         bottomNavigationBar: poatePropune
             ? BaraPropunere(
                 nume: auth.utilizator!.nume,
-                email: email,
+                email: idUtilizator,
                 onTap: () => _cheieSolutii.currentState?.deschidePropunere(),
               )
             : null,

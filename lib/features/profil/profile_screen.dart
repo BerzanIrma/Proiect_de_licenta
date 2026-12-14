@@ -82,12 +82,12 @@ class _ProfileScreenState extends State<ProfileScreen>
   bool _toateRecompensele = false;
   static const _recompenseVizibile = 5;
 
-  String? get _email => mounted
+  String? get _idUtilizator => mounted
       ? context
             .getInheritedWidgetOfExactType<AuthScope>()
             ?.notifier
             ?.utilizator
-            ?.email
+            ?.id
       : null;
 
   @override
@@ -109,22 +109,24 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   Future<void> _incarca() async {
-    final email = _email;
-    if (email == null) return;
+    final idUtilizator = _idUtilizator;
+    if (idUtilizator == null) return;
     try {
       final toate = await _probleme.toate();
-      final solutii = await _solutii.solutiileAutorului(email);
+      final solutii = await _solutii.solutiileAutorului(idUtilizator);
       final evaluari = await _solutii.evaluariPentru(
         solutii.map((s) => s.id),
-        email,
+        idUtilizator,
       );
-      final recompense = await _recompense.alUtilizatorului(email);
+      final recompense = await _recompense.alUtilizatorului(idUtilizator);
       if (!mounted) return;
       setState(() {
         _date = _DateProfil(
           toate
               .where(
-                (p) => p.idAutor == email && p.stare != StareProblema.eliminata,
+                (p) =>
+                    p.idAutor == idUtilizator &&
+                    p.stare != StareProblema.eliminata,
               )
               .toList()
             ..sort(

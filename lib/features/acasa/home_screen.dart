@@ -62,6 +62,9 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Problema>? _lista; // null = încă se încarcă
   Map<String, int> _numarSolutii = {};
   bool _eroare = false;
+  String _textEroare = _eroareImplicita;
+  static const _eroareImplicita =
+      'Problemele nu au putut fi încărcate. Trage în jos ca să reîncerci.';
   Categorie? _filtru; // null = Toate
   Sortare _sortare = Sortare.celeMaiNoi;
   bool _ro = true; // doar aspectul comutatorului; traducerea vine mai târziu
@@ -69,9 +72,9 @@ class _HomeScreenState extends State<HomeScreen> {
   static const _vizibile = {StareProblema.publicata, StareProblema.rezolvata};
 
   /// Problemele în completare le vede doar autorul lor.
-  static bool _vizibila(Problema p, String? emailUtilizator) =>
+  static bool _vizibila(Problema p, String? idUtilizator) =>
       _vizibile.contains(p.stare) ||
-      (p.stare == StareProblema.inCompletare && p.idAutor == emailUtilizator);
+      (p.stare == StareProblema.inCompletare && p.idAutor == idUtilizator);
 
   @override
   void initState() {
@@ -103,11 +106,14 @@ class _HomeScreenState extends State<HomeScreen> {
         _numarSolutii = numar;
         _eroare = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
         _lista = [];
         _eroare = true;
+        _textEroare = e is ProblemeException
+            ? '${e.mesaj} Trage în jos ca să reîncerci.'
+            : _eroareImplicita;
       });
     }
   }
@@ -116,8 +122,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final utilizator = AuthScope.of(context).utilizator;
     final prenume = utilizator?.nume.trim().split(RegExp(r'\s+')).first ?? '';
-    final email = AuthScope.of(context).utilizator?.email;
-    final numar = _lista?.where((p) => _vizibila(p, email)).length;
+    final idUtilizator = AuthScope.of(context).utilizator?.id;
+    final numar = _lista?.where((p) => _vizibila(p, idUtilizator)).length;
 
     // Antetul colorat ajunge până sus, sub bara de stare: pe auriu,
     // iconițele ei (ora, bateria) trebuie să fie închise.
@@ -247,8 +253,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   List<Widget> _continut() {
-    final email = AuthScope.of(context).utilizator?.email;
-    final lista = _lista?.where((p) => _vizibila(p, email)).toList();
+    final idUtilizator = AuthScope.of(context).utilizator?.id;
+    final lista = _lista?.where((p) => _vizibila(p, idUtilizator)).toList();
     if (lista == null) {
       return const [
         Padding(
@@ -258,12 +264,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ];
     }
     if (_eroare) {
-      return const [
-        StareGoala(
-          icon: Icons.cloud_off_rounded,
-          text: 'Problemele nu au putut fi încărcate. Trage în jos ca să reîncerci.',
-        ),
-      ];
+      return [StareGoala(icon: Icons.cloud_off_rounded, text: _textEroare)];
     }
     if (lista.isEmpty) {
       return const [
