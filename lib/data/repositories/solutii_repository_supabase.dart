@@ -482,8 +482,35 @@ class RecompenseRepositorySupabase implements RecompenseRepository {
     }
   }
 
+  /// Punctele acordate de trigger-e, din `profiluri.puncte`.
   @override
-  Future<int> puncte(String idUtilizator) async =>
-      (await alUtilizatorului(idUtilizator))
-          .fold<int>(0, (s, r) => s + r.puncte);
+  Future<int> puncte(String idUtilizator) async {
+    try {
+      final r = await _client
+          .from('profiluri')
+          .select('puncte')
+          .eq('id', idUtilizator)
+          .maybeSingle()
+          .timeout(limitaAsteptare);
+      return (r?['puncte'] as num?)?.toInt() ?? 0;
+    } catch (e) {
+      throw traduceEroareaSolutii(e);
+    }
+  }
+
+  /// Valorile din „reguli_puncte”; fără ele (ex. fără drept de citire)
+  /// rămân cele implicite, ca profilul să se poată afișa.
+  @override
+  Future<ReguliPuncte> reguliPuncte() async {
+    try {
+      final randuri = await _client
+          .from('reguli_puncte')
+          .select('tip, puncte')
+          .timeout(limitaAsteptare);
+      return ReguliPuncte.dinRanduri(randuri);
+    } catch (e) {
+      debugPrint('Regulile de puncte nu au putut fi citite: $e');
+      return ReguliPuncte.implicite;
+    }
+  }
 }

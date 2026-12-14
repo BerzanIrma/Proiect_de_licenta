@@ -64,8 +64,12 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
   Future<void> _citesteSalvarea() async {
     final idUtilizator = _idUtilizator;
     if (idUtilizator == null) return;
-    final salvata = await _salvari.esteSalvata(idUtilizator, _p.id);
-    if (mounted) setState(() => _salvata = salvata);
+    try {
+      final salvata = await _salvari.esteSalvata(idUtilizator, _p.id);
+      if (mounted) setState(() => _salvata = salvata);
+    } catch (_) {
+      // Fără internet marcajul rămâne gol; apăsarea lui arată eroarea.
+    }
   }
 
   Future<void> _comutaSalvarea() async {
@@ -80,8 +84,10 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
             ? 'Problema a fost salvată.'
             : 'Problema a fost eliminată din salvate.',
       );
-    } catch (_) {
-      if (mounted) _mesaj('Salvarea nu a reușit. Încearcă din nou.');
+    } catch (e) {
+      if (mounted) {
+        _mesaj(mesajSalvari(e, 'Salvarea nu a reușit. Încearcă din nou.'));
+      }
     }
   }
 

@@ -9,6 +9,9 @@ const notaMinimaPentruPuncte = 4;
 /// (o singură dată pe problemă).
 const puncteProblemaRezolvata = 5;
 
+/// Nivelurile după puncte. Pragurile sunt aceleași ca în funcția
+/// nivel_reputatie din schema.sql (Bronze 0–499, Silver 500–1499, Gold 1500+);
+/// dacă se schimbă acolo, se schimbă și aici.
 enum Nivel {
   bronze('Bronze', 0),
   silver('Silver', 500),

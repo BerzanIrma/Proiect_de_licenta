@@ -21,8 +21,40 @@ abstract class RecompenseRepository {
   /// Recompensele unui utilizator, de la cea mai nouă.
   Future<List<Recompensa>> alUtilizatorului(String idUtilizator);
 
-  /// Suma punctelor unui utilizator.
+  /// Punctele unui utilizator (pe server: `profiluri.puncte`).
   Future<int> puncte(String idUtilizator);
+
+  /// Câte puncte aduce fiecare tip de recompensă.
+  Future<ReguliPuncte> reguliPuncte();
+}
+
+/// Câte puncte aduce fiecare tip de recompensă (tabelul „reguli_puncte”).
+class ReguliPuncte {
+  final int solutieUtila;
+  final int problemaRezolvata;
+  const ReguliPuncte({
+    required this.solutieUtila,
+    required this.problemaRezolvata,
+  });
+
+  /// Valorile din aplicație, aceleași ca în datele inițiale din schema.sql.
+  static const implicite = ReguliPuncte(
+    solutieUtila: puncteEvaluareBuna,
+    problemaRezolvata: puncteProblemaRezolvata,
+  );
+
+  /// Din rândurile „reguli_puncte” (`tip, puncte`); un tip lipsă păstrează
+  /// valoarea implicită.
+  factory ReguliPuncte.dinRanduri(List<Map<String, dynamic>> randuri) {
+    int? valoare(String tip) =>
+        (randuri.where((r) => r['tip'] == tip).firstOrNull?['puncte'] as num?)
+            ?.toInt();
+    return ReguliPuncte(
+      solutieUtila: valoare('solutie_utila') ?? implicite.solutieUtila,
+      problemaRezolvata:
+          valoare('problema_rezolvata') ?? implicite.problemaRezolvata,
+    );
+  }
 }
 
 /// Păstrează recompensele local, în SharedPreferences. Regulile „o singură
@@ -52,6 +84,9 @@ class RecompenseRepositoryLocal implements RecompenseRepository {
   Future<List<Recompensa>> alUtilizatorului(String idUtilizator) async =>
       (await _toate()).where((r) => r.idUtilizator == idUtilizator).toList()
         ..sort((a, b) => b.data.compareTo(a.data));
+
+  @override
+  Future<ReguliPuncte> reguliPuncte() async => ReguliPuncte.implicite;
 
   @override
   Future<int> puncte(String idUtilizator) async =>

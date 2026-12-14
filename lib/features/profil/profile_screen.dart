@@ -54,15 +54,21 @@ class _DateProfil {
   final Map<String, RezumatEvaluari> evaluari;
   final List<Recompensa> recompense;
   final Map<String, Problema> problemeDupaId; // pentru titluri și deschidere
+
+  /// Pe server: `profiluri.puncte`, acordate de trigger-e. Nivelul se
+  /// calculează din ele cu [nivelPentru].
+  final int puncte;
+  final ReguliPuncte reguli;
   const _DateProfil(
     this.probleme,
     this.solutii,
     this.evaluari,
     this.recompense,
     this.problemeDupaId,
+    this.puncte,
+    this.reguli,
   );
 
-  int get puncte => recompense.fold(0, (s, r) => s + r.puncte);
   int get evaluariBune =>
       recompense.where((r) => r.tip == TipRecompensa.evaluareBuna).length;
 }
@@ -78,7 +84,9 @@ class _ProfileScreenState extends State<ProfileScreen>
     ..addListener(() => setState(() {}));
 
   _DateProfil? _date;
-  bool _eroare = false;
+
+  /// Mesajul afișat când profilul nu a putut fi încărcat.
+  String? _eroare;
   bool _toateRecompensele = false;
   static const _recompenseVizibile = 5;
 
@@ -119,6 +127,8 @@ class _ProfileScreenState extends State<ProfileScreen>
         idUtilizator,
       );
       final recompense = await _recompense.alUtilizatorului(idUtilizator);
+      final puncte = await _recompense.puncte(idUtilizator);
+      final reguli = await _recompense.reguliPuncte();
       if (!mounted) return;
       setState(() {
         _date = _DateProfil(
@@ -138,11 +148,20 @@ class _ProfileScreenState extends State<ProfileScreen>
           evaluari,
           recompense,
           {for (final p in toate) p.id: p},
+          puncte,
+          reguli,
         );
-        _eroare = false;
+        _eroare = null;
       });
-    } catch (_) {
-      if (mounted) setState(() => _eroare = true);
+    } catch (e) {
+      if (mounted) {
+        setState(
+          () => _eroare = mesajSolutii(
+            e,
+            mesajEroare(e, 'Profilul nu a putut fi încărcat.'),
+          ),
+        );
+      }
     }
   }
 
@@ -198,10 +217,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
                 children: [
-                  if (_eroare)
-                    const _Mesaj(
-                      'Profilul nu a putut fi încărcat. Trage în jos ca să reîncerci.',
-                    )
+                  if (_eroare case final eroare?)
+                    _Mesaj('$eroare Trage în jos ca să reîncerci.')
                   else if (date == null)
                     const Padding(
                       padding: EdgeInsets.all(40),
@@ -303,11 +320,12 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   List<Widget> _recompenseWidget(_DateProfil date) {
     if (date.recompense.isEmpty) {
-      return const [
+      return [
         _Mesaj(
-          'Încă nu ai recompense. Primești $puncteEvaluareBuna puncte când o soluție de-a ta '
-          'primește nota $notaMinimaPentruPuncte sau 5 și $puncteProblemaRezolvata puncte '
-          'când îți marchezi o problemă ca rezolvată.',
+          'Încă nu ai recompense. Primești ${date.reguli.solutieUtila} puncte '
+          'când o soluție de-a ta primește nota $notaMinimaPentruPuncte sau 5 '
+          'și ${date.reguli.problemaRezolvata} puncte când îți marchezi o '
+          'problemă ca rezolvată.',
         ),
       ];
     }

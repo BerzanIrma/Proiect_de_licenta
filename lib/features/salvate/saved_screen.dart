@@ -42,7 +42,9 @@ class _SavedScreenState extends State<SavedScreen> {
 
   List<Problema>? _lista; // null = se încarcă
   Map<String, int> _numarSolutii = {};
-  bool _eroare = false;
+
+  /// Mesajul afișat când lista nu a putut fi încărcată.
+  String? _eroare;
 
   String? get _idUtilizator => mounted
       ? context
@@ -79,17 +81,29 @@ class _SavedScreenState extends State<SavedScreen> {
               p,
         ];
         _numarSolutii = numar;
-        _eroare = false;
+        _eroare = null;
       });
-    } catch (_) {
-      if (mounted) setState(() => _eroare = true);
+    } catch (e) {
+      if (mounted) {
+        setState(
+          () => _eroare = mesajSalvari(
+            e,
+            mesajEroare(e, 'Salvările nu au putut fi încărcate.'),
+          ),
+        );
+      }
     }
   }
 
   Future<void> _elimina(Problema p) async {
     final idUtilizator = _idUtilizator;
     if (idUtilizator == null) return;
-    await _salvari.elimina(idUtilizator, p.id);
+    try {
+      await _salvari.elimina(idUtilizator, p.id);
+    } catch (e) {
+      _mesaj(mesajSalvari(e, 'Salvarea nu a putut fi eliminată.'));
+      return;
+    }
     await _incarca();
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -101,12 +115,24 @@ class _SavedScreenState extends State<SavedScreen> {
             label: 'Anulează',
             textColor: cPrimar,
             onPressed: () async {
-              await _salvari.salveaza(idUtilizator, p.id);
+              try {
+                await _salvari.salveaza(idUtilizator, p.id);
+              } catch (e) {
+                _mesaj(mesajSalvari(e, 'Problema nu a putut fi salvată.'));
+                return;
+              }
               await _incarca();
             },
           ),
         ),
       );
+  }
+
+  void _mesaj(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<void> _deschide(Problema p) async {
@@ -141,10 +167,10 @@ class _SavedScreenState extends State<SavedScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
           children: [
-            if (_eroare)
-              const StareGoala(
+            if (_eroare case final eroare?)
+              StareGoala(
                 icon: Icons.cloud_off_outlined,
-                text: 'Salvările nu au putut fi încărcate. Trage în jos ca să reîncerci.',
+                text: '$eroare Trage în jos ca să reîncerci.',
               )
             else if (lista == null)
               const Padding(
