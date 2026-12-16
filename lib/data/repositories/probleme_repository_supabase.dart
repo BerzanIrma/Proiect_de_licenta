@@ -254,6 +254,17 @@ class ProblemeRepositorySupabase implements ProblemeRepository {
   }
 
   @override
+  Future<Problema?> gaseste(String id) => _ruleaza(() async {
+    if (int.tryParse(id) == null) return null;
+    await _asiguraCategorii();
+    try {
+      return await _citesteUna(id);
+    } on ProblemaNegasitaException {
+      return null;
+    }
+  });
+
+  @override
   Future<List<Problema>> toate() => _ruleaza(() async {
     await _asiguraCategorii();
     final randuri = await _cuImagini(

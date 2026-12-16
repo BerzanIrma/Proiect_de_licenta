@@ -54,6 +54,7 @@ class MesajeRepositoryLocal implements MesajeRepository {
     required TipContinut tipContinut,
     required String titluProblema,
     String? motiv,
+    String? idProblema,
     DateTime? la,
   }) async {
     final randuri = await _randuri();
@@ -63,6 +64,7 @@ class MesajeRepositoryLocal implements MesajeRepository {
         tip: tip,
         tipContinut: tipContinut,
         titluProblema: titluProblema,
+        idProblema: idProblema,
         motiv: tip.pentruAutor ? motiv : null,
         creatLa: la ?? DateTime.now(),
       ).inRand(idDestinatar),

@@ -65,6 +65,10 @@ abstract class ProblemeRepository {
   /// Problemele pe care utilizatorul curent are voie să le vadă.
   Future<List<Problema>> toate();
 
+  /// Problema cu [id], dacă utilizatorul curent are voie să o vadă; null
+  /// dacă nu există (de exemplu ștearsă definitiv sau ascunsă).
+  Future<Problema?> gaseste(String id);
+
   /// Înlocuiește problema cu același id. Aruncă [ProblemaNegasitaException]
   /// dacă nu există.
   Future<Problema> modifica(Problema problema, {List<String>? fotografii});
@@ -208,6 +212,10 @@ class ProblemeRepositoryLocal implements ProblemeRepository {
   /// Toate problemele salvate, în ordinea în care au fost adăugate.
   @override
   Future<List<Problema>> toate() => _citeste();
+
+  @override
+  Future<Problema?> gaseste(String id) async =>
+      (await toate()).where((p) => p.id == id).firstOrNull;
 
   /// Înlocuiește problema cu același id. Aruncă [ProblemaNegasitaException]
   /// dacă nu există. Întoarce problema așa cum a fost salvată. Pentru

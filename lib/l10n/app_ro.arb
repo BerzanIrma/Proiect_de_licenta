@@ -850,5 +850,139 @@
         "type": "int"
       }
     }
+  },
+  "mesajTitluRaportareNoua": "Raportare nouă",
+  "mesajTextRaportareNoua": "{tip, select, problema{A fost raportată problema „{titlu}”. Verifică-o în Raportări.} solutie{A fost raportată o soluție la problema „{titlu}”. Verifică-o în Raportări.} other{A fost raportat un comentariu la problema „{titlu}”. Verifică-l în Raportări.}}",
+  "@mesajTextRaportareNoua": {
+    "placeholders": {
+      "tip": {
+        "type": "String"
+      },
+      "titlu": {
+        "type": "String"
+      }
+    }
+  },
+  "mesajTitluSolutieNoua": "Soluție nouă",
+  "mesajTextSolutieNoua": "Ai o soluție nouă la problema ta „{titlu}”.",
+  "@mesajTextSolutieNoua": {
+    "placeholders": {
+      "titlu": {
+        "type": "String"
+      }
+    }
+  },
+  "mesajTitluComentariuNou": "Comentariu nou",
+  "mesajTextComentariuNou": "Ai un comentariu nou la soluția ta pentru problema „{titlu}”.",
+  "@mesajTextComentariuNou": {
+    "placeholders": {
+      "titlu": {
+        "type": "String"
+      }
+    }
+  },
+  "mesajTitluNivelNou": "Nivel nou",
+  "mesajTextNivelNou": "Felicitări! Ai ajuns la nivelul {nivel}.",
+  "@mesajTextNivelNou": {
+    "placeholders": {
+      "nivel": {
+        "type": "String"
+      }
+    }
+  },
+  "notificareProblemaIndisponibila": "Problema nu mai este disponibilă.",
+  "mesajTextSolutieNouaDe": "{nume} a adăugat o soluție la problema ta „{titlu}”.",
+  "@mesajTextSolutieNouaDe": {
+    "placeholders": {
+      "nume": {
+        "type": "String"
+      },
+      "titlu": {
+        "type": "String"
+      }
+    }
+  },
+  "mesajTextComentariuNouDe": "{nume} a comentat soluția ta la problema „{titlu}”.",
+  "@mesajTextComentariuNouDe": {
+    "placeholders": {
+      "nume": {
+        "type": "String"
+      },
+      "titlu": {
+        "type": "String"
+      }
+    }
+  },
+  "mesajTextComentariuProblema": "Ai un comentariu nou la o soluție de la problema ta „{titlu}”.",
+  "@mesajTextComentariuProblema": {
+    "placeholders": {
+      "titlu": {
+        "type": "String"
+      }
+    }
+  },
+  "mesajTextComentariuProblemaDe": "{nume} a comentat o soluție de la problema ta „{titlu}”.",
+  "@mesajTextComentariuProblemaDe": {
+    "placeholders": {
+      "nume": {
+        "type": "String"
+      },
+      "titlu": {
+        "type": "String"
+      }
+    }
+  },
+  "mesajTitluEvaluare": "Evaluare nouă",
+  "mesajStele": "{n, plural, one{1 stea} few{{n} stele} other{{n} de stele}}",
+  "@mesajStele": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mesajPuncteCastigate": "{n, plural, one{+1 punct} few{+{n} puncte} other{+{n} de puncte}}",
+  "@mesajPuncteCastigate": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mesajTotalPuncte": "{n, plural, one{Ai acum 1 punct.} few{Ai acum {n} puncte.} other{Ai acum {n} de puncte.}}",
+  "@mesajTotalPuncte": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mesajTextEvaluare": "Soluția ta la problema „{titlu}” a primit {stele}.",
+  "@mesajTextEvaluare": {
+    "placeholders": {
+      "titlu": {
+        "type": "String"
+      },
+      "stele": {
+        "type": "String"
+      }
+    }
+  },
+  "mesajTextEvaluarePuncte": "Soluția ta la problema „{titlu}” a primit {stele}: {puncte}. {total}",
+  "@mesajTextEvaluarePuncte": {
+    "placeholders": {
+      "titlu": {
+        "type": "String"
+      },
+      "stele": {
+        "type": "String"
+      },
+      "puncte": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
   }
 }

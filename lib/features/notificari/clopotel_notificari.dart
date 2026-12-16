@@ -10,12 +10,25 @@ import 'package:asistenta_casnica/features/notificari/notificari_screen.dart';
 String textInsigna(int necitite) => necitite > 99 ? '99+' : '$necitite';
 
 /// Clopoțelul din bara de sus a ecranelor principale, cu insigna roșie a
-/// notificărilor necitite (ascunsă la 0). Doar pentru utilizatorul conectat:
-/// vizitatorul și administratorul (care nu primește mesaje) nu îl văd.
+/// notificărilor necitite (ascunsă la 0). Vizitatorul nu îl vede. Pe
+/// ecranele utilizatorului apare doar pentru utilizatorul obișnuit; în
+/// interfața de administrare ([pentruAdministrator]) doar pentru
+/// administrator (notificările raportare_noua).
 class ClopotelNotificari extends StatelessWidget {
   /// Pe antetul auriu de pe Acasă: într-un cerc semitransparent.
   final bool cerc;
-  const ClopotelNotificari({super.key, this.cerc = false});
+
+  /// În antetul paginilor de administrare.
+  final bool pentruAdministrator;
+
+  /// Culoarea iconiței (implicit: textul obișnuit).
+  final Color? culoare;
+  const ClopotelNotificari({
+    super.key,
+    this.cerc = false,
+    this.pentruAdministrator = false,
+    this.culoare,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +36,9 @@ class ClopotelNotificari extends StatelessWidget {
         .dependOnInheritedWidgetOfExactType<AuthScope>()
         ?.notifier
         ?.utilizator;
-    if (u == null || u.esteAdministrator) return const SizedBox.shrink();
+    if (u == null || u.esteAdministrator != pentruAdministrator) {
+      return const SizedBox.shrink();
+    }
     final mesaje = MesajeScope.maybeOf(context);
     final n = mesaje?.numar ?? 0;
     final t = context.t;
@@ -42,6 +57,7 @@ class ClopotelNotificari extends StatelessWidget {
               builder: (_) => NotificariScreen(
                 repository: mesaje?.repository,
                 laSchimbare: () => mesaje?.actualizeaza(u.id),
+                laRaportareNoua: mesaje?.laRaportareNoua,
               ),
             ),
           );
@@ -55,7 +71,7 @@ class ClopotelNotificari extends StatelessWidget {
             n > 0
                 ? Icons.notifications_rounded
                 : Icons.notifications_none_rounded,
-            color: cText,
+            color: culoare ?? (cerc ? cPeGradient : cText),
           ),
         ),
       ),

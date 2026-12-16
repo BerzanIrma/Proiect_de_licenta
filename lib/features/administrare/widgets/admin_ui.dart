@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/core/limba/limba.dart';
+import 'package:asistenta_casnica/features/notificari/clopotel_notificari.dart';
 
 // Componentele vizuale ale consolei de administrare: antet maro închis cu
 // accente aurii (ca administratorul să vadă imediat că e în alt mod),
@@ -89,6 +90,13 @@ class AntetAdmin extends StatelessWidget {
                         ),
                       const Spacer(),
                       const _EtichetaConsola(),
+                      // Notificările administratorului (raportări noi);
+                      // doar pe paginile principale, nu pe subpagini.
+                      if (!inapoi)
+                        const ClopotelNotificari(
+                          pentruAdministrator: true,
+                          culoare: Colors.white,
+                        ),
                       ?dreapta,
                     ],
                   ),

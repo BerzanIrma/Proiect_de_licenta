@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:asistenta_casnica/core/limba/limba.dart';
@@ -5,6 +7,9 @@ import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/utils/format_data.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/data/models/mesaj.dart';
+import 'package:asistenta_casnica/data/models/problema.dart';
+import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
+import 'package:asistenta_casnica/features/probleme/problem_detail_screen.dart';
 import 'package:asistenta_casnica/data/repositories/mesaje_repository.dart';
 import 'package:asistenta_casnica/features/auth/auth_service.dart';
 import 'package:asistenta_casnica/features/notificari/mesaje_necitite.dart';
@@ -14,7 +19,9 @@ import 'package:asistenta_casnica/features/notificari/text_mesaj.dart';
 /// utilizatorului conectat, în limba interfeței. Ca la Facebook, cele
 /// necitite sunt evidențiate; apăsarea uneia o marchează citită, iar
 /// „Marchează toate ca citite” le marchează pe toate. Deschiderea listei nu
-/// marchează nimic. Se actualizează la deschidere, la tragerea în jos și la
+/// marchează nimic. Apăsarea unei notificări legate de o problemă deschide
+/// problema (dacă mai e vizibilă); la administrator, raportare_noua deschide
+/// fila Raportări. Se actualizează la deschidere, la tragerea în jos și la
 /// revenirea aplicației în prim-plan.
 class NotificariScreen extends StatefulWidget {
   final MesajeRepository? repository;
@@ -22,7 +29,19 @@ class NotificariScreen extends StatefulWidget {
   /// Apelat după orice schimbare a numărului de necitite (marcare,
   /// reîmprospătare), pentru insigna clopoțelului.
   final VoidCallback? laSchimbare;
-  const NotificariScreen({super.key, this.repository, this.laSchimbare});
+
+  /// De unde se citește problema legată (implicit: Supabase sau local).
+  final ProblemeRepository? probleme;
+
+  /// La administrator: deschide fila Raportări (lista se închide întâi).
+  final VoidCallback? laRaportareNoua;
+  const NotificariScreen({
+    super.key,
+    this.repository,
+    this.laSchimbare,
+    this.probleme,
+    this.laRaportareNoua,
+  });
 
   @override
   State<NotificariScreen> createState() => _NotificariScreenState();
@@ -30,6 +49,8 @@ class NotificariScreen extends StatefulWidget {
 
 class _NotificariScreenState extends State<NotificariScreen> {
   late final MesajeRepository _repo = widget.repository ?? MesajeRepository();
+  late final ProblemeRepository _probleme =
+      widget.probleme ?? ProblemeRepository();
   late final AppLifecycleListener _ciclu;
 
   List<Mesaj>? _mesaje;
@@ -108,6 +129,57 @@ class _NotificariScreenState extends State<NotificariScreen> {
     _anuntaSchimbarea();
   }
 
+  /// Notificarea are unde să ducă la apăsare.
+  bool _areDestinatie(Mesaj m) =>
+      (m.tip == TipMesaj.raportareNoua && widget.laRaportareNoua != null) ||
+      m.idProblema != null;
+
+  /// Apăsarea: marchează notificarea citită, apoi deschide ce ține de ea.
+  Future<void> _apasa(Mesaj m) async {
+    unawaited(_marcheaza([m.id]));
+    if (m.tip == TipMesaj.raportareNoua && widget.laRaportareNoua != null) {
+      Navigator.of(context).pop();
+      widget.laRaportareNoua!();
+      return;
+    }
+    final idProblema = m.idProblema;
+    if (idProblema == null) return;
+    final idUtilizator = _idUtilizator;
+    final mesager = ScaffoldMessenger.of(context);
+    final t = context.t;
+    Problema? p;
+    try {
+      p = await _probleme.gaseste(idProblema);
+    } catch (e) {
+      debugPrint('Problema nu a putut fi deschisă: $e');
+      mesager.showSnackBar(SnackBar(content: Text(t.notificariEroareDetaliu)));
+      return;
+    }
+    if (!mounted) return;
+    // Ca în liste: publicată sau rezolvată; autorul își vede oricum
+    // problema (dacă nu a șters-o).
+    final vizibila =
+        p != null &&
+        (_stariPublice.contains(p.stare) ||
+            (p.idAutor == idUtilizator && p.stare != StareProblema.eliminata));
+    if (!vizibila) {
+      mesager.showSnackBar(
+        SnackBar(content: Text(t.notificareProblemaIndisponibila)),
+      );
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProblemDetailScreen(problema: p!, probleme: _probleme),
+      ),
+    );
+  }
+
+  static const _stariPublice = {
+    StareProblema.publicata,
+    StareProblema.rezolvata,
+  };
+
   @override
   Widget build(BuildContext context) {
     final t = context.t;
@@ -155,8 +227,12 @@ class _NotificariScreenState extends State<NotificariScreen> {
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 32),
         itemCount: mesaje.length,
         separatorBuilder: (_, _) => const SizedBox(height: 8),
-        itemBuilder: (_, i) =>
-            _Notificare(mesaje[i], onTap: () => _marcheaza([mesaje[i].id])),
+        itemBuilder: (_, i) => _Notificare(
+          mesaje[i],
+          onTap: mesaje[i].necitit || _areDestinatie(mesaje[i])
+              ? () => _apasa(mesaje[i])
+              : null,
+        ),
       );
     }
     return GradientBackground(
@@ -186,7 +262,7 @@ class _NotificariScreenState extends State<NotificariScreen> {
 /// O notificare din listă: necitită = fundal colorat și punct portocaliu.
 class _Notificare extends StatelessWidget {
   final Mesaj mesaj;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   const _Notificare(this.mesaj, {required this.onTap});
 
   (IconData, Color, Color) get _aspect => switch (mesaj.tip) {
@@ -203,6 +279,23 @@ class _Notificare extends StatelessWidget {
     TipMesaj.continutRestaurat => (Icons.restore_rounded, cVerde, cVerdeFundal),
     TipMesaj.raportareRezolvataActiune || TipMesaj.raportareRezolvataPastrata =>
       (Icons.flag_outlined, cPrimar, cPrimarFin),
+    TipMesaj.raportareNoua => (Icons.flag_rounded, cRisc, cRiscFundal),
+    TipMesaj.solutieNoua => (
+      Icons.lightbulb_outline_rounded,
+      cPrimar,
+      cPrimarFin,
+    ),
+    TipMesaj.comentariuNou || TipMesaj.comentariuLaProblema => (
+      Icons.chat_bubble_outline_rounded,
+      cPrimar,
+      cPrimarFin,
+    ),
+    TipMesaj.evaluareNoua => (Icons.star_rounded, cAtentie, cAtentieFundal),
+    TipMesaj.nivelNou => (
+      Icons.workspace_premium_rounded,
+      cAccentCald,
+      cAccentCaldDeschis,
+    ),
   };
 
   @override
@@ -217,7 +310,7 @@ class _Notificare extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
-        onTap: necitit ? onTap : null,
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
           child: Row(

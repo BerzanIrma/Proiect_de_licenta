@@ -13,6 +13,10 @@ class MesajeNecitite extends ChangeNotifier {
   int _numar = 0;
   int get numar => _numar;
 
+  /// Ce face apăsarea unei notificări raportare_noua (la administrator:
+  /// deschide fila Raportări). Null în navigarea utilizatorului.
+  VoidCallback? laRaportareNoua;
+
   Future<void> actualizeaza(String? idUtilizator) async {
     var numar = 0;
     if (idUtilizator != null) {
@@ -30,7 +34,8 @@ class MesajeNecitite extends ChangeNotifier {
   }
 }
 
-/// Face [MesajeNecitite] accesibil ecranelor din navigarea principală.
+/// Face [MesajeNecitite] accesibil ecranelor din navigarea principală
+/// (a utilizatorului sau a administratorului).
 class MesajeScope extends InheritedNotifier<MesajeNecitite> {
   const MesajeScope({
     super.key,
