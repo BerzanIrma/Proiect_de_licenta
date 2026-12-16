@@ -16,6 +16,7 @@ import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/features/probleme/problem_detail_screen.dart';
 import 'package:asistenta_casnica/core/limba/limba.dart';
+import 'package:asistenta_casnica/features/notificari/clopotel_notificari.dart';
 
 enum Sortare { celeMaiNoi, celeMaiUrgente }
 
@@ -540,22 +541,9 @@ class _AntetAcasa extends StatelessWidget {
                       ),
                       child: limba,
                     ),
-                    const SizedBox(width: 8),
-                    // Doar iconița; ecranul de notificări vine mai târziu.
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        color: Color(0x26FFFFFF),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.notifications_none_rounded,
-                        color: cPeGradient,
-                        size: 22,
-                        semanticLabel: context.t.notificari,
-                      ),
-                    ),
+                    // Clopoțelul notificărilor (ascuns pentru vizitator și
+                    // administrator).
+                    const ClopotelNotificari(cerc: true),
                   ],
                 ),
                 const SizedBox(height: 26),

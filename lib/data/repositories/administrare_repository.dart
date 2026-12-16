@@ -4,10 +4,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:asistenta_casnica/core/utils/id_nou.dart';
 import 'package:asistenta_casnica/data/models/comentariu.dart';
+import 'package:asistenta_casnica/data/models/mesaj.dart';
 import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/data/models/raportare.dart';
 import 'package:asistenta_casnica/data/models/solutie.dart';
 import 'package:asistenta_casnica/data/repositories/administrare_repository_supabase.dart';
+import 'package:asistenta_casnica/data/repositories/mesaje_repository.dart';
 import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
 import 'package:asistenta_casnica/data/repositories/raportari_conversii.dart';
 import 'package:asistenta_casnica/data/repositories/solutii_repository.dart';
@@ -164,6 +166,35 @@ class AdministrareRepositoryLocal implements AdministrareRepository {
     await prefs.setString(_kJurnal, jsonEncode(lista));
   }
 
+  /// Autorul conținutului și titlul problemei în care se află.
+  Future<({String autor, String titlu})?> _autorSiTitlu(
+    TipContinut tip,
+    String idContinut,
+  ) async {
+    switch (tip) {
+      case TipContinut.problema:
+        final p = (await _probleme.toate())
+            .where((p) => p.id == idContinut)
+            .firstOrNull;
+        return p == null ? null : (autor: p.idAutor, titlu: p.titlu);
+      case TipContinut.solutie:
+        final s = await _solutii.solutieDupaId(idContinut);
+        if (s == null) return null;
+        final p = (await _probleme.toate())
+            .where((p) => p.id == s.idProblema)
+            .firstOrNull;
+        return p == null ? null : (autor: s.idAutor, titlu: p.titlu);
+      case TipContinut.comentariu:
+        final c = await _solutii.comentariuDupaId(idContinut);
+        final s = c == null ? null : await _solutii.solutieDupaId(c.idSolutie);
+        if (c == null || s == null) return null;
+        final p = (await _probleme.toate())
+            .where((p) => p.id == s.idProblema)
+            .firstOrNull;
+        return p == null ? null : (autor: c.idAutor, titlu: p.titlu);
+    }
+  }
+
   Future<Problema> _problema(String id) async =>
       (await _probleme.toate()).where((p) => p.id == id).firstOrNull ??
       (throw AdministrareException(tx.eroareProblemaLipsa));
@@ -216,6 +247,16 @@ class AdministrareRepositoryLocal implements AdministrareRepository {
     if (r.stare.rezolvata) {
       throw AdministrareException(tx.eroareRaportareRezolvata);
     }
+    // Ca în modereaza_raportare: autorul și raportorii în examinare ai
+    // aceluiași conținut, luați înainte de decizie.
+    final autorSiTitlu = await _autorSiTitlu(r.tip, r.idContinut);
+    final raportori = {
+      for (final x in await _probleme.raportari())
+        if (!x.stare.rezolvata &&
+            x.tip == r.tip &&
+            x.idContinut == r.idContinut)
+          x.idUtilizator,
+    }..remove(autorSiTitlu?.autor);
     if (decizie != DecizieModerare.pastrata) {
       switch (r.tip) {
         case TipContinut.problema:
@@ -235,6 +276,29 @@ class AdministrareRepositoryLocal implements AdministrareRepository {
           if (c != null && !c.sters) await _solutii.stergeComentariu(c.id);
       }
     }
+    if (autorSiTitlu case (:final autor, :final titlu)) {
+      for (final idRaportor in raportori) {
+        await MesajeRepositoryLocal.adauga(
+          idDestinatar: idRaportor,
+          tip: decizie == DecizieModerare.pastrata
+              ? TipMesaj.raportareRezolvataPastrata
+              : TipMesaj.raportareRezolvataActiune,
+          tipContinut: r.tip,
+          titluProblema: titlu,
+        );
+      }
+      if (decizie != DecizieModerare.pastrata) {
+        await MesajeRepositoryLocal.adauga(
+          idDestinatar: autor,
+          tip: decizie == DecizieModerare.ascunsa
+              ? TipMesaj.continutAscuns
+              : TipMesaj.continutEliminat,
+          tipContinut: r.tip,
+          titluProblema: titlu,
+          motiv: m,
+        );
+      }
+    }
     await _probleme.decideRaportarea(idRaportare, decizie, m);
     await _scrieInJurnal(
       'moderare: ${decizie.name}',
@@ -252,6 +316,13 @@ class AdministrareRepositoryLocal implements AdministrareRepository {
     final m = _verificaMotiv(motiv);
     final p = await _problema(idProblema);
     await _probleme.modifica(p.copyWith(stare: StareProblema.publicata));
+    await MesajeRepositoryLocal.adauga(
+      idDestinatar: p.idAutor,
+      tip: TipMesaj.continutRestaurat,
+      tipContinut: TipContinut.problema,
+      titluProblema: p.titlu,
+      motiv: m,
+    );
     await _scrieInJurnal('restaurare', 'problema #$idProblema: $m');
   }
 

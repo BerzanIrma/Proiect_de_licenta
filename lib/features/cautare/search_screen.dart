@@ -12,6 +12,7 @@ import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/features/probleme/problem_detail_screen.dart';
 import 'package:asistenta_casnica/core/limba/limba.dart';
+import 'package:asistenta_casnica/features/notificari/clopotel_notificari.dart';
 
 /// Căutare în problemele publicate sau rezolvate: text (titlu și descriere,
 /// fără diferență între litere mari/mici și fără diacritice), plus filtre
@@ -137,6 +138,7 @@ class _SearchScreenState extends State<SearchScreen> {
           context.t.navCautare,
           style: TextStyle(fontWeight: FontWeight.w600),
         ),
+        actions: const [ClopotelNotificari(), SizedBox(width: 4)],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -13,6 +13,7 @@ import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/features/probleme/problem_detail_screen.dart';
 import 'package:asistenta_casnica/core/limba/limba.dart';
+import 'package:asistenta_casnica/features/notificari/clopotel_notificari.dart';
 
 /// Problemele salvate de utilizatorul curent, de la cea salvată cel mai
 /// recent, cu eliminare. Apar doar cele încă publicate sau rezolvate;
@@ -160,6 +161,7 @@ class _SavedScreenState extends State<SavedScreen> {
           context.t.navSalvate,
           style: TextStyle(fontWeight: FontWeight.w600),
         ),
+        actions: const [ClopotelNotificari(), SizedBox(width: 4)],
       ),
       body: RefreshIndicator(
         color: cText,

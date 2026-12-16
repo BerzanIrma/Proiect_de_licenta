@@ -20,6 +20,7 @@ import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/core/widgets/selector_limba.dart';
 import 'package:asistenta_casnica/features/probleme/problem_detail_screen.dart';
 import 'package:asistenta_casnica/core/limba/limba.dart';
+import 'package:asistenta_casnica/features/notificari/clopotel_notificari.dart';
 
 (Color, Color) _culoriNivel(Nivel n) => switch (n) {
   Nivel.bronze => (const Color(0xFFF6E1CF), const Color(0xFF9A5B2B)),
@@ -193,6 +194,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           style: TextStyle(fontWeight: FontWeight.w600),
         ),
         actions: [
+          const ClopotelNotificari(),
           IconButton(
             tooltip: context.t.deconectare,
             icon: const Icon(Icons.logout),

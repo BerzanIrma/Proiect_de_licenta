@@ -227,7 +227,8 @@ void main() {
     // Bara de jos și pagina curentă, fără să pierdem fila deschisă.
     expect(find.text('Профиль'), findsWidgets);
     expect(find.text('Главная'), findsOneWidget);
-    expect(find.text('Мои проблемы'), findsOneWidget);
+    expect(find.byTooltip('Уведомления'), findsOneWidget);
+    expect(find.text('Мои проблемы', skipOffstage: false), findsOneWidget);
     expect(await AuthFals.limbaDin('elena@exemplu.md'), Limba.ru);
 
     await tester.tap(find.text('Главная'));
@@ -237,7 +238,8 @@ void main() {
     await tester.tap(find.text('Профиль').last);
     await asteapta(tester);
     await alege(tester, Limba.ro);
-    expect(find.text('Problemele mele'), findsOneWidget);
+    expect(find.byTooltip('Notificări'), findsOneWidget);
+    expect(find.text('Problemele mele', skipOffstage: false), findsOneWidget);
     expect(await AuthFals.limbaDin('elena@exemplu.md'), Limba.ro);
   });
 

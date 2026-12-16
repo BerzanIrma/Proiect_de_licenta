@@ -269,7 +269,6 @@
   "acasaGol": "Nicio problemă încă. Apasă + ca să publici prima.",
   "acasaGolCategorie": "Nu există probleme în această categorie.",
   "acasaIndemn": "Hai să rezolvăm ceva azi",
-  "notificari": "Notificări",
   "acasaTitlu": "Ce s-a stricat azi?",
   "acasaDetaliu": "Descrie problema și primește soluții de la comunitate.",
   "cautaProblema": "Caută o problemă…",
@@ -772,5 +771,84 @@
   "traducereInCurs": "Se traduce…",
   "traducereIndisponibila": "Traducerea nu este disponibilă acum.",
   "traducereLimitaZilnica": "Ai atins limita de traduceri pentru azi. Încearcă mâine.",
-  "traducerePlafon": "Traducerile automate nu mai sunt disponibile în aplicație."
+  "traducerePlafon": "Traducerile automate nu mai sunt disponibile în aplicație.",
+  "mesajMotiv": "Motivul administratorului: {motiv}",
+  "@mesajMotiv": {
+    "placeholders": {
+      "motiv": {
+        "type": "String"
+      }
+    }
+  },
+  "mesajTitluAscuns": "Conținut ascuns",
+  "mesajTitluEliminat": "Conținut eliminat",
+  "mesajTitluRestaurat": "Problemă restaurată",
+  "mesajTitluRaportare": "Raportare rezolvată",
+  "mesajTextAscuns": "{tip, select, problema{Problema ta „{titlu}” a fost ascunsă de administrator.} solutie{Soluția ta la problema „{titlu}” a fost ascunsă de administrator.} other{Comentariul tău la problema „{titlu}” a fost ascuns de administrator.}}",
+  "@mesajTextAscuns": {
+    "placeholders": {
+      "tip": {
+        "type": "String"
+      },
+      "titlu": {
+        "type": "String"
+      }
+    }
+  },
+  "mesajTextEliminat": "{tip, select, problema{Problema ta „{titlu}” a fost eliminată de administrator.} solutie{Soluția ta la problema „{titlu}” a fost eliminată de administrator.} other{Comentariul tău la problema „{titlu}” a fost eliminat de administrator.}}",
+  "@mesajTextEliminat": {
+    "placeholders": {
+      "tip": {
+        "type": "String"
+      },
+      "titlu": {
+        "type": "String"
+      }
+    }
+  },
+  "mesajTextRestaurat": "Problema ta „{titlu}” a fost restaurată de administrator și este din nou vizibilă.",
+  "@mesajTextRestaurat": {
+    "placeholders": {
+      "titlu": {
+        "type": "String"
+      }
+    }
+  },
+  "mesajTextRaportareActiune": "{tip, select, problema{Problema „{titlu}” pe care ai raportat-o a fost verificată de administrator și nu mai este vizibilă. Mulțumim pentru raportare!} solutie{Soluția pe care ai raportat-o la problema „{titlu}” a fost verificată de administrator și nu mai este vizibilă. Mulțumim pentru raportare!} other{Comentariul pe care l-ai raportat la problema „{titlu}” a fost verificat de administrator și nu mai este vizibil. Mulțumim pentru raportare!}}",
+  "@mesajTextRaportareActiune": {
+    "placeholders": {
+      "tip": {
+        "type": "String"
+      },
+      "titlu": {
+        "type": "String"
+      }
+    }
+  },
+  "mesajTextRaportarePastrata": "{tip, select, problema{Administratorul a verificat problema „{titlu}” pe care ai raportat-o și a decis s-o păstreze. Mulțumim pentru raportare!} solutie{Administratorul a verificat soluția pe care ai raportat-o la problema „{titlu}” și a decis s-o păstreze. Mulțumim pentru raportare!} other{Administratorul a verificat comentariul pe care l-ai raportat la problema „{titlu}” și a decis să-l păstreze. Mulțumim pentru raportare!}}",
+  "@mesajTextRaportarePastrata": {
+    "placeholders": {
+      "tip": {
+        "type": "String"
+      },
+      "titlu": {
+        "type": "String"
+      }
+    }
+  },
+  "notificariTitlu": "Notificări",
+  "notificariMarcheazaToate": "Marchează toate ca citite",
+  "notificariGol": "Nu ai notificări.",
+  "notificariGolDetaliu": "Aici vei afla ce a decis administratorul despre conținutul tău și despre raportările tale.",
+  "notificariEroare": "Notificările nu au putut fi încărcate.",
+  "notificariEroareDetaliu": "Verifică conexiunea la internet și încearcă din nou.",
+  "notificariEroareMarcare": "Notificările nu au putut fi marcate ca citite. Verifică internetul.",
+  "notificariNecitite": "{n, plural, one{1 notificare necitită} few{{n} notificări necitite} other{{n} de notificări necitite}}",
+  "@notificariNecitite": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

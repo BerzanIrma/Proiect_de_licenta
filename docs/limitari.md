@@ -57,3 +57,9 @@ conectați (funcția refuză vizitatorii).
 
 **Calitatea.** E traducere automată, marcată „Traducere automată (DeepL)”;
 textele fără diacritice sau cu greșeli de tipar se pot traduce mai prost.
+
+## Notificări
+
+Notificările apar doar în aplicație; notificările push ar necesita un
+serviciu extern (de exemplu Firebase Cloud Messaging) și sunt o dezvoltare
+viitoare.
