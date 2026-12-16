@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 // Componentele vizuale ale consolei de administrare: antet maro închis cu
 // accente aurii (ca administratorul să vadă imediat că e în alt mod),
@@ -80,7 +81,7 @@ class AntetAdmin extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.only(right: 4),
                           child: IconButton(
-                            tooltip: 'Înapoi',
+                            tooltip: context.t.butonInapoi,
                             color: Colors.white,
                             icon: const Icon(Icons.arrow_back_rounded),
                             onPressed: () => Navigator.of(context).maybePop(),
@@ -156,13 +157,13 @@ class _EtichetaConsola extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       border: Border.all(color: cAccentCald.withAlpha(90)),
     ),
-    child: const Row(
+    child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(Icons.shield_outlined, size: 14, color: cAccentCaldDeschis),
         SizedBox(width: 5),
         Text(
-          'CONSOLĂ ADMIN',
+          context.t.adminConsola,
           style: TextStyle(
             color: cAccentCaldDeschis,
             fontSize: 10.5,

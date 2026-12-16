@@ -367,7 +367,7 @@ void main() {
     await tester.tap(find.text('Robinetul picură'));
     await asteapta(tester);
     await publica(tester, solutieBuna);
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton).last);
     await asteapta(tester);
     await aratainAcasa(tester, find.text('1 soluție'));
     expect(find.text('1 soluție'), findsOneWidget);

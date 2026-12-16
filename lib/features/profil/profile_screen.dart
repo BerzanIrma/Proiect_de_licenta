@@ -17,7 +17,9 @@ import 'package:asistenta_casnica/data/models/recompensa.dart';
 import 'package:asistenta_casnica/data/models/solutie.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
+import 'package:asistenta_casnica/core/widgets/selector_limba.dart';
 import 'package:asistenta_casnica/features/probleme/problem_detail_screen.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 (Color, Color) _culoriNivel(Nivel n) => switch (n) {
   Nivel.bronze => (const Color(0xFFF6E1CF), const Color(0xFF9A5B2B)),
@@ -157,7 +159,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         setState(
           () => _eroare = mesajSolutii(
             e,
-            mesajEroare(e, 'Profilul nu a putut fi încărcat.'),
+            mesajEroare(e, context.t.profilNeincarcat),
           ),
         );
       }
@@ -186,13 +188,13 @@ class _ProfileScreenState extends State<ProfileScreen>
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text(
-          'Profil',
+        title: Text(
+          context.t.navProfil,
           style: TextStyle(fontWeight: FontWeight.w600),
         ),
         actions: [
           IconButton(
-            tooltip: 'Deconectare',
+            tooltip: context.t.deconectare,
             icon: const Icon(Icons.logout),
             onPressed: auth.logout,
           ),
@@ -207,8 +209,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
                 children: [
+                  const SelectorLimba(),
+                  const SizedBox(height: 14),
                   if (_eroare case final eroare?)
-                    _Mesaj('$eroare Trage în jos ca să reîncerci.')
+                    _Mesaj('$eroare ${context.t.trageReincearca}')
                   else if (date == null)
                     const Padding(
                       padding: EdgeInsets.all(40),
@@ -223,34 +227,34 @@ class _ProfileScreenState extends State<ProfileScreen>
                       children: [
                         _Statistica(
                           '${date.probleme.length}',
-                          'Probleme',
+                          context.t.titluProbleme,
                           Icons.report_outlined,
                         ),
                         const SizedBox(width: 10),
                         _Statistica(
                           '${date.solutii.length}',
-                          'Soluții',
+                          context.t.titluSolutii,
                           Icons.lightbulb_outline,
                         ),
                         const SizedBox(width: 10),
                         _Statistica(
                           '${date.evaluariBune}',
-                          'Evaluări 4–5',
+                          context.t.evaluari45,
                           Icons.star_outline_rounded,
                         ),
                       ],
                     ),
                     const SizedBox(height: 22),
-                    _titlu('Recompense', date.recompense.length),
+                    _titlu(context.t.titluRecompense, date.recompense.length),
                     const SizedBox(height: 10),
                     ..._recompenseWidget(date),
-                    const SizedBox(height: 22),
+                    SizedBox(height: 22),
                     Container(
                       decoration: BoxDecoration(
                         color: cSuprafata.withAlpha(200),
                         borderRadius: BorderRadius.circular(22),
                       ),
-                      padding: const EdgeInsets.all(4),
+                      padding: EdgeInsets.all(4),
                       child: TabBar(
                         controller: _taburi,
                         dividerColor: Colors.transparent,
@@ -261,12 +265,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                         ),
                         labelColor: Colors.white,
                         unselectedLabelColor: cText,
-                        labelStyle: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                        ),
-                        tabs: const [
-                          Tab(height: 40, text: 'Problemele mele'),
-                          Tab(height: 40, text: 'Soluțiile mele'),
+                        labelStyle: TextStyle(fontWeight: FontWeight.w600),
+                        tabs: [
+                          Tab(height: 40, text: context.t.problemeleMele),
+                          Tab(height: 40, text: context.t.solutiileMele),
                         ],
                       ),
                     ),
@@ -308,10 +310,11 @@ class _ProfileScreenState extends State<ProfileScreen>
     if (date.recompense.isEmpty) {
       return [
         _Mesaj(
-          'Încă nu ai recompense. Primești ${date.reguli.solutieUtila} puncte '
-          'când o soluție de-a ta primește nota $notaMinimaPentruPuncte sau 5 '
-          'și ${date.reguli.problemaRezolvata} puncte când îți marchezi o '
-          'problemă ca rezolvată.',
+          context.t.recompenseGol(
+            date.reguli.solutieUtila,
+            notaMinimaPentruPuncte,
+            date.reguli.problemaRezolvata,
+          ),
         ),
       ];
     }
@@ -344,9 +347,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                 setState(() => _toateRecompensele = !_toateRecompensele),
             child: Text(
               _toateRecompensele
-                  ? 'Arată mai puține'
-                  : 'Vezi toate (${date.recompense.length})',
-              style: const TextStyle(color: cText),
+                  ? context.t.arataMaiPutine
+                  : context.t.veziToate(date.recompense.length),
+              style: TextStyle(color: cText),
             ),
           ),
         ),
@@ -355,11 +358,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   List<Widget> _problemeleMele(_DateProfil date) {
     if (date.probleme.isEmpty) {
-      return const [
-        _Mesaj(
-          'Nu ai publicat încă nicio problemă. Apasă + ca să publici prima.',
-        ),
-      ];
+      return [_Mesaj(context.t.profilFaraProbleme)];
     }
     return [
       for (final p in date.probleme)
@@ -387,7 +386,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               Builder(
                 builder: (_) {
                   final (text, fundal, culoare) = etichetaStare(p.stare);
@@ -402,11 +401,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   List<Widget> _solutiileMele(_DateProfil date) {
     if (date.solutii.isEmpty) {
-      return const [
-        _Mesaj(
-          'Nu ai propus încă nicio soluție. Deschide o problemă și ajută.',
-        ),
-      ];
+      return [_Mesaj(context.t.profilFaraSolutii)];
     }
     return [
       for (final s in date.solutii)
@@ -423,7 +418,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    deschisa ? 'La: ${p.titlu}' : 'La o problemă ștearsă',
+                    deschisa
+                        ? context.t.laProblema(p.titlu)
+                        : context.t.laProblemaStearsa,
                     style: const TextStyle(color: cTextFin, fontSize: 12),
                   ),
                   const SizedBox(height: 4),
@@ -446,9 +443,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                       const SizedBox(width: 4),
                       Text(
                         ev.numar == 0
-                            ? 'Nicio evaluare'
+                            ? context.t.niciOEvaluare
                             : '${ev.medie.toStringAsFixed(1).replaceAll('.', ',')} · '
-                                  '${ev.numar == 1 ? '1 evaluare' : '${ev.numar} evaluări'}',
+                                  '${context.t.numarEvaluari(ev.numar)}',
                         style: const TextStyle(color: cTextFin, fontSize: 13),
                       ),
                       const Spacer(),
@@ -537,7 +534,9 @@ class _CardNivel extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'Membru din ${lunaSiAnul(utilizator.membruDin)}',
+                              context.t.membruDin(
+                                lunaSiAnul(utilizator.membruDin),
+                              ),
                               style: const TextStyle(color: cPeGradientFin),
                             ),
                             const SizedBox(height: 8),
@@ -590,16 +589,19 @@ class _CardNivel extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      const Text(
-                        'puncte',
-                        style: TextStyle(color: cPeGradientFin),
+                      Text(
+                        context.t.cuvantPuncte(puncte),
+                        style: const TextStyle(color: cPeGradientFin),
                       ),
                       const Spacer(),
                       Flexible(
                         child: Text(
                           urm == null
-                              ? 'Nivel maxim'
-                              : '${urm.prag - puncte} până la ${urm.denumire}',
+                              ? context.t.nivelMaxim
+                              : context.t.panaLaNivel(
+                                  urm.prag - puncte,
+                                  urm.denumire,
+                                ),
                           key: const Key('pana_la_urmatorul'),
                           textAlign: TextAlign.end,
                           style: const TextStyle(
@@ -613,8 +615,8 @@ class _CardNivel extends StatelessWidget {
                   const SizedBox(height: 10),
                   Semantics(
                     label: urm == null
-                        ? 'Nivel maxim atins'
-                        : 'Progres spre ${urm.denumire}: $puncte din ${urm.prag} puncte',
+                        ? context.t.nivelMaximAtins
+                        : context.t.progresSpre(urm.denumire, puncte, urm.prag),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: LinearProgressIndicator(
@@ -713,15 +715,17 @@ class _RandRecompensa extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titlu = titluProblema == null ? 'o problemă' : '„$titluProblema”';
+    final titlu = titluProblema == null
+        ? context.t.oProblema
+        : '„$titluProblema”';
     final (icon, text) = switch (r.tip) {
       TipRecompensa.evaluareBuna => (
         Icons.star_rounded,
-        'Soluția ta la $titlu a primit nota ${r.nota ?? notaMinimaPentruPuncte}',
+        context.t.recompensaEvaluare(titlu, r.nota ?? notaMinimaPentruPuncte),
       ),
       TipRecompensa.problemaRezolvata => (
         Icons.task_alt,
-        'Ai rezolvat problema $titlu',
+        context.t.recompensaRezolvata(titlu),
       ),
     };
     return Padding(

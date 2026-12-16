@@ -57,7 +57,7 @@ void main() {
   });
 
   group('erori în română', () {
-    String mesaj(Object e) => traduceEroareaSalvari(e).mesaj;
+    String mesaj(Object e) => mesajPentruEroareSalvari(e).mesaj;
     PostgrestException pg(String code) =>
         PostgrestException(message: 'x', code: code);
 
@@ -163,7 +163,7 @@ void main() {
       RecompenseServerFals(
         0,
         ReguliPuncte.implicite,
-        eroare: const SolutiiException(MesajeSolutii.faraInternet),
+        eroare: SolutiiException(MesajeSolutii.faraInternet),
       ),
     );
     expect(

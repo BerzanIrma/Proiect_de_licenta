@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:asistenta_casnica/core/limba/limba.dart';
 import 'package:asistenta_casnica/features/auth/auth_service.dart';
 import 'package:asistenta_casnica/features/auth/supabase_auth_backend.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,6 +20,13 @@ class AuthFals implements AuthBackend {
   /// Simulează „profiluri” imposibil de citit (ex. fără internet): rolul
   /// utilizatorului întors e neconfirmat.
   static bool profilIndisponibil = false;
+
+  /// Simulează lipsa internetului la salvarea limbii în profil.
+  static bool limbaIndisponibila = false;
+
+  /// Limba din „profiluri.limba” a contului [email].
+  static Future<Limba?> limbaDin(String email) async =>
+      Limba.din(((await _conturi())[email] as Map?)?['limba']);
 
   /// Ultimul email pentru care s-a cerut resetarea parolei.
   String? resetareCeruta;
@@ -47,6 +55,7 @@ class AuthFals implements AuthBackend {
     membruDin: DateTime.parse(cont['membruDin'] as String),
     rol: profilIndisponibil ? RolUtilizator.utilizator : rolDin(cont['rol']),
     rolConfirmat: !profilIndisponibil,
+    limba: profilIndisponibil ? null : Limba.din(cont['limba']) ?? Limba.ro,
   );
 
   @override
@@ -61,16 +70,18 @@ class AuthFals implements AuthBackend {
     required String nume,
     required String email,
     required String parola,
+    required Limba limba,
   }) async {
     final c = await _conturi();
     if (c.containsKey(email)) {
-      throw const AuthException(MesajeAuth.emailFolosit);
+      throw AuthException(MesajeAuth.emailFolosit);
     }
-    if (parola.length < 6) throw const AuthException(MesajeAuth.parolaSlaba);
+    if (parola.length < 6) throw AuthException(MesajeAuth.parolaSlaba);
     c[email] = {
       'nume': nume,
       'parola': parola,
       'rol': RolUtilizator.utilizator.name,
+      'limba': limba.name,
       'membruDin': DateTime.now().toIso8601String(),
     };
     await _salveaza(c);
@@ -86,7 +97,7 @@ class AuthFals implements AuthBackend {
   }) async {
     final cont = (await _conturi())[email] as Map?;
     if (cont == null || cont['parola'] != parola) {
-      throw const AuthException(MesajeAuth.credentialeGresite);
+      throw AuthException(MesajeAuth.credentialeGresite);
     }
     await (await SharedPreferences.getInstance()).setString(_kSesiune, email);
     return _utilizator(email, cont);
@@ -95,6 +106,19 @@ class AuthFals implements AuthBackend {
   @override
   Future<void> trimiteResetareParola(String email) async =>
       resetareCeruta = email;
+
+  @override
+  Future<void> salveazaLimba(Limba limba) async {
+    if (limbaIndisponibila) throw AuthException(MesajeAuth.faraInternet);
+    final prefs = await SharedPreferences.getInstance();
+    final email = prefs.getString(_kSesiune);
+    final c = await _conturi();
+    if (email == null || c[email] == null) {
+      throw AuthException(MesajeAuth.necunoscuta);
+    }
+    (c[email] as Map)['limba'] = limba.name;
+    await _salveaza(c);
+  }
 
   @override
   Future<void> deconecteaza() async =>

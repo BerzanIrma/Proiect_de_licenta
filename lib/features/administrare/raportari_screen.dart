@@ -8,6 +8,7 @@ import 'package:asistenta_casnica/data/models/raportare.dart';
 import 'package:asistenta_casnica/data/repositories/administrare_repository.dart';
 import 'package:asistenta_casnica/features/administrare/continut_admin_screen.dart';
 import 'package:asistenta_casnica/features/administrare/widgets/admin_ui.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Pagina principală a administratorului: raportările de la cea mai veche
 /// (cele nerezolvate întâi), cele de peste 48 de ore evidențiate. Apăsarea
@@ -67,7 +68,7 @@ class _RaportariScreenState extends State<RaportariScreen> {
         setState(
           () => _eroare = mesajAdministrare(
             e,
-            'Raportările nu au putut fi încărcate.',
+            context.t.adminRaportariNeincarcate,
           ),
         );
       }
@@ -106,21 +107,21 @@ class _RaportariScreenState extends State<RaportariScreen> {
           padding: const EdgeInsets.only(bottom: 120),
           children: [
             AntetAdmin(
-              titlu: 'Raportări',
-              subtitlu: 'Conținut semnalat de comunitate',
+              titlu: context.t.adminRaportari,
+              subtitlu: context.t.adminRaportariSubtitlu,
               icon: Icons.flag_rounded,
               jos: Row(
                 children: [
                   PlacaStatistica(
                     valoare: nr(nerezolvate.length),
-                    eticheta: 'De rezolvat',
+                    eticheta: context.t.adminDeRezolvat,
                     icon: Icons.inbox_rounded,
                     cheieValoare: const Key('numar_nerezolvate'),
                   ),
                   const SizedBox(width: 10),
                   PlacaStatistica(
                     valoare: nr(restante),
-                    eticheta: 'Peste 48 h',
+                    eticheta: context.t.adminPeste48,
                     icon: Icons.timer_outlined,
                     accent: restante > 0
                         ? const Color(0xFFFF9C7A)
@@ -129,7 +130,7 @@ class _RaportariScreenState extends State<RaportariScreen> {
                   const SizedBox(width: 10),
                   PlacaStatistica(
                     valoare: nr(rezolvate),
-                    eticheta: 'Rezolvate',
+                    eticheta: context.t.adminRezolvate,
                     icon: Icons.task_alt_rounded,
                     accent: const Color(0xFFA9D99F),
                   ),
@@ -144,7 +145,7 @@ class _RaportariScreenState extends State<RaportariScreen> {
                   if (_eroare case final eroare?)
                     StareGoala(
                       icon: Icons.cloud_off_outlined,
-                      text: '$eroare Trage în jos ca să reîncerci.',
+                      text: '$eroare ${context.t.trageReincearca}',
                     )
                   else if (lista == null)
                     const Padding(
@@ -158,16 +159,17 @@ class _RaportariScreenState extends State<RaportariScreen> {
                       ales: _rezolvate,
                       onAles: (v) => setState(() => _rezolvate = v),
                       optiuni: [
-                        (false, 'De rezolvat · ${nerezolvate.length}'),
-                        (true, 'Rezolvate · $rezolvate'),
+                        (
+                          false,
+                          '${context.t.adminDeRezolvat} · ${nerezolvate.length}',
+                        ),
+                        (true, '${context.t.adminRezolvate} · $rezolvate'),
                       ],
                     ),
                     const SizedBox(height: 16),
                     if (!_rezolvate && restante > 0)
                       BandaAlerta(
-                        restante == 1
-                            ? '1 așteaptă de peste 48 de ore'
-                            : '$restante așteaptă de peste 48 de ore',
+                        context.t.adminRestante(restante),
                         key: const Key('numar_restante'),
                       ),
                     if (afisate.isEmpty)
@@ -176,11 +178,11 @@ class _RaportariScreenState extends State<RaportariScreen> {
                             ? Icons.history_rounded
                             : Icons.verified_outlined,
                         text: _rezolvate
-                            ? 'Nicio raportare rezolvată încă.'
-                            : 'Nu există raportări de rezolvat.',
+                            ? context.t.adminNiciRezolvata
+                            : context.t.adminNiciDeRezolvat,
                         detaliu: _rezolvate
                             ? null
-                            : 'Totul e în ordine. Revino mai târziu.',
+                            : context.t.adminTotulInOrdine,
                       )
                     else
                       for (final (i, r) in afisate.indexed)
@@ -274,7 +276,11 @@ class CardRaportare extends StatelessWidget {
                 ),
               ),
               if (restanta)
-                const Pill('> 48 h', bg: cRiscFundal, fg: cRisc)
+                Pill(
+                  context.t.adminRestantaEticheta,
+                  bg: cRiscFundal,
+                  fg: cRisc,
+                )
               else
                 Pill(
                   r.decizie?.denumire ?? r.stare.denumire,
@@ -292,7 +298,7 @@ class CardRaportare extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
             ),
             child: Text(
-              r.text ?? 'Fără detalii.',
+              r.text ?? context.t.faraDetalii,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

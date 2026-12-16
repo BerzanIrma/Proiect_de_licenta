@@ -1,0 +1,776 @@
+{
+  "@@locale": "ro",
+  "numeAplicatie": "Asistență casnică",
+  "sloganAplicatie": "Comunitatea care repară",
+  "rolNeverificatDinNou": "Tot nu am putut verifica tipul contului.",
+  "rolNeverificatTitlu": "Nu am putut verifica tipul contului.",
+  "rolNeverificatDetaliu": "Verifică internetul și încearcă din nou.",
+  "butonReincearca": "Reîncearcă",
+  "butonIesiDinCont": "Ieși din cont",
+  "resetareTitlu": "Resetare parolă",
+  "resetareIntrebare": "Ai uitat parola?",
+  "resetareDetaliu": "Se întâmplă. Introdu emailul contului și îți trimitem un link pentru o parolă nouă.",
+  "resetareAmintit": "Ți-ai amintit parola?",
+  "butonAutentificaTe": "Autentifică-te",
+  "campEmail": "Email",
+  "exempluEmail": "nume@exemplu.md",
+  "resetareTrimiteLink": "Trimite linkul",
+  "resetareVerificaEmail": "Verifică-ți emailul",
+  "resetareInapoi": "Înapoi la autentificare",
+  "resetareAltEmail": "Folosește alt email",
+  "resetareTrimis": "Dacă există un cont pentru {email}, vei primi un link de resetare.",
+  "@resetareTrimis": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "contCreatConfirma": "Contul a fost creat. Deschide emailul trimis la {email} și confirmă adresa, apoi autentifică-te.",
+  "@contCreatConfirma": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "authEroulTitlu": "Casa ta,\nîn mâini bune.",
+  "loginTitlu": "Bine ai revenit",
+  "loginSubtitlu": "Intră în contul tău",
+  "loginDetaliu": "Problemele din casă se rezolvă mai ușor împreună.",
+  "campParola": "Parolă",
+  "campParolaIndiciu": "Parola ta",
+  "validareParolaGoala": "Introdu parola",
+  "loginButon": "Autentificare",
+  "loginFaraCont": "Nu ai cont?",
+  "loginCreeaza": "Creează unul",
+  "registerRegulaObligatorie": "Trebuie să accepți regulile comunității.",
+  "registerTitlu": "Cont nou",
+  "registerSubtitlu": "Alătură-te comunității",
+  "registerDetaliu": "Găsește soluții pentru problemele din casă și ajută-i pe alții.",
+  "campNume": "Nume complet",
+  "campNumeIndiciu": "Numele și prenumele",
+  "campParolaMinim": "Cel puțin 6 caractere",
+  "campConfirmaParola": "Confirmă parola",
+  "campRepetaParola": "Repetă parola",
+  "validareParoleDiferite": "Parolele nu coincid",
+  "registerReguli": "Accept regulile comunității și înțeleg că sfaturile membrilor nu sunt consultanță profesională.",
+  "registerButon": "Creează contul",
+  "registerAiCont": "Ai deja cont?",
+  "authEroulDetaliu": "Descrie ce s-a stricat și primește sfaturi de la oameni care au trecut prin același lucru.",
+  "authPas1Titlu": "Descrie problema",
+  "authPas1Detaliu": "Cu fotografii și grad de urgență",
+  "authPas2Titlu": "Primește soluții",
+  "authPas2Detaliu": "De la membrii comunității",
+  "authPas3Titlu": "Câștigă reputație",
+  "authPas3Detaliu": "Pentru fiecare sfat apreciat",
+  "parolaArata": "Arată parola",
+  "parolaAscunde": "Ascunde parola",
+  "parolaSlaba": "Slabă",
+  "parolaAcceptabila": "Acceptabilă",
+  "parolaBuna": "Bună",
+  "parolaPuternica": "Puternică",
+  "validareEmailGol": "Introdu adresa de email",
+  "validareEmailInvalid": "Adresa de email nu este validă",
+  "validareParolaScurta": "Parola trebuie să aibă cel puțin 6 caractere",
+  "validareNume": "Introdu numele tău",
+  "authEmailFolosit": "Există deja un cont cu acest email.",
+  "authCredentialeGresite": "Email sau parolă incorectă.",
+  "authParolaSlaba": "Parola este prea scurtă sau prea simplă. Alege una mai lungă.",
+  "eroareFaraInternet": "Nu există conexiune la internet. Verifică rețeaua și încearcă din nou.",
+  "authEmailNeconfirmat": "Confirmă adresa de email din mesajul primit, apoi autentifică-te.",
+  "authPreaMulteIncercari": "Prea multe încercări. Așteaptă câteva minute și încearcă din nou.",
+  "authEmailInvalid": "Adresa de email nu este validă.",
+  "authInregistrariOprite": "Înregistrarea conturilor noi este oprită.",
+  "authNeconfigurat": "Aplicația nu este conectată la server. Încearcă mai târziu.",
+  "eroareNecunoscuta": "A apărut o eroare. Încearcă din nou.",
+  "lunaIanuarie": "ianuarie",
+  "lunaFebruarie": "februarie",
+  "lunaMartie": "martie",
+  "lunaAprilie": "aprilie",
+  "lunaMai": "mai",
+  "lunaIunie": "iunie",
+  "lunaIulie": "iulie",
+  "lunaAugust": "august",
+  "lunaSeptembrie": "septembrie",
+  "lunaOctombrie": "octombrie",
+  "lunaNoiembrie": "noiembrie",
+  "lunaDecembrie": "decembrie",
+  "timpAcum": "acum",
+  "timpMinute": "acum {minute} min",
+  "@timpMinute": {
+    "placeholders": {
+      "minute": {
+        "type": "int"
+      }
+    }
+  },
+  "timpOre": "acum {ore} h",
+  "@timpOre": {
+    "placeholders": {
+      "ore": {
+        "type": "int"
+      }
+    }
+  },
+  "timpIeri": "ieri",
+  "lunaNominativ": "{luna, select, m1{ianuarie} m2{februarie} m3{martie} m4{aprilie} m5{mai} m6{iunie} m7{iulie} m8{august} m9{septembrie} m10{octombrie} m11{noiembrie} m12{decembrie} other{?}}",
+  "@lunaNominativ": {
+    "placeholders": {
+      "luna": {
+        "type": "String"
+      }
+    }
+  },
+  "stareInCompletare": "În completare",
+  "stareInVerificare": "În verificare",
+  "starePublicata": "Publicată",
+  "stareRezolvata": "Soluționată",
+  "stareAscunsa": "Ascunsă",
+  "stareEliminata": "Ștearsă",
+  "urgentaScazuta": "Urgență scăzută",
+  "urgentaMedie": "Urgență medie",
+  "urgentaRidicata": "Urgență ridicată",
+  "riscTitlu": "Recomandăm un specialist pentru această problemă.",
+  "riscActiune": "Dacă există un pericol imediat, oprește activitatea nesigură (de exemplu, întrerupe curentul sau gazul, dacă poți face asta în siguranță) și, după caz, sună la 112.",
+  "riscNota": "Sfaturile membrilor nu sunt consultanță profesională. Lipsa acestui avertisment nu garantează că situația e sigură.",
+  "numarSolutii": "{n, plural, =0{Nicio soluție} one{1 soluție} few{{n} soluții} other{{n} de soluții}}",
+  "@numarSolutii": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "faraCategorie": "Fără categorie",
+  "nivelBronze": "Bronze",
+  "nivelSilver": "Silver",
+  "nivelGold": "Gold",
+  "raportareTrimisa": "Mulțumim! Raportarea a fost trimisă și va fi verificată.",
+  "raportareEsuata": "Raportarea nu a putut fi trimisă. Încearcă din nou.",
+  "raportareDejaProblema": "Ai raportat deja această problemă.",
+  "raportareDejaSolutie": "Ai raportat deja această soluție.",
+  "raportareDejaComentariu": "Ai raportat deja acest comentariu.",
+  "raporteazaProblema": "Raportează problema",
+  "raporteazaSolutia": "Raportează soluția",
+  "raporteazaComentariul": "Raportează comentariul",
+  "raportareDeCe": "De ce raportezi?",
+  "raportareDetalii": "Detalii (opțional)",
+  "butonAnuleaza": "Anulează",
+  "butonRaporteaza": "Raportează",
+  "fotografieIndisponibila": "Fotografia nu poate fi afișată. Verifică internetul.",
+  "problemaPublicata": "Problema a fost publicată.",
+  "navAcasa": "Acasă",
+  "navCautare": "Căutare",
+  "navSalvate": "Salvate",
+  "navProfil": "Profil",
+  "problemaNoua": "Problemă nouă",
+  "deciziePastrat": "Păstrat",
+  "decizieAscuns": "Ascuns",
+  "decizieEliminat": "Eliminat",
+  "motivSpam": "Spam",
+  "motivOfensator": "Ofensator",
+  "motivPericulos": "Periculos",
+  "motivAltul": "Altul",
+  "raportareInExaminare": "În examinare",
+  "raportareRespinsa": "Respinsă",
+  "raportareAcceptata": "Acceptată",
+  "categorieElectrocasnice": "Electrocasnice",
+  "categorieInstalatiiSanitare": "Instalații sanitare",
+  "categorieElectricitate": "Electricitate",
+  "categorieIncalzire": "Încălzire și climatizare",
+  "categorieReparatii": "Reparații și întreținere",
+  "categorieCuratenie": "Curățenie și igienă",
+  "fotografiePreaMare": "Fotografia e prea mare (cel mult 5 MB). Alege altă fotografie.",
+  "fotografieInvalida": "Fotografia nu a putut fi citită. Alege o imagine JPEG, PNG sau WebP.",
+  "eroareDoarAdmin": "Doar administratorul poate face această acțiune.",
+  "eroareSesiuneExpirata": "Sesiunea a expirat. Deconectează-te și autentifică-te din nou.",
+  "eroareAdminNepregatit": "Baza de date nu este pregătită pentru administrare. Rulează supabase/administrare.sql.",
+  "eroareServer": "Serverul nu a putut procesa cererea. Încearcă din nou.",
+  "eroareNeautentificat": "Trebuie să fii autentificat ca să faci asta. Conectează-te din nou.",
+  "eroareFaraDreptModificare": "Nu ai dreptul să faci această modificare.",
+  "eroareTextProblema": "Titlul trebuie să aibă între 5 și 100 de caractere, iar descrierea între 20 și 2000.",
+  "eroareCategorieLipsa": "Categoria aleasă nu există pe server. Închide formularul, deschide-l din nou și alege iar categoria.",
+  "eroareLegaturaProblema": "Categoria sau contul tău nu există pe server. Încearcă din nou.",
+  "eroareProblemeNepregatit": "Baza de date nu este pregătită pentru probleme. Încearcă mai târziu.",
+  "eroarePreaMulteFotografii": "O problemă poate avea cel mult 5 fotografii.",
+  "eroareFotografiiNesalvate": "Fotografiile nu au putut fi salvate. Problema nu a fost publicată; încearcă din nou.",
+  "eroareNeautentificatSalvari": "Trebuie să fii autentificat ca să salvezi probleme. Conectează-te din nou.",
+  "eroareSalvareInterzisa": "Nu poți salva această problemă. Poate a fost ascunsă sau ștearsă.",
+  "eroareProblemaLipsa": "Problema nu mai există.",
+  "eroareSalvariNepregatit": "Baza de date nu este pregătită pentru salvări. Încearcă mai târziu.",
+  "eroareFaraDreptActiune": "Nu ai dreptul să faci această acțiune.",
+  "eroareTextSolutie": "Soluția trebuie să aibă între 10 și 2000 de caractere, iar comentariul între 1 și 1000.",
+  "eroareLegaturaSolutie": "Problema, soluția sau contul tău nu mai există pe server.",
+  "eroareSolutiiNepregatit": "Baza de date nu este pregătită pentru soluții. Încearcă mai târziu.",
+  "fotografieDoarImagini": "Sunt permise doar imagini JPEG, PNG sau WebP.",
+  "fotografiiNepregatit": "Spațiul pentru fotografii nu este pregătit pe server. Încearcă mai târziu.",
+  "fotografieFaraDrept": "Nu ai dreptul să încarci această fotografie.",
+  "validareSolutieGoala": "Scrie o soluție.",
+  "validareSolutieMin": "Soluția trebuie să aibă cel puțin {n} caractere.",
+  "@validareSolutieMin": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "validareSolutieMax": "Soluția poate avea cel mult {n} de caractere.",
+  "@validareSolutieMax": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "validareComentariuGol": "Scrie un comentariu.",
+  "validareComentariuMax": "Comentariul poate avea cel mult {n} de caractere.",
+  "@validareComentariuMax": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "evaluareExistenta": "Ai evaluat deja această soluție. Nota nu se mai poate schimba.",
+  "elementLipsa": "Soluția sau comentariul nu mai există. Reîncarcă pagina.",
+  "votPropriu": "Nu îți poți vota propriul conținut.",
+  "validareMotivGol": "Scrie motivul deciziei.",
+  "validareMotivMin": "Motivul trebuie să aibă cel puțin {n} caractere.",
+  "@validareMotivMin": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "validareMotivMax": "Motivul poate avea cel mult {n} de caractere.",
+  "@validareMotivMax": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "raportareDejaContinut": "Ai raportat deja acest conținut.",
+  "eroareContinutLipsa": "Conținutul nu mai există.",
+  "eroareSolutieLipsa": "Soluția nu mai există.",
+  "eroareComentariuLipsa": "Comentariul nu mai există.",
+  "eroareRaportareLipsa": "Raportarea nu există.",
+  "eroareRaportareRezolvata": "Raportarea a fost deja rezolvată.",
+  "trageReincearca": "Trage în jos ca să reîncerci.",
+  "problemeNeincarcate": "Problemele nu au putut fi încărcate.",
+  "titluCategorii": "Categorii",
+  "filtruToate": "Toate",
+  "titluProbleme": "Probleme",
+  "sortareNoi": "Cele mai noi",
+  "sortareUrgente": "Cele mai urgente",
+  "problemaStearsa": "Problema a fost ștearsă.",
+  "acasaGol": "Nicio problemă încă. Apasă + ca să publici prima.",
+  "acasaGolCategorie": "Nu există probleme în această categorie.",
+  "acasaIndemn": "Hai să rezolvăm ceva azi",
+  "notificari": "Notificări",
+  "acasaTitlu": "Ce s-a stricat azi?",
+  "acasaDetaliu": "Descrie problema și primește soluții de la comunitate.",
+  "cautaProblema": "Caută o problemă…",
+  "publicaProblema": "Publică o problemă",
+  "salutFaraNume": "Bună ziua!",
+  "salut": "Bună ziua, {nume}!",
+  "@salut": {
+    "placeholders": {
+      "nume": {
+        "type": "String"
+      }
+    }
+  },
+  "numarRezultate": "{n, plural, =0{Niciun rezultat} one{1 rezultat} few{{n} rezultate} other{{n} de rezultate}}",
+  "@numarRezultate": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "numarSalvate": "{n, plural, one{1 problemă salvată} few{{n} probleme salvate} other{{n} de probleme salvate}}",
+  "@numarSalvate": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "stergeTextul": "Șterge textul",
+  "titluCategorie": "Categorie",
+  "titluUrgenta": "Urgență",
+  "urgentaScazutaScurt": "Scăzută",
+  "urgentaMedieScurt": "Medie",
+  "urgentaRidicataScurt": "Ridicată",
+  "butonReseteaza": "Resetează",
+  "cautareGoala": "Nu s-au găsit probleme pentru căutarea ta.",
+  "salvariNeincarcate": "Salvările nu au putut fi încărcate.",
+  "salvareNeeliminata": "Salvarea nu a putut fi eliminată.",
+  "salvareEliminata": "Problema a fost eliminată din salvate.",
+  "salvareEsuata": "Problema nu a putut fi salvată.",
+  "salvateGol": "Nu ai salvat nicio publicație încă.",
+  "salvateGolDetaliu": "Apasă pe marcaj în pagina unei probleme ca s-o găsești ușor aici.",
+  "eliminaDinSalvate": "Elimină din salvate",
+  "limbaNesalvata": "Limba a fost schimbată pe acest dispozitiv, dar nu a putut fi salvată în cont. Se va salva la următoarea pornire cu internet.",
+  "recompenseGol": "Încă nu ai recompense. Primești {puncteSolutie} puncte când o soluție de-a ta primește nota {nota} sau 5 și {puncteProblema} puncte când îți marchezi o problemă ca rezolvată.",
+  "@recompenseGol": {
+    "placeholders": {
+      "puncteSolutie": {
+        "type": "int"
+      },
+      "nota": {
+        "type": "int"
+      },
+      "puncteProblema": {
+        "type": "int"
+      }
+    }
+  },
+  "arataMaiPutine": "Arată mai puține",
+  "veziToate": "Vezi toate ({n})",
+  "@veziToate": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "laProblema": "La: {titlu}",
+  "@laProblema": {
+    "placeholders": {
+      "titlu": {
+        "type": "String"
+      }
+    }
+  },
+  "laProblemaStearsa": "La o problemă ștearsă",
+  "niciOEvaluare": "Nicio evaluare",
+  "numarEvaluari": "{n, plural, one{1 evaluare} few{{n} evaluări} other{{n} de evaluări}}",
+  "@numarEvaluari": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nivelMaxim": "Nivel maxim",
+  "panaLaNivel": "{puncte} până la {nivel}",
+  "@panaLaNivel": {
+    "placeholders": {
+      "puncte": {
+        "type": "int"
+      },
+      "nivel": {
+        "type": "String"
+      }
+    }
+  },
+  "nivelMaximAtins": "Nivel maxim atins",
+  "progresSpre": "Progres spre {nivel}: {puncte} din {prag} puncte",
+  "@progresSpre": {
+    "placeholders": {
+      "nivel": {
+        "type": "String"
+      },
+      "puncte": {
+        "type": "int"
+      },
+      "prag": {
+        "type": "int"
+      }
+    }
+  },
+  "oProblema": "o problemă",
+  "recompensaEvaluare": "Soluția ta la {titlu} a primit nota {nota}",
+  "@recompensaEvaluare": {
+    "placeholders": {
+      "titlu": {
+        "type": "String"
+      },
+      "nota": {
+        "type": "int"
+      }
+    }
+  },
+  "recompensaRezolvata": "Ai rezolvat problema {titlu}",
+  "@recompensaRezolvata": {
+    "placeholders": {
+      "titlu": {
+        "type": "String"
+      }
+    }
+  },
+  "membruDin": "Membru din {data}",
+  "@membruDin": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "profilNeincarcat": "Profilul nu a putut fi încărcat.",
+  "deconectare": "Deconectare",
+  "titluSolutii": "Soluții",
+  "evaluari45": "Evaluări 4–5",
+  "titluRecompense": "Recompense",
+  "problemeleMele": "Problemele mele",
+  "solutiileMele": "Soluțiile mele",
+  "profilFaraProbleme": "Nu ai publicat încă nicio problemă. Apasă + ca să publici prima.",
+  "profilFaraSolutii": "Nu ai propus încă nicio soluție. Deschide o problemă și ajută.",
+  "validareTitluGol": "Scrie un titlu.",
+  "validareTitluMin": "Titlul trebuie să aibă cel puțin {n} caractere.",
+  "@validareTitluMin": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "validareTitluMax": "Titlul poate avea cel mult {n} de caractere.",
+  "@validareTitluMax": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "validareDescriereGoala": "Descrie problema.",
+  "validareDescriereMin": "Descrierea trebuie să aibă cel puțin {n} de caractere.",
+  "@validareDescriereMin": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "validareDescriereMax": "Descrierea poate avea cel mult {n} de caractere.",
+  "@validareDescriereMax": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "fotografiiPastrate": "Poți atașa cel mult {maxim} fotografii. Am păstrat primele {pastrate}.",
+  "@fotografiiPastrate": {
+    "placeholders": {
+      "maxim": {
+        "type": "int"
+      },
+      "pastrate": {
+        "type": "int"
+      }
+    }
+  },
+  "faraAccesCamera": "Aplicația nu are acces la cameră. Poți alege o fotografie din galerie sau poți permite accesul la cameră din Setări.",
+  "alegeDinGalerie": "Alege din galerie",
+  "faraAccesGalerie": "Aplicația nu are acces la galerie. Poți permite accesul din Setări sau poți face o poză cu camera.",
+  "nuEsteImagine": "Fișierul ales nu este o imagine. Alege o fotografie (JPG, PNG sau HEIC).",
+  "fotografieNeadaugata": "Fotografia nu a putut fi adăugată. Încearcă din nou.",
+  "modificaProblema": "Modifică problema",
+  "exempluDescriere": "Ex.: Picură de ieri seară, chiar și cu robinetul strâns tare. Am verificat garnitura…",
+  "xDinY": "{x} din {y}",
+  "@xDinY": {
+    "placeholders": {
+      "x": {
+        "type": "int"
+      },
+      "y": {
+        "type": "int"
+      }
+    }
+  },
+  "salveazaModificarile": "Salvează modificările",
+  "publicaProblemaButon": "Publică problema",
+  "actualizeazaDetaliile": "Actualizează detaliile",
+  "ceSaStricat": "Ce s-a stricat?",
+  "completate": "{x} din {y} completate",
+  "@completate": {
+    "placeholders": {
+      "x": {
+        "type": "int"
+      },
+      "y": {
+        "type": "int"
+      }
+    }
+  },
+  "fotografiaNr": "Fotografia {n}",
+  "@fotografiaNr": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "eliminaFotografiaNr": "Elimină fotografia {n}",
+  "@eliminaFotografiaNr": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "faPoza": "Fă o poză",
+  "problemaNesalvata": "Problema nu a putut fi salvată. Încearcă din nou.",
+  "campTitlu": "Titlu",
+  "campTitluIndiciu": "Pe scurt: ce s-a stricat și unde.",
+  "exempluTitlu": "Ex.: Robinetul din bucătărie picură",
+  "campDescriere": "Descriere",
+  "campDescriereIndiciu": "Ce se întâmplă, de când și ce ai încercat deja.",
+  "validareCategorie": "Alege o categorie.",
+  "categorieSugerata": "Am sugerat o categorie după text. Poți alege alta.",
+  "urgentaIntrebare": "Cât de repede ai nevoie de ajutor?",
+  "validareUrgenta": "Alege nivelul de urgență.",
+  "urgentaScazutaDetaliu": "Poate aștepta",
+  "urgentaMedieDetaliu": "În câteva zile",
+  "urgentaRidicataDetaliu": "Cât mai repede",
+  "fotografiiOptional": "Fotografii (opțional)",
+  "fotografiiIndiciu": "O poză clară ajută mult la găsirea soluției.",
+  "formularIndemn": "Cu cât dai mai multe detalii, cu atât primești soluții mai bune.",
+  "completat": "Completat",
+  "sugerata": "Sugerată",
+  "butonAdauga": "Adaugă",
+  "similareGol": "Nu s-au găsit probleme similare.",
+  "similareTitlu": "Probleme similare",
+  "similareDetaliu": "Poate cineva a avut deja aceeași problemă. Poți publica oricum.",
+  "maresteFotografia": "Mărește fotografia {n}",
+  "@maresteFotografia": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "publicataPe": "Publicată pe {data}",
+  "@publicataPe": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDatNota": "Ai dat nota {nota}.",
+  "@aiDatNota": {
+    "placeholders": {
+      "nota": {
+        "type": "int"
+      }
+    }
+  },
+  "votPropriuSolutie": "Nu îți poți vota propria soluție.",
+  "votPropriuComentariu": "Nu îți poți vota propriul comentariu.",
+  "solutiiInCompletare": "Problema este în completare. Soluțiile se pot propune după ce e publicată din nou.",
+  "solutiiInchise": "Nu se pot propune soluții la această problemă.",
+  "modificata": "modificată",
+  "numarComentarii": "{n, plural, =0{Comentează} one{1 comentariu} few{{n} comentarii} other{{n} de comentarii}}",
+  "@numarComentarii": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "evalueaza": "Evaluează:",
+  "notaTa": "Nota ta:",
+  "notaNr": "Nota {n}",
+  "@notaNr": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "problemaSalvata": "Problema a fost salvată.",
+  "salvareNereusita": "Salvarea nu a reușit. Încearcă din nou.",
+  "modificariSalvateInCompletare": "Modificările au fost salvate. Problema este acum în completare.",
+  "dejaRezolvata": "Problema este deja marcată ca rezolvată.",
+  "doarPublicataRezolvata": "Poți marca drept rezolvată doar o problemă publicată.",
+  "marcataRezolvata": "Problema a fost marcată ca rezolvată.",
+  "publicataDinNou": "Problema a fost publicată din nou.",
+  "modificareNesalvata": "Modificarea nu a putut fi salvată. Încearcă din nou.",
+  "stergiProblema": "Ștergi problema?",
+  "stergiProblemaDetaliu": "Nu va mai apărea în liste.",
+  "butonSterge": "Șterge",
+  "problemaNestearsa": "Problema nu a putut fi ștearsă. Încearcă din nou.",
+  "detaliiProblema": "Detalii problemă",
+  "butonSalveaza": "Salvează",
+  "actiuni": "Acțiuni",
+  "butonModifica": "Modifică",
+  "marcheazaRezolvata": "Marchează ca rezolvată",
+  "publicaDinNou": "Publică din nou",
+  "titluFotografii": "Fotografii",
+  "propuneSolutie": "Propune o soluție",
+  "propuneSolutieIndiciu": "Propune o soluție…",
+  "butonInchide": "Închide",
+  "solutiiNeincarcate": "Soluțiile nu au putut fi încărcate.",
+  "evaluarePropriu": "Nu îți poți evalua propria soluție.",
+  "evaluareNesalvata": "Evaluarea nu a putut fi salvată. Încearcă din nou.",
+  "operatieEsuata": "Operația nu a reușit. Încearcă din nou.",
+  "solutieNepublicata": "Soluția nu a putut fi publicată. Încearcă din nou.",
+  "solutiePublicata": "Soluția a fost publicată.",
+  "stergiSolutia": "Ștergi soluția?",
+  "stergiSolutiaDetaliu": "Soluția și comentariile ei nu vor mai apărea.",
+  "solutieStearsa": "Soluția a fost ștearsă.",
+  "solutieModificata": "Soluția a fost modificată.",
+  "comentariuPublicat": "Comentariul a fost publicat.",
+  "stergiComentariul": "Ștergi comentariul?",
+  "stergiComentariulDetaliu": "Comentariul nu va mai apărea.",
+  "comentariuSters": "Comentariul a fost șters.",
+  "votPropriuAmbele": "Nu îți poți vota propria soluție sau propriul comentariu.",
+  "votNesalvat": "Votul nu a putut fi salvat. Încearcă din nou.",
+  "ordineApreciate": "Cele mai apreciate",
+  "actiuniSolutie": "Acțiuni soluție",
+  "maiMulte": "Mai multe",
+  "ceaMaiApreciata": "Cea mai apreciată",
+  "autorulProblemei": "Autorul problemei",
+  "stergeComentariul": "Șterge comentariul",
+  "scrieComentariu": "Scrie un comentariu…",
+  "trimiteComentariul": "Trimite comentariul",
+  "propuneSolutieDetaliu": "Descrie pașii concret: ce să verifice, ce unelte trebuie, la ce să fie atent.",
+  "exempluSolutie": "Ex.: Închide robinetul de sub chiuvetă, apoi…",
+  "publicaSolutia": "Publică soluția",
+  "solutiiGol": "Nicio soluție încă. Fii primul care ajută.",
+  "imiPlace": "Îmi place",
+  "nuImiPlace": "Nu îmi place",
+  "cuvantPuncte": "{n, plural, one{punct} few{puncte} other{de puncte}}",
+  "@cuvantPuncte": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "filtruVizibile": "Vizibile",
+  "filtruAscunse": "Ascunse",
+  "filtruEliminate": "Eliminate",
+  "filtruSterseDeAutor": "Șterse de autor",
+  "filtruInLucru": "În lucru",
+  "adminProblemeOriceStare": "{n, plural, one{1 problemă, în orice stare} few{{n} probleme, în orice stare} other{{n} de probleme, în orice stare}}",
+  "@adminProblemeOriceStare": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "adminDeRezolvat": "De rezolvat",
+  "adminRezolvate": "Rezolvate",
+  "adminRestante": "{n, plural, one{1 așteaptă de peste 48 de ore} few{{n} așteaptă de peste 48 de ore} other{{n} de raportări așteaptă de peste 48 de ore}}",
+  "@adminRestante": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "adminDoarCitireToate": "Doar citire · toate stările",
+  "adminDoarCitireProblema": "Doar citire · problemă raportată",
+  "adminDoarCitireSolutie": "Doar citire · soluție raportată",
+  "adminDoarCitireComentariu": "Doar citire · comentariu raportat",
+  "adminContinutPastrat": "Conținutul a fost păstrat.",
+  "adminContinutAscuns": "Conținutul a fost ascuns.",
+  "adminContinutEliminat": "Conținutul a fost eliminat.",
+  "tipProblema": "Problemă",
+  "tipSolutie": "Soluție",
+  "tipComentariu": "Comentariu",
+  "raportataLa": "Raportată {cand} · {data}",
+  "@raportataLa": {
+    "placeholders": {
+      "cand": {
+        "type": "String"
+      },
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "decizieEticheta": "Decizie: {decizie}",
+  "@decizieEticheta": {
+    "placeholders": {
+      "decizie": {
+        "type": "String"
+      }
+    }
+  },
+  "adminPracticaMotivDetaliu": "Fiecare decizie are un motiv clar, păstrat în jurnal",
+  "administrator": "Administrator",
+  "adminJurnalNeincarcat": "Jurnalul nu a putut fi încărcat.",
+  "adminGestionare": "Gestionare",
+  "adminGestionareSubtitlu": "Categorii și istoricul deciziilor",
+  "adminActiuniJurnal": "Acțiuni în jurnal",
+  "adminUltimele7Zile": "În ultimele 7 zile",
+  "adminJurnalTitlu": "Jurnalul acțiunilor",
+  "adminJurnalGol": "Nicio acțiune înregistrată încă.",
+  "adminJurnalGolDetaliu": "Deciziile luate pe raportări apar aici.",
+  "adminActiunePastrat": "Conținut păstrat",
+  "adminActiuneAscuns": "Conținut ascuns",
+  "adminActiuneEliminat": "Conținut eliminat",
+  "adminActiuneRestaurat": "Problemă restaurată",
+  "adminCategoriiTitlu": "Gestionarea categoriilor",
+  "adminCategoriiDetaliu": "Va fi disponibilă în curând.",
+  "adminCurand": "CURÂND",
+  "adminIesiIntrebare": "Ieși din cont?",
+  "adminIesiDetaliu": "Vei reveni la ecranul de autentificare.",
+  "butonIesi": "Ieși",
+  "adminContSubtitlu": "Contul de administrator",
+  "adminCont": "Cont",
+  "adminDrepturi": "Drepturi",
+  "adminDrepturiValoare": "Moderare și restaurare conținut",
+  "adminBunePractici": "Bune practici",
+  "adminRaspuns": "Răspuns",
+  "adminRaspunsValoare": "Rezolvă raportările în cel mult 48 h",
+  "adminMotiv": "Motiv",
+  "adminRaportariNeincarcate": "Raportările nu au putut fi încărcate.",
+  "adminRaportari": "Raportări",
+  "adminRaportariSubtitlu": "Conținut semnalat de comunitate",
+  "adminPeste48": "Peste 48 h",
+  "adminNiciRezolvata": "Nicio raportare rezolvată încă.",
+  "adminNiciDeRezolvat": "Nu există raportări de rezolvat.",
+  "adminTotulInOrdine": "Totul e în ordine. Revino mai târziu.",
+  "adminRestantaEticheta": "> 48 h",
+  "faraDetalii": "Fără detalii.",
+  "adminContinut": "Conținut",
+  "adminToateProblemele": "Toate problemele, în orice stare",
+  "adminCautaIndiciu": "Caută în titlu și descriere…",
+  "adminStergeCautarea": "Șterge căutarea",
+  "adminNiciProblema": "Nicio problemă găsită.",
+  "adminAlteCuvinte": "Încearcă alte cuvinte sau alt filtru.",
+  "adminRezultate": "Rezultate",
+  "adminStearsaDeAutor": "Ștearsă de autor",
+  "adminContinutNeincarcat": "Conținutul nu a putut fi încărcat.",
+  "adminDecizieNesalvata": "Decizia nu a putut fi salvată.",
+  "adminEliminiIntrebare": "Elimini conținutul?",
+  "adminEliminiDetaliu": "Conținutul nu va mai fi vizibil pentru utilizatori.",
+  "adminElimina": "Elimină",
+  "adminProblemaRestaurata": "Problema a fost restaurată.",
+  "adminContinutRaportat": "Conținut raportat",
+  "adminNiciSolutie": "Nicio soluție.",
+  "adminMotivRaportareGresita": "Raportare greșită.",
+  "adminMotivCorectat": "Conținut corectat de autor.",
+  "adminMotivAscunsGresit": "Ascuns din greșeală.",
+  "adminMotivInRegula": "Conținut în regulă.",
+  "adminMotivSpam": "Spam sau reclamă.",
+  "adminMotivOfensator": "Limbaj ofensator.",
+  "adminMotivPericulos": "Instrucțiuni periculoase.",
+  "adminMotivInselator": "Informație înșelătoare.",
+  "adminRestaureaza": "Restaurează",
+  "adminPastreaza": "Păstrează",
+  "adminAscunde": "Ascunde",
+  "adminRaportat": "RAPORTAT",
+  "adminSters": "Șters",
+  "adminDeciziaTa": "Decizia ta",
+  "adminMotivDeciziei": "Motivul deciziei (obligatoriu)",
+  "butonInapoi": "Înapoi",
+  "adminConsola": "CONSOLĂ ADMIN",
+  "traducereArata": "Arată traducerea",
+  "traducereAutomata": "Traducere automată (DeepL)",
+  "traducereOriginal": "Arată originalul",
+  "traducereInCurs": "Se traduce…",
+  "traducereIndisponibila": "Traducerea nu este disponibilă acum.",
+  "traducereLimitaZilnica": "Ai atins limita de traduceri pentru azi. Încearcă mâine.",
+  "traducerePlafon": "Traducerile automate nu mai sunt disponibile în aplicație."
+}

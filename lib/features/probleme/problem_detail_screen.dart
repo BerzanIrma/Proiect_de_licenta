@@ -14,6 +14,7 @@ import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/features/probleme/new_problem_screen.dart';
 import 'package:asistenta_casnica/features/solutii/sectiune_solutii.dart';
 import 'package:asistenta_casnica/features/probleme/widgets/detalii_widgets.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Rezultatul cu care se închide ecranul de detalii după o ștergere.
 const rezultatStearsa = 'stearsa';
@@ -79,14 +80,10 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
       final salvata = await _salvari.comuta(idUtilizator, _p.id);
       if (!mounted) return;
       setState(() => _salvata = salvata);
-      _mesaj(
-        salvata
-            ? 'Problema a fost salvată.'
-            : 'Problema a fost eliminată din salvate.',
-      );
+      _mesaj(salvata ? context.t.problemaSalvata : context.t.salvareEliminata);
     } catch (e) {
       if (mounted) {
-        _mesaj(mesajSalvari(e, 'Salvarea nu a reușit. Încearcă din nou.'));
+        _mesaj(mesajSalvari(e, context.t.salvareNereusita));
       }
     }
   }
@@ -138,25 +135,23 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
         if (salvat != true || !mounted) return;
         await _reincarca();
         if (mounted) {
-          _mesaj(
-            'Modificările au fost salvate. Problema este acum în completare.',
-          );
+          _mesaj(context.t.modificariSalvateInCompletare);
         }
       case _Actiune.rezolvata:
         if (_p.stare == StareProblema.rezolvata) {
-          _mesaj('Problema este deja marcată ca rezolvată.');
+          _mesaj(context.t.dejaRezolvata);
         } else if (_p.stare != StareProblema.publicata) {
-          _mesaj('Poți marca drept rezolvată doar o problemă publicată.');
+          _mesaj(context.t.doarPublicataRezolvata);
         } else {
           await _schimbaStarea(
             () => _probleme.marcheazaRezolvata(_p.id),
-            'Problema a fost marcată ca rezolvată.',
+            context.t.marcataRezolvata,
           );
         }
       case _Actiune.publicaDinNou:
         await _schimbaStarea(
           () => _probleme.modifica(_p.copyWith(stare: StareProblema.publicata)),
-          'Problema a fost publicată din nou.',
+          context.t.publicataDinNou,
         );
       case _Actiune.sterge:
         await _sterge();
@@ -175,12 +170,7 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
       _mesaj(mesaj);
     } catch (e) {
       if (mounted) {
-        _mesaj(
-          mesajEroare(
-            e,
-            'Modificarea nu a putut fi salvată. Încearcă din nou.',
-          ),
-        );
+        _mesaj(mesajEroare(e, context.t.modificareNesalvata));
       }
     } finally {
       if (mounted) setState(() => _lucreaza = false);
@@ -192,17 +182,20 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: cSuprafata,
-        title: const Text('Ștergi problema?'),
-        content: const Text('Nu va mai apărea în liste.'),
+        title: Text(context.t.stergiProblema),
+        content: Text(context.t.stergiProblemaDetaliu),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Anulează', style: TextStyle(color: cText)),
+            child: Text(
+              context.t.butonAnuleaza,
+              style: TextStyle(color: cText),
+            ),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: cRisc),
-            child: const Text('Șterge'),
+            child: Text(context.t.butonSterge),
           ),
         ],
       ),
@@ -215,9 +208,7 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _lucreaza = false);
-      _mesaj(
-        mesajEroare(e, 'Problema nu a putut fi ștearsă. Încearcă din nou.'),
-      );
+      _mesaj(mesajEroare(e, context.t.problemaNestearsa));
     }
   }
 
@@ -236,14 +227,16 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
     return GradientBackground(
       child: Scaffold(
         appBar: AppBar(
-          title: const Text(
-            'Detalii problemă',
+          title: Text(
+            context.t.detaliiProblema,
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
           ),
           actions: [
             if (idUtilizator != null && _salvata != null)
               IconButton(
-                tooltip: _salvata! ? 'Elimină din salvate' : 'Salvează',
+                tooltip: _salvata!
+                    ? context.t.eliminaDinSalvate
+                    : context.t.butonSalveaza,
                 icon: Icon(
                   _salvata! ? Icons.bookmark : Icons.bookmark_border,
                   color: _salvata! ? cStea : cText,
@@ -253,7 +246,7 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
             if (idUtilizator != null && !eAutor)
               IconButton(
                 key: const Key('raporteaza_problema'),
-                tooltip: 'Raportează',
+                tooltip: context.t.butonRaporteaza,
                 icon: const Icon(Icons.outlined_flag, color: cText),
                 onPressed: () => raporteazaContinut(
                   context,
@@ -265,35 +258,38 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
               ),
             if (eAutor)
               PopupMenuButton<_Actiune>(
-                tooltip: 'Acțiuni',
+                tooltip: context.t.actiuni,
                 enabled: !_lucreaza,
                 color: cSuprafata,
                 onSelected: _executa,
                 itemBuilder: (_) => [
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: _Actiune.modifica,
-                    child: ElementMeniu(Icons.edit_outlined, 'Modifică'),
+                    child: ElementMeniu(
+                      Icons.edit_outlined,
+                      context.t.butonModifica,
+                    ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: _Actiune.rezolvata,
                     child: ElementMeniu(
                       Icons.task_alt,
-                      'Marchează ca rezolvată',
+                      context.t.marcheazaRezolvata,
                     ),
                   ),
                   if (_p.stare == StareProblema.inCompletare)
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: _Actiune.publicaDinNou,
                       child: ElementMeniu(
                         Icons.publish_outlined,
-                        'Publică din nou',
+                        context.t.publicaDinNou,
                       ),
                     ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: _Actiune.sterge,
                     child: ElementMeniu(
                       Icons.delete_outline,
-                      'Șterge',
+                      context.t.butonSterge,
                       culoare: cRisc,
                     ),
                   ),
@@ -314,7 +310,7 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
             ],
             if (_fisiere.isNotEmpty) ...[
               const SizedBox(height: 20),
-              TitluSectiune('Fotografii', numar: _fisiere.length),
+              TitluSectiune(context.t.titluFotografii, numar: _fisiere.length),
               const SizedBox(height: 10),
               SizedBox(
                 height: 104,
@@ -324,7 +320,7 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
                   separatorBuilder: (_, _) => const SizedBox(width: 10),
                   itemBuilder: (context, i) => Semantics(
                     button: true,
-                    label: 'Mărește fotografia ${i + 1}',
+                    label: context.t.maresteFotografia(i + 1),
                     child: GestureDetector(
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(

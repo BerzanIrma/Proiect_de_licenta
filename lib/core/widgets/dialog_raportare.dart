@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/data/models/raportare.dart';
 import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Raportează o problemă, o soluție sau un comentariu: verifică dacă
 /// utilizatorul l-a raportat deja, deschide fereastra cu motivul și textul
@@ -47,20 +48,18 @@ Future<void> raporteazaContinut(
       motiv: ales.$1,
       text: ales.$2,
     );
-    mesaj('Mulțumim! Raportarea a fost trimisă și va fi verificată.');
+    mesaj(tx.raportareTrimisa);
   } on RaportareDuplicataException {
     mesaj(_dejaRaportat(tip));
   } catch (e) {
-    mesaj(
-      mesajEroare(e, 'Raportarea nu a putut fi trimisă. Încearcă din nou.'),
-    );
+    mesaj(mesajEroare(e, tx.raportareEsuata));
   }
 }
 
 String _dejaRaportat(TipContinut tip) => switch (tip) {
-  TipContinut.problema => 'Ai raportat deja această problemă.',
-  TipContinut.solutie => 'Ai raportat deja această soluție.',
-  TipContinut.comentariu => 'Ai raportat deja acest comentariu.',
+  TipContinut.problema => tx.raportareDejaProblema,
+  TipContinut.solutie => tx.raportareDejaSolutie,
+  TipContinut.comentariu => tx.raportareDejaComentariu,
 };
 
 class _DialogRaportare extends StatefulWidget {
@@ -82,9 +81,9 @@ class _DialogRaportareState extends State<_DialogRaportare> {
   }
 
   String get _titlu => switch (widget.tip) {
-    TipContinut.problema => 'Raportează problema',
-    TipContinut.solutie => 'Raportează soluția',
-    TipContinut.comentariu => 'Raportează comentariul',
+    TipContinut.problema => context.t.raporteazaProblema,
+    TipContinut.solutie => context.t.raporteazaSolutia,
+    TipContinut.comentariu => context.t.raporteazaComentariul,
   };
 
   @override
@@ -96,7 +95,7 @@ class _DialogRaportareState extends State<_DialogRaportare> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('De ce raportezi?', style: TextStyle(color: cTextFin)),
+        Text(context.t.raportareDeCe, style: TextStyle(color: cTextFin)),
         const SizedBox(height: 4),
         RadioGroup<MotivRaportare>(
           groupValue: _motiv,
@@ -123,14 +122,14 @@ class _DialogRaportareState extends State<_DialogRaportare> {
           maxLines: 5,
           maxLength: ProblemeRepository.textRaportareMax,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(hintText: 'Detalii (opțional)'),
+          decoration: InputDecoration(hintText: context.t.raportareDetalii),
         ),
       ],
     ),
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Anulează', style: TextStyle(color: cText)),
+        child: Text(context.t.butonAnuleaza, style: TextStyle(color: cText)),
       ),
       FilledButton(
         key: const Key('trimite_raportarea'),
@@ -138,7 +137,7 @@ class _DialogRaportareState extends State<_DialogRaportare> {
             ? null
             : () => Navigator.pop(context, (_motiv!, _text.text)),
         style: FilledButton.styleFrom(backgroundColor: cRisc),
-        child: const Text('Raportează'),
+        child: Text(context.t.butonRaporteaza),
       ),
     ],
   );

@@ -14,6 +14,8 @@ import 'package:asistenta_casnica/data/models/solutie.dart';
 import 'package:asistenta_casnica/data/models/vot.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/features/solutii/widgets/solutii_widgets.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
+import 'package:asistenta_casnica/core/widgets/text_traductibil.dart';
 
 /// Secțiunea „Soluții” din ecranul de detalii: lista soluțiilor (sortată
 /// după aprecieri sau după dată), cu comentariile strânse sub fiecare,
@@ -142,10 +144,8 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     } catch (e) {
       if (mounted) {
         setState(
-          () => _eroareIncarcare = mesajSolutii(
-            e,
-            'Soluțiile nu au putut fi încărcate.',
-          ),
+          () =>
+              _eroareIncarcare = mesajSolutii(e, context.t.solutiiNeincarcate),
         );
       }
     }
@@ -210,18 +210,16 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
       );
       if (!mounted) return;
       setState(() => _evaluari = evaluari);
-      _mesaj('Ai dat nota $nota.');
+      _mesaj(tx.aiDatNota(nota));
     } on VotPropriuException {
-      if (mounted) _mesaj('Nu îți poți evalua propria soluție.');
+      if (mounted) _mesaj(context.t.evaluarePropriu);
     } on EvaluareExistentaException catch (e) {
       // Nota există deja pe server (ex. dată de pe alt dispozitiv): o arătăm.
       if (mounted) _mesaj(e.toString());
       await _incarca();
     } catch (e) {
       if (mounted) {
-        _mesaj(
-          mesajSolutii(e, 'Evaluarea nu a putut fi salvată. Încearcă din nou.'),
-        );
+        _mesaj(mesajSolutii(e, context.t.evaluareNesalvata));
       }
     } finally {
       if (mounted) setState(() => _lucreaza = false);
@@ -250,7 +248,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
       return false;
     } catch (e) {
       if (mounted) {
-        _mesaj(mesajSolutii(e, 'Operația nu a reușit. Încearcă din nou.'));
+        _mesaj(mesajSolutii(e, context.t.operatieEsuata));
       }
       return false;
     } finally {
@@ -268,12 +266,15 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Anulează', style: TextStyle(color: cText)),
+              child: Text(
+                context.t.butonAnuleaza,
+                style: TextStyle(color: cText),
+              ),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
               style: FilledButton.styleFrom(backgroundColor: cRisc),
-              child: const Text('Șterge'),
+              child: Text(context.t.butonSterge),
             ),
           ],
         ),
@@ -306,10 +307,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
             );
             return null;
           } catch (e) {
-            return mesajSolutii(
-              e,
-              'Soluția nu a putut fi publicată. Încearcă din nou.',
-            );
+            return mesajSolutii(e, tx.solutieNepublicata);
           }
         },
       ),
@@ -319,7 +317,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     // Soluția nouă trebuie să se vadă imediat, deci trecem la „cele mai noi”.
     setState(() => _ordine = OrdineSolutii.noi);
     await _incarca();
-    if (mounted) _mesaj('Soluția a fost publicată.');
+    if (mounted) _mesaj(context.t.solutiePublicata);
   }
 
   // ---- Acțiuni pe soluții și comentarii ----
@@ -334,14 +332,14 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
         });
       case _ActiuneSolutie.sterge:
         if (!await _confirma(
-          'Ștergi soluția?',
-          'Soluția și comentariile ei nu vor mai apărea.',
+          context.t.stergiSolutia,
+          context.t.stergiSolutiaDetaliu,
         )) {
           return;
         }
         await _ruleaza(
           () => _repo.stergeSolutie(s.id),
-          reusit: 'Soluția a fost ștearsă.',
+          reusit: tx.solutieStearsa,
         );
       case _ActiuneSolutie.raporteaza:
         final idUtilizator = AuthScope.of(context).utilizator?.id;
@@ -359,7 +357,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     }
     final ok = await _ruleaza(
       () => _repo.modificaSolutie(s.id, _textModificat.text),
-      reusit: 'Soluția a fost modificată.',
+      reusit: context.t.solutieModificata,
       laEroareText: (m) => setState(() => _eroareModificare = m),
     );
     if (ok && mounted) setState(() => _idModificata = null);
@@ -390,7 +388,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
         idAutor: idUtilizator,
         text: _comentariu.text,
       ),
-      reusit: 'Comentariul a fost publicat.',
+      reusit: context.t.comentariuPublicat,
       laEroareText: (m) => setState(() => _eroareComentariu = m),
     );
     if (ok && mounted) {
@@ -403,14 +401,14 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
 
   Future<void> _stergeComentariu(Comentariu c) async {
     if (!await _confirma(
-      'Ștergi comentariul?',
-      'Comentariul nu va mai apărea.',
+      context.t.stergiComentariul,
+      context.t.stergiComentariulDetaliu,
     )) {
       return;
     }
     await _ruleaza(
       () => _repo.stergeComentariu(c.id),
-      reusit: 'Comentariul a fost șters.',
+      reusit: tx.comentariuSters,
     );
   }
 
@@ -430,13 +428,11 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
       setState(() => _voturiComentarii = voturi);
     } on VotPropriuException {
       if (mounted) {
-        _mesaj('Nu îți poți vota propria soluție sau propriul comentariu.');
+        _mesaj(context.t.votPropriuAmbele);
       }
     } catch (e) {
       if (mounted) {
-        _mesaj(
-          mesajSolutii(e, 'Votul nu a putut fi salvat. Încearcă din nou.'),
-        );
+        _mesaj(mesajSolutii(e, context.t.votNesalvat));
       }
     } finally {
       if (mounted) setState(() => _lucreaza = false);
@@ -459,8 +455,8 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     if (idUtilizator == idAutor) {
       void explica() => _mesaj(
         tip == TipTinta.solutie
-            ? 'Nu îți poți vota propria soluție.'
-            : 'Nu îți poți vota propriul comentariu.',
+            ? tx.votPropriuSolutie
+            : tx.votPropriuComentariu,
       );
       return Voturi(
         rezumat: rezumat,
@@ -490,8 +486,8 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
       children: [
         Row(
           children: [
-            const Text(
-              'Soluții',
+            Text(
+              context.t.titluSolutii,
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             const SizedBox(width: 8),
@@ -518,8 +514,11 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
           Wrap(
             spacing: 8,
             children: [
-              _optiuneOrdine('Cele mai apreciate', OrdineSolutii.apreciate),
-              _optiuneOrdine('Cele mai noi', OrdineSolutii.noi),
+              _optiuneOrdine(
+                context.t.ordineApreciate,
+                OrdineSolutii.apreciate,
+              ),
+              _optiuneOrdine(context.t.sortareNoi, OrdineSolutii.noi),
             ],
           ),
         ],
@@ -527,9 +526,8 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
         if (idUtilizator != null && !_sePotAdauga) ...[
           InformatieSolutii(
             widget.problema.stare == StareProblema.inCompletare
-                ? 'Problema este în completare. Soluțiile se pot propune după ce '
-                      'e publicată din nou.'
-                : 'Nu se pot propune soluții la această problemă.',
+                ? context.t.solutiiInCompletare
+                : context.t.solutiiInchise,
           ),
           const SizedBox(height: 12),
         ],
@@ -544,7 +542,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
               },
               style: TextButton.styleFrom(foregroundColor: cText),
               icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Reîncearcă'),
+              label: Text(context.t.butonReincearca),
             ),
           ),
         ] else if (lista == null)
@@ -602,7 +600,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
   Widget _timp(DateTime d, {bool modificata = false}) => Tooltip(
     message: dataSiOra(d),
     child: Text(
-      timpRelativ(d) + (modificata ? ' · modificată' : ''),
+      timpRelativ(d) + (modificata ? ' · ${context.t.modificata}' : ''),
       style: const TextStyle(color: cTextFin, fontSize: 12),
     ),
   );
@@ -651,44 +649,44 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 1),
-                      Text(
-                        nume,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
+                      SizedBox(height: 1),
+                      Text(nume, style: TextStyle(fontWeight: FontWeight.w600)),
                       _timp(s.data, modificata: s.dataModificarii != null),
                     ],
                   ),
                 ),
                 if (eAutor && !seModifica)
                   PopupMenuButton<_ActiuneSolutie>(
-                    tooltip: 'Acțiuni soluție',
+                    tooltip: context.t.actiuniSolutie,
                     enabled: !_lucreaza,
                     color: cSuprafata,
-                    icon: const Icon(Icons.more_horiz, color: cTextFin),
+                    icon: Icon(Icons.more_horiz, color: cTextFin),
                     onSelected: (a) => _actiuneSolutie(s, a),
-                    itemBuilder: (_) => const [
+                    itemBuilder: (_) => [
                       PopupMenuItem(
                         value: _ActiuneSolutie.modifica,
-                        child: Text('Modifică'),
+                        child: Text(context.t.butonModifica),
                       ),
                       PopupMenuItem(
                         value: _ActiuneSolutie.sterge,
-                        child: Text('Șterge', style: TextStyle(color: cRisc)),
+                        child: Text(
+                          context.t.butonSterge,
+                          style: TextStyle(color: cRisc),
+                        ),
                       ),
                     ],
                   )
                 else if (idUtilizator != null && !eAutor)
                   PopupMenuButton<_ActiuneSolutie>(
                     key: ValueKey('actiuni-solutie-${s.id}'),
-                    tooltip: 'Mai multe',
+                    tooltip: context.t.maiMulte,
                     color: cSuprafata,
-                    icon: const Icon(Icons.more_horiz, color: cTextFin),
+                    icon: Icon(Icons.more_horiz, color: cTextFin),
                     onSelected: (a) => _actiuneSolutie(s, a),
-                    itemBuilder: (_) => const [
+                    itemBuilder: (_) => [
                       PopupMenuItem(
                         value: _ActiuneSolutie.raporteaza,
-                        child: Text('Raportează'),
+                        child: Text(context.t.butonRaporteaza),
                       ),
                     ],
                   )
@@ -705,16 +703,16 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                 runSpacing: 6,
                 children: [
                   if (ceaMaiApreciata)
-                    const Insigna(
+                    Insigna(
                       Icons.workspace_premium_outlined,
-                      'Cea mai apreciată',
+                      context.t.ceaMaiApreciata,
                       fundal: cVerdeFundal,
                       culoare: cVerde,
                     ),
                   if (autorulProblemei)
-                    const Insigna(
+                    Insigna(
                       Icons.person_pin_outlined,
-                      'Autorul problemei',
+                      context.t.autorulProblemei,
                       fundal: cPrimarFin,
                       culoare: cText,
                     ),
@@ -725,9 +723,18 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
             child: seModifica
                 ? _editorSolutie(s)
-                : Text(
-                    s.text,
-                    style: const TextStyle(fontSize: 15, height: 1.5),
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s.text,
+                        style: const TextStyle(fontSize: 15, height: 1.5),
+                      ),
+                      TraducereLaCerere(
+                        key: ValueKey('traducere-solutie-${s.id}'),
+                        text: s.text,
+                      ),
+                    ],
                   ),
           ),
           if (!seModifica) ...[
@@ -750,12 +757,10 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                               : Icons.chat_bubble_outline,
                           size: 18,
                         ),
-                        label: Text(switch (comentarii.length) {
-                          0 => 'Comentează',
-                          1 => '1 comentariu',
-                          < 20 && final n => '$n comentarii',
-                          final n => '$n de comentarii',
-                        }, overflow: TextOverflow.ellipsis),
+                        label: Text(
+                          context.t.numarComentarii(comentarii.length),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                 ],
@@ -804,13 +809,16 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
         children: [
           TextButton(
             onPressed: () => setState(() => _idModificata = null),
-            child: const Text('Anulează', style: TextStyle(color: cText)),
+            child: Text(
+              context.t.butonAnuleaza,
+              style: TextStyle(color: cText),
+            ),
           ),
           const SizedBox(width: 4),
           FilledButton(
             onPressed: _lucreaza ? null : () => _salveazaModificarea(s),
             style: FilledButton.styleFrom(backgroundColor: cPrimar),
-            child: const Text('Salvează'),
+            child: Text(context.t.butonSalveaza),
           ),
         ],
       ),
@@ -897,6 +905,11 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                         c.text,
                         style: const TextStyle(fontSize: 14, height: 1.4),
                       ),
+                      TraducereLaCerere(
+                        key: ValueKey('traducere-comentariu-${c.id}'),
+                        text: c.text,
+                        padding: const EdgeInsets.only(top: 4),
+                      ),
                     ],
                   ),
                 ),
@@ -912,7 +925,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                     const Spacer(),
                     if (c.idAutor == idUtilizator)
                       IconButton(
-                        tooltip: 'Șterge comentariul',
+                        tooltip: context.t.stergeComentariul,
                         visualDensity: VisualDensity.compact,
                         icon: const Icon(
                           Icons.delete_outline,
@@ -926,7 +939,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                     else if (idUtilizator != null)
                       IconButton(
                         key: ValueKey('raporteaza-comentariu-${c.id}'),
-                        tooltip: 'Raportează comentariul',
+                        tooltip: context.t.raporteazaComentariul,
                         visualDensity: VisualDensity.compact,
                         icon: const Icon(
                           Icons.outlined_flag,
@@ -984,7 +997,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                 },
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: 'Scrie un comentariu…',
+                  hintText: context.t.scrieComentariu,
                   errorText: _eroareComentariu,
                   counterText: '',
                   filled: true,
@@ -1003,7 +1016,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                     borderSide: const BorderSide(color: cPrimar, width: 1.5),
                   ),
                   suffixIcon: IconButton(
-                    tooltip: 'Trimite comentariul',
+                    tooltip: context.t.trimiteComentariul,
                     icon: const Icon(
                       Icons.send_rounded,
                       color: cPrimar,

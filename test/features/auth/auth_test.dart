@@ -6,6 +6,7 @@ import 'package:asistenta_casnica/features/auth/auth_service.dart';
 import 'package:asistenta_casnica/features/auth/supabase_auth_backend.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'package:asistenta_casnica/main.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -78,7 +79,7 @@ void main() {
   });
 
   group('mesajele de eroare de la Supabase, în română', () {
-    String mesaj(Object e) => traduceEroarea(e).mesaj;
+    String mesaj(Object e) => mesajPentruEroare(e).mesaj;
 
     test('email deja folosit', () {
       expect(
@@ -178,6 +179,7 @@ void main() {
         nume: 'Elena',
         email: 'elena@exemplu.md',
         parola: 'secret1',
+        limba: Limba.ro,
       );
       await backend.deconecteaza();
     });

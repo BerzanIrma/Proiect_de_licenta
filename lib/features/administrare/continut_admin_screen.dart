@@ -13,6 +13,8 @@ import 'package:asistenta_casnica/data/models/solutie.dart';
 import 'package:asistenta_casnica/data/repositories/administrare_repository.dart';
 import 'package:asistenta_casnica/features/administrare/widgets/admin_ui.dart';
 import 'package:asistenta_casnica/features/probleme/widgets/detalii_widgets.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
+import 'package:asistenta_casnica/core/widgets/text_traductibil.dart';
 
 /// Conținutul unei probleme pentru administrator, doar pentru citire: tot ce
 /// conține (inclusiv soluții și comentarii șterse), fără acțiunile
@@ -89,10 +91,8 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
     } catch (e) {
       if (mounted) {
         setState(
-          () => _eroare = mesajAdministrare(
-            e,
-            'Conținutul nu a putut fi încărcat.',
-          ),
+          () =>
+              _eroare = mesajAdministrare(e, context.t.adminContinutNeincarcat),
         );
       }
     }
@@ -118,7 +118,10 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Anulează', style: TextStyle(color: cText)),
+              child: Text(
+                context.t.butonAnuleaza,
+                style: TextStyle(color: cText),
+              ),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
@@ -140,7 +143,7 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
       Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {
-        _mesaj(mesajAdministrare(e, 'Decizia nu a putut fi salvată.'));
+        _mesaj(mesajAdministrare(e, context.t.adminDecizieNesalvata));
       }
     } finally {
       if (mounted) setState(() => _lucreaza = false);
@@ -152,18 +155,18 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
     if (r == null || !_motivBun()) return;
     if (decizie == DecizieModerare.eliminata &&
         !await _confirma(
-          'Elimini conținutul?',
-          'Conținutul nu va mai fi vizibil pentru utilizatori.',
-          'Elimină',
+          context.t.adminEliminiIntrebare,
+          context.t.adminEliminiDetaliu,
+          context.t.adminElimina,
         )) {
       return;
     }
     await _ruleaza(
       () => widget.repo.modereaza(r.id, decizie, _motiv.text),
       switch (decizie) {
-        DecizieModerare.pastrata => 'Conținutul a fost păstrat.',
-        DecizieModerare.ascunsa => 'Conținutul a fost ascuns.',
-        DecizieModerare.eliminata => 'Conținutul a fost eliminat.',
+        DecizieModerare.pastrata => tx.adminContinutPastrat,
+        DecizieModerare.ascunsa => tx.adminContinutAscuns,
+        DecizieModerare.eliminata => tx.adminContinutEliminat,
       },
     );
   }
@@ -173,7 +176,7 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
     if (c == null || !_motivBun()) return;
     await _ruleaza(
       () => widget.repo.restaureaza(c.problema.problema.id, _motiv.text),
-      'Problema a fost restaurată.',
+      context.t.adminProblemaRestaurata,
     );
   }
 
@@ -189,14 +192,16 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
     final (_, tipIcon) = denumireTip(widget.tip);
     final antet = AntetAdmin(
       inapoi: true,
-      titlu: r0 == null ? 'Problemă' : 'Conținut raportat',
+      titlu: r0 == null
+          ? context.t.tipProblema
+          : context.t.adminContinutRaportat,
       subtitlu: r0 == null
-          ? 'Doar citire · toate stările'
-          : 'Doar citire · ${switch (widget.tip) {
-              TipContinut.problema => 'problemă raportată',
-              TipContinut.solutie => 'soluție raportată',
-              TipContinut.comentariu => 'comentariu raportat',
-            }}',
+          ? context.t.adminDoarCitireToate
+          : switch (widget.tip) {
+              TipContinut.problema => context.t.adminDoarCitireProblema,
+              TipContinut.solutie => context.t.adminDoarCitireSolutie,
+              TipContinut.comentariu => context.t.adminDoarCitireComentariu,
+            },
       icon: r0 == null ? Icons.article_outlined : tipIcon,
     );
     return GradientBackground(
@@ -217,8 +222,8 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
                           setState(() => _eroare = null);
                           _incarca();
                         },
-                        child: const Text(
-                          'Reîncearcă',
+                        child: Text(
+                          context.t.butonReincearca,
                           style: TextStyle(color: cText),
                         ),
                       ),
@@ -235,10 +240,10 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
                       children: [
                         if (r0 != null) ...[
                           _CardRaportare(r0),
-                          const SizedBox(height: 18),
+                          SizedBox(height: 18),
                         ],
                         _StareAdmin(c.problema),
-                        const SizedBox(height: 10),
+                        SizedBox(height: 10),
                         _Evidentiere(
                           activ: _evidentiat(
                             TipContinut.problema,
@@ -255,21 +260,27 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
                           c.problema.problema.titlu,
                           c.problema.problema.descriere,
                         )) ...[
-                          const SizedBox(height: 14),
-                          const BannerRisc(),
+                          SizedBox(height: 14),
+                          BannerRisc(),
                         ],
                         if (_fotografii.isNotEmpty) ...[
-                          const SizedBox(height: 22),
-                          TitluAdmin('Fotografii', numar: _fotografii.length),
+                          SizedBox(height: 22),
+                          TitluAdmin(
+                            context.t.titluFotografii,
+                            numar: _fotografii.length,
+                          ),
                           _Fotografii(_fotografii),
                         ],
-                        const SizedBox(height: 22),
-                        TitluAdmin('Soluții', numar: c.solutii.length),
+                        SizedBox(height: 22),
+                        TitluAdmin(
+                          context.t.titluSolutii,
+                          numar: c.solutii.length,
+                        ),
                         if (c.solutii.isEmpty)
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.only(left: 4),
                             child: Text(
-                              'Nicio soluție.',
+                              context.t.adminNiciSolutie,
                               style: TextStyle(color: cTextFin),
                             ),
                           ),
@@ -301,23 +312,23 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
                   if (_eroareMotiv != null) _motivBun();
                 },
                 motiveRapide: restaurare
-                    ? const [
-                        'Raportare greșită.',
-                        'Conținut corectat de autor.',
-                        'Ascuns din greșeală.',
+                    ? [
+                        context.t.adminMotivRaportareGresita,
+                        context.t.adminMotivCorectat,
+                        context.t.adminMotivAscunsGresit,
                       ]
-                    : const [
-                        'Conținut în regulă.',
-                        'Spam sau reclamă.',
-                        'Limbaj ofensator.',
-                        'Instrucțiuni periculoase.',
-                        'Informație înșelătoare.',
+                    : [
+                        context.t.adminMotivInRegula,
+                        context.t.adminMotivSpam,
+                        context.t.adminMotivOfensator,
+                        context.t.adminMotivPericulos,
+                        context.t.adminMotivInselator,
                       ],
                 butoane: restaurare
                     ? [
                         _ButonDecizie(
                           key: const Key('restaureaza'),
-                          text: 'Restaurează',
+                          text: context.t.adminRestaureaza,
                           icon: Icons.restore_rounded,
                           culoare: cVerde,
                           plin: true,
@@ -327,7 +338,7 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
                     : [
                         _ButonDecizie(
                           key: const Key('pastreaza'),
-                          text: 'Păstrează',
+                          text: context.t.adminPastreaza,
                           icon: Icons.check_circle_outline,
                           culoare: cVerde,
                           onTap: _lucreaza
@@ -336,7 +347,7 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
                         ),
                         _ButonDecizie(
                           key: const Key('ascunde'),
-                          text: 'Ascunde',
+                          text: context.t.adminAscunde,
                           icon: Icons.visibility_off_outlined,
                           culoare: cAtentie,
                           onTap: _lucreaza
@@ -345,7 +356,7 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
                         ),
                         _ButonDecizie(
                           key: const Key('elimina'),
-                          text: 'Elimină',
+                          text: context.t.adminElimina,
                           icon: Icons.delete_outline_rounded,
                           culoare: cRisc,
                           plin: true,
@@ -361,9 +372,9 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
 }
 
 (String, IconData) denumireTip(TipContinut t) => switch (t) {
-  TipContinut.problema => ('Problemă', Icons.report_outlined),
-  TipContinut.solutie => ('Soluție', Icons.lightbulb_outline),
-  TipContinut.comentariu => ('Comentariu', Icons.chat_bubble_outline),
+  TipContinut.problema => (tx.tipProblema, Icons.report_outlined),
+  TipContinut.solutie => (tx.tipSolutie, Icons.lightbulb_outline),
+  TipContinut.comentariu => (tx.tipComentariu, Icons.chat_bubble_outline),
 };
 
 /// Rezumatul raportării, deasupra conținutului.
@@ -406,7 +417,11 @@ class _CardRaportare extends StatelessWidget {
                   ),
                 ),
                 if (restanta)
-                  const Pill('> 48 h', bg: cRiscFundal, fg: cRisc)
+                  Pill(
+                    context.t.adminRestantaEticheta,
+                    bg: cRiscFundal,
+                    fg: cRisc,
+                  )
                 else
                   Pill(
                     r.stare.denumire,
@@ -432,7 +447,7 @@ class _CardRaportare extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        r.text ?? 'Fără detalii.',
+                        r.text ?? context.t.faraDetalii,
                         style: TextStyle(
                           height: 1.45,
                           color: r.text == null ? cTextFin : cText,
@@ -453,7 +468,10 @@ class _CardRaportare extends StatelessWidget {
                     const SizedBox(width: 5),
                     Expanded(
                       child: Text(
-                        'Raportată ${timpRelativ(r.data)} · ${dataSiOra(r.data)}',
+                        context.t.raportataLa(
+                          timpRelativ(r.data),
+                          dataSiOra(r.data),
+                        ),
                         style: const TextStyle(color: cTextFin, fontSize: 12),
                       ),
                     ),
@@ -466,7 +484,9 @@ class _CardRaportare extends StatelessWidget {
                       const Icon(Icons.gavel_rounded, size: 16, color: cVerde),
                       const SizedBox(width: 6),
                       Text(
-                        'Decizie: ${r.decizie?.denumire ?? r.stare.denumire}',
+                        context.t.decizieEticheta(
+                          r.decizie?.denumire ?? r.stare.denumire,
+                        ),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ],
@@ -502,7 +522,7 @@ class _StareAdmin extends StatelessWidget {
       children: [
         Pill(text, bg: fundal, fg: culoare),
         if (p.stearsaDeAutor)
-          const Pill('Ștearsă de autor', bg: cRiscFundal, fg: cRisc),
+          Pill(context.t.adminStearsaDeAutor, bg: cRiscFundal, fg: cRisc),
       ],
     );
   }
@@ -551,13 +571,13 @@ class _EtichetaRaportat extends StatelessWidget {
       color: cRisc,
       borderRadius: BorderRadius.circular(10),
     ),
-    child: const Row(
+    child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(Icons.flag_rounded, size: 12, color: Colors.white),
         SizedBox(width: 4),
         Text(
-          'RAPORTAT',
+          context.t.adminRaportat,
           style: TextStyle(
             color: Colors.white,
             fontSize: 10,
@@ -632,6 +652,10 @@ class _SolutieAdmin extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(s.text, style: const TextStyle(height: 1.45)),
+          TraducereLaCerere(
+            key: ValueKey('traducere-solutie-${s.id}'),
+            text: s.text,
+          ),
           if (sc.comentarii.isNotEmpty) ...[
             const SizedBox(height: 10),
             Row(
@@ -643,9 +667,7 @@ class _SolutieAdmin extends StatelessWidget {
                 ),
                 const SizedBox(width: 5),
                 Text(
-                  sc.comentarii.length == 1
-                      ? '1 comentariu'
-                      : '${sc.comentarii.length} comentarii',
+                  context.t.numarComentarii(sc.comentarii.length),
                   style: const TextStyle(color: cTextFin, fontSize: 12),
                 ),
               ],
@@ -696,6 +718,11 @@ class _ComentariuAdmin extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(c.text, style: const TextStyle(fontSize: 14)),
+        TraducereLaCerere(
+          key: ValueKey('traducere-comentariu-${c.id}'),
+          text: c.text,
+          padding: const EdgeInsets.only(top: 4),
+        ),
         if (evidentiat) ...[
           const SizedBox(height: 6),
           const _EtichetaRaportat(),
@@ -734,7 +761,7 @@ class _Autor extends StatelessWidget {
           ),
         ),
       ),
-      if (sters) const Pill('Șters', bg: cRiscFundal, fg: cRisc),
+      if (sters) Pill(context.t.adminSters, bg: cRiscFundal, fg: cRisc),
     ],
   );
 }
@@ -793,12 +820,12 @@ class _PanouDecizie extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            const Row(
+            Row(
               children: [
                 Icon(Icons.gavel_rounded, size: 18, color: cPrimar),
                 SizedBox(width: 8),
                 Text(
-                  'Decizia ta',
+                  context.t.adminDeciziaTa,
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                 ),
               ],
@@ -849,7 +876,7 @@ class _PanouDecizie extends StatelessWidget {
               textCapitalization: TextCapitalization.sentences,
               onChanged: (_) => onMotivSchimbat(),
               decoration: InputDecoration(
-                hintText: 'Motivul deciziei (obligatoriu)',
+                hintText: context.t.adminMotivDeciziei,
                 prefixIcon: const Icon(Icons.edit_note_rounded),
                 errorText: eroareMotiv,
                 counterText: '',

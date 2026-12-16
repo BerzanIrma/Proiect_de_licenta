@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:asistenta_casnica/core/limba/limba.dart';
 import 'package:asistenta_casnica/features/auth/supabase_auth_backend.dart';
 
 /// Rolul unui cont. Administratorul are propria interfață (AdminNavigation),
@@ -29,6 +30,9 @@ class Utilizator {
   /// internet). Atunci aplicația nu arată nicio interfață până nu îl
   /// confirmă baza de date.
   final bool rolConfirmat;
+
+  /// Limba din „profiluri.limba”; null dacă profilul nu a putut fi citit.
+  final Limba? limba;
   const Utilizator({
     String? id,
     required this.nume,
@@ -36,7 +40,18 @@ class Utilizator {
     required this.membruDin,
     this.rol = RolUtilizator.utilizator,
     this.rolConfirmat = true,
+    this.limba,
   }) : id = id ?? email;
+
+  Utilizator cuLimba(Limba l) => Utilizator(
+    id: id,
+    nume: nume,
+    email: email,
+    membruDin: membruDin,
+    rol: rol,
+    rolConfirmat: rolConfirmat,
+    limba: l,
+  );
 
   bool get esteAdministrator => rol == RolUtilizator.administrator;
 
@@ -57,6 +72,7 @@ class Utilizator {
     'email': email,
     'membruDin': membruDin.toIso8601String(),
     'rol': rol.name,
+    'limba': ?limba?.name,
   };
 
   factory Utilizator.fromJson(Map<String, dynamic> j) => Utilizator(
@@ -65,6 +81,7 @@ class Utilizator {
     email: j['email'] as String,
     membruDin: DateTime.parse(j['membruDin'] as String),
     rol: rolDin(j['rol']),
+    limba: Limba.din(j['limba']),
   );
 }
 
@@ -77,17 +94,19 @@ class AuthException implements Exception {
 
 /// Unde se fac efectiv înregistrarea, autentificarea și celelalte. În
 /// aplicație: [SupabaseAuthBackend]. În teste: o implementare locală.
-/// Toate metodele aruncă [AuthException] cu mesaje în română.
+/// Toate metodele aruncă [AuthException] cu mesaje în limba interfeței.
 abstract class AuthBackend {
   /// Utilizatorul sesiunii salvate pe dispozitiv, sau null.
   Future<Utilizator?> sesiuneCurenta();
 
-  /// Creează contul (mereu cu rolul „utilizator”). Întoarce utilizatorul
-  /// conectat, sau null dacă trebuie întâi confirmat emailul.
+  /// Creează contul (mereu cu rolul „utilizator”), cu limba [limba].
+  /// Întoarce utilizatorul conectat, sau null dacă trebuie întâi confirmat
+  /// emailul.
   Future<Utilizator?> inregistreaza({
     required String nume,
     required String email,
     required String parola,
+    required Limba limba,
   });
 
   Future<Utilizator> autentifica({
@@ -98,6 +117,9 @@ abstract class AuthBackend {
   Future<void> trimiteResetareParola(String email);
 
   Future<void> deconecteaza();
+
+  /// Scrie limba în profilul utilizatorului conectat (doar „limba”).
+  Future<void> salveazaLimba(Limba limba);
 }
 
 /// Starea autentificării pentru ecrane. Lucrul efectiv îl face [AuthBackend]
@@ -108,6 +130,12 @@ class AuthService extends ChangeNotifier {
   /// ca soluțiile și comentariile salvate local să arate numele autorului.
   static const _kNume = 'auth_nume_cunoscute';
 
+  /// Limba aleasă pe acest dispozitiv (pentru vizitator și ca rezervă).
+  static const _kLimba = 'limba_dispozitiv';
+
+  /// Limba aleasă fără internet, încă netrimisă în profil.
+  static const _kLimbaNetrimisa = 'limba_netrimisa';
+
   final AuthBackend _backend;
 
   AuthService({AuthBackend? backend})
@@ -117,8 +145,68 @@ class AuthService extends ChangeNotifier {
   Utilizator? _utilizator;
   bool _initializat = false;
   Map<String, String> _nume = {};
+  Limba _limbaDispozitiv = Limba.ro;
 
   Utilizator? get utilizator => _utilizator;
+
+  /// Limba interfeței: a profilului, dacă e cineva conectat și profilul a
+  /// fost citit; altfel cea aleasă pe dispozitiv (implicit română).
+  Limba get limba => _utilizator?.limba ?? _limbaDispozitiv;
+
+  void _aplicaLimba() => limbaCurenta = limba;
+
+  /// Utilizatorul tocmai citit din backend devine cel curent. Limba
+  /// profilului devine și limba dispozitivului (o vede și după ieșire),
+  /// cu excepția unei alegeri făcute fără internet și încă netrimise: aceea
+  /// se trimite acum.
+  Future<void> _seteazaUtilizator(Utilizator? u) async {
+    _utilizator = u;
+    if (u != null) {
+      await _tineMinte(u);
+      final netrimisa = Limba.din(_prefs?.getString(_kLimbaNetrimisa));
+      if (netrimisa != null && u.limba != null) {
+        _utilizator = u.cuLimba(netrimisa);
+        await _trimiteLimba(netrimisa);
+      } else if (u.limba case final l?) {
+        await _salveazaLimbaPeDispozitiv(l);
+      }
+    }
+    _aplicaLimba();
+  }
+
+  Future<void> _salveazaLimbaPeDispozitiv(Limba l) async {
+    _limbaDispozitiv = l;
+    await _prefs?.setString(_kLimba, l.name);
+  }
+
+  /// Trimite limba în profil; fără succes, o ține minte pentru data
+  /// viitoare. Întoarce true dacă a ajuns în baza de date.
+  Future<bool> _trimiteLimba(Limba l) async {
+    try {
+      await _backend.salveazaLimba(l);
+      await _prefs?.remove(_kLimbaNetrimisa);
+      return true;
+    } catch (e) {
+      debugPrint('Limba nu a putut fi salvată în profil: $e');
+      await _prefs?.setString(_kLimbaNetrimisa, l.name);
+      return false;
+    }
+  }
+
+  /// Schimbă limba interfeței imediat. Pentru un utilizator conectat o
+  /// scrie și în „profiluri.limba”; întoarce false dacă asta nu a reușit
+  /// (ex. fără internet; se reîncearcă la următoarea pornire).
+  Future<bool> schimbaLimba(Limba l) async {
+    _prefs ??= await SharedPreferences.getInstance();
+    await _salveazaLimbaPeDispozitiv(l);
+    final u = _utilizator;
+    if (u != null) _utilizator = u.cuLimba(l);
+    _aplicaLimba();
+    notifyListeners();
+    if (u == null) return true;
+    return _trimiteLimba(l);
+  }
+
   bool get autentificat => _utilizator != null;
   bool get initializat => _initializat;
 
@@ -130,9 +218,10 @@ class AuthService extends ChangeNotifier {
     if (raw != null) {
       _nume = Map<String, String>.from(jsonDecode(raw) as Map);
     }
+    _limbaDispozitiv = Limba.din(_prefs!.getString(_kLimba)) ?? Limba.ro;
+    _aplicaLimba();
     try {
-      _utilizator = await _backend.sesiuneCurenta();
-      if (_utilizator != null) await _tineMinte(_utilizator!);
+      await _seteazaUtilizator(await _backend.sesiuneCurenta());
     } catch (e) {
       debugPrint('Sesiunea nu a putut fi reluată: $e');
     }
@@ -159,10 +248,10 @@ class AuthService extends ChangeNotifier {
       nume: nume.trim(),
       email: _normalizeaza(email),
       parola: parola,
+      limba: limba,
     );
     if (u == null) return false;
-    await _tineMinte(u);
-    _utilizator = u;
+    await _seteazaUtilizator(u);
     notifyListeners();
     return true;
   }
@@ -172,8 +261,7 @@ class AuthService extends ChangeNotifier {
       email: _normalizeaza(email),
       parola: parola,
     );
-    await _tineMinte(u);
-    _utilizator = u;
+    await _seteazaUtilizator(u);
     notifyListeners();
   }
 
@@ -190,9 +278,7 @@ class AuthService extends ChangeNotifier {
   /// true dacă acum e confirmat.
   Future<bool> reverificaRolul() async {
     try {
-      final u = await _backend.sesiuneCurenta();
-      _utilizator = u;
-      if (u != null) await _tineMinte(u);
+      await _seteazaUtilizator(await _backend.sesiuneCurenta());
     } catch (e) {
       debugPrint('Rolul nu a putut fi verificat: $e');
     }
@@ -203,6 +289,7 @@ class AuthService extends ChangeNotifier {
   Future<void> logout() async {
     await _backend.deconecteaza();
     _utilizator = null;
+    _aplicaLimba();
     notifyListeners();
   }
 }
@@ -221,19 +308,19 @@ class Validari {
   static final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
   static String? email(String? v) {
-    if (v == null || v.trim().isEmpty) return 'Introdu adresa de email';
-    if (!_emailRe.hasMatch(v.trim())) return 'Adresa de email nu este validă';
+    if (v == null || v.trim().isEmpty) return tx.validareEmailGol;
+    if (!_emailRe.hasMatch(v.trim())) return tx.validareEmailInvalid;
     return null;
   }
 
   static String? parola(String? v) {
-    if (v == null || v.isEmpty) return 'Introdu parola';
-    if (v.length < 6) return 'Parola trebuie să aibă cel puțin 6 caractere';
+    if (v == null || v.isEmpty) return tx.validareParolaGoala;
+    if (v.length < 6) return tx.validareParolaScurta;
     return null;
   }
 
   static String? nume(String? v) {
-    if (v == null || v.trim().length < 2) return 'Introdu numele tău';
+    if (v == null || v.trim().length < 2) return tx.validareNume;
     return null;
   }
 }

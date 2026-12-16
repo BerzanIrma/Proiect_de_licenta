@@ -3,6 +3,7 @@ import 'package:asistenta_casnica/data/repositories/solutii_repository.dart';
 import 'package:asistenta_casnica/data/models/evaluare.dart';
 import 'package:asistenta_casnica/data/models/vot.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 // Componentele vizuale ale secțiunii „Soluții”.
 
@@ -36,7 +37,7 @@ class _FormularPropunereState extends State<FormularPropunere> {
     try {
       rezultat = await widget.publica(widget.controller.text);
     } catch (_) {
-      rezultat = 'Soluția nu a putut fi publicată. Încearcă din nou.';
+      rezultat = tx.solutieNepublicata;
     }
     if (!mounted) return;
     if (rezultat == null) {
@@ -63,13 +64,13 @@ class _FormularPropunereState extends State<FormularPropunere> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Propune o soluție',
+          Text(
+            context.t.propuneSolutie,
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Descrie pașii concret: ce să verifice, ce unelte trebuie, la ce să fie atent.',
+          Text(
+            context.t.propuneSolutieDetaliu,
             style: TextStyle(color: cTextFin, fontSize: 13, height: 1.4),
           ),
           const SizedBox(height: 14),
@@ -90,7 +91,7 @@ class _FormularPropunereState extends State<FormularPropunere> {
               }
             },
             decoration: InputDecoration(
-              hintText: 'Ex.: Închide robinetul de sub chiuvetă, apoi…',
+              hintText: context.t.exempluSolutie,
               errorText: _eroare,
               errorMaxLines: 2,
             ),
@@ -114,8 +115,8 @@ class _FormularPropunereState extends State<FormularPropunere> {
                     ),
                   )
                 : const Icon(Icons.send_rounded),
-            label: const Text(
-              'Publică soluția',
+            label: Text(
+              context.t.publicaSolutia,
               style: TextStyle(fontSize: 16),
             ),
           ),
@@ -145,8 +146,8 @@ class StareGoalaSolutii extends StatelessWidget {
           child: Icon(Icons.lightbulb_outline, color: cPrimar, size: 28),
         ),
         const SizedBox(height: 14),
-        const Text(
-          'Nicio soluție încă. Fii primul care ajută.',
+        Text(
+          context.t.solutiiGol,
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
@@ -160,7 +161,7 @@ class StareGoalaSolutii extends StatelessWidget {
               shape: const StadiumBorder(),
             ),
             icon: const Icon(Icons.add, size: 18),
-            label: const Text('Propune o soluție'),
+            label: Text(context.t.propuneSolutie),
           ),
         ],
       ],
@@ -307,7 +308,7 @@ class Voturi extends StatelessWidget {
           plin: Icons.thumb_up,
           gol: Icons.thumb_up_outlined,
           numar: rezumat.likes,
-          eticheta: 'Îmi place',
+          eticheta: context.t.imiPlace,
           culoare: cVerde,
           onTap: onLike,
         ),
@@ -317,7 +318,7 @@ class Voturi extends StatelessWidget {
           plin: Icons.thumb_down,
           gol: Icons.thumb_down_outlined,
           numar: rezumat.dislikes,
-          eticheta: 'Nu îmi place',
+          eticheta: context.t.nuImiPlace,
           culoare: cRisc,
           onTap: onDislike,
         ),
@@ -333,12 +334,9 @@ class MediaEvaluari extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = switch (ev.numar) {
-      0 => 'Nicio evaluare',
-      1 => '1 evaluare',
-      < 20 && final n => '$n evaluări',
-      final n => '$n de evaluări',
-    };
+    final text = ev.numar == 0
+        ? context.t.niciOEvaluare
+        : context.t.numarEvaluari(ev.numar);
     return Padding(
       padding: const EdgeInsets.only(left: 8),
       child: Row(
@@ -382,7 +380,7 @@ class NotaMea extends StatelessWidget {
     child: Row(
       children: [
         Text(
-          nota == null ? 'Evaluează:' : 'Nota ta:',
+          nota == null ? context.t.evalueaza : context.t.notaTa,
           style: const TextStyle(color: cTextFin, fontSize: 13),
         ),
         const SizedBox(width: 4),
@@ -390,10 +388,10 @@ class NotaMea extends StatelessWidget {
           Semantics(
             button: true,
             selected: (nota ?? 0) >= i,
-            label: 'Nota $i',
+            label: context.t.notaNr(i),
             excludeSemantics: true,
             child: Tooltip(
-              message: 'Nota $i',
+              message: context.t.notaNr(i),
               child: InkResponse(
                 radius: 20,
                 onTap: onNota == null ? null : () => onNota!(i),

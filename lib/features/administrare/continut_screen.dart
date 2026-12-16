@@ -13,18 +13,25 @@ import 'package:asistenta_casnica/data/models/raportare.dart';
 import 'package:asistenta_casnica/data/repositories/administrare_repository.dart';
 import 'package:asistenta_casnica/features/administrare/continut_admin_screen.dart';
 import 'package:asistenta_casnica/features/administrare/widgets/admin_ui.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Ce probleme arată pagina „Conținut”.
 enum FiltruContinut {
-  toate('Toate'),
-  vizibile('Vizibile'),
-  ascunse('Ascunse'),
-  eliminate('Eliminate'),
-  sterseDeAutor('Șterse de autor'),
-  inLucru('În lucru');
+  toate,
+  vizibile,
+  ascunse,
+  eliminate,
+  sterseDeAutor,
+  inLucru;
 
-  final String denumire;
-  const FiltruContinut(this.denumire);
+  String get denumire => switch (this) {
+    toate => tx.filtruToate,
+    vizibile => tx.filtruVizibile,
+    ascunse => tx.filtruAscunse,
+    eliminate => tx.filtruEliminate,
+    sterseDeAutor => tx.filtruSterseDeAutor,
+    inLucru => tx.filtruInLucru,
+  };
 
   bool potriveste(ProblemaAdmin p) => switch (this) {
     toate => true,
@@ -107,10 +114,7 @@ class _ContinutScreenState extends State<ContinutScreen> {
     } catch (e) {
       if (mounted) {
         setState(
-          () => _eroare = mesajAdministrare(
-            e,
-            'Problemele nu au putut fi încărcate.',
-          ),
+          () => _eroare = mesajAdministrare(e, context.t.problemeNeincarcate),
         );
       }
     }
@@ -147,10 +151,10 @@ class _ContinutScreenState extends State<ContinutScreen> {
           padding: const EdgeInsets.only(bottom: 120),
           children: [
             AntetAdmin(
-              titlu: 'Conținut',
+              titlu: context.t.adminContinut,
               subtitlu: toate == null
-                  ? 'Toate problemele, în orice stare'
-                  : '${toate.length} probleme, în orice stare',
+                  ? context.t.adminToateProblemele
+                  : context.t.adminProblemeOriceStare(toate.length),
               icon: Icons.manage_search_rounded,
               jos: TextField(
                 key: const Key('cautare_admin'),
@@ -158,7 +162,7 @@ class _ContinutScreenState extends State<ContinutScreen> {
                 onChanged: (_) => setState(() {}),
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  hintText: 'Caută în titlu și descriere…',
+                  hintText: context.t.adminCautaIndiciu,
                   prefixIcon: const Icon(Icons.search_rounded),
                   fillColor: cSuprafata,
                   border: OutlineInputBorder(
@@ -176,7 +180,7 @@ class _ContinutScreenState extends State<ContinutScreen> {
                   suffixIcon: _cautare.text.isEmpty
                       ? null
                       : IconButton(
-                          tooltip: 'Șterge căutarea',
+                          tooltip: context.t.adminStergeCautarea,
                           icon: const Icon(Icons.close),
                           onPressed: () => setState(_cautare.clear),
                         ),
@@ -209,7 +213,7 @@ class _ContinutScreenState extends State<ContinutScreen> {
                   if (_eroare case final eroare?)
                     StareGoala(
                       icon: Icons.cloud_off_outlined,
-                      text: '$eroare Trage în jos ca să reîncerci.',
+                      text: '$eroare ${context.t.trageReincearca}',
                     )
                   else if (toate == null)
                     const Padding(
@@ -219,13 +223,13 @@ class _ContinutScreenState extends State<ContinutScreen> {
                       ),
                     )
                   else if (gasite.isEmpty)
-                    const StareGoala(
+                    StareGoala(
                       icon: Icons.search_off_rounded,
-                      text: 'Nicio problemă găsită.',
-                      detaliu: 'Încearcă alte cuvinte sau alt filtru.',
+                      text: context.t.adminNiciProblema,
+                      detaliu: context.t.adminAlteCuvinte,
                     )
                   else ...[
-                    TitluAdmin('Rezultate', numar: gasite.length),
+                    TitluAdmin(context.t.adminRezultate, numar: gasite.length),
                     for (final (i, p) in gasite.indexed)
                       IntrareCascada(
                         index: i,
@@ -320,9 +324,9 @@ class _CardProblemaAdmin extends StatelessWidget {
   Widget build(BuildContext context) {
     final pr = p.problema;
     final (text, fundal, culoare) = p.stearsaDeAutor
-        ? ('Ștearsă de autor', cRiscFundal, cRisc)
+        ? (context.t.adminStearsaDeAutor, cRiscFundal, cRisc)
         : etichetaStare(pr.stare);
-    final categorie = categoriaDupaId(pr.idCategorie)?.denumire;
+    final categorie = categoriaDupaId(pr.idCategorie)?.nume;
     final data = pr.dataPublicarii;
     return CardCuDunga(
       culoare: culoare,
@@ -336,7 +340,7 @@ class _CardProblemaAdmin extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  (categorie ?? 'Fără categorie').toUpperCase(),
+                  (categorie ?? context.t.faraCategorie).toUpperCase(),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: cTextFin,

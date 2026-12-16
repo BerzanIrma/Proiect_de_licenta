@@ -12,6 +12,7 @@ import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
 import 'package:asistenta_casnica/data/repositories/recompense_repository.dart';
 import 'package:asistenta_casnica/data/repositories/solutii_repository_supabase.dart';
 import 'package:asistenta_casnica/data/servicii/supabase_conexiune.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Regulile pentru textul soluțiilor și al comentariilor.
 class ValidariSolutie {
@@ -20,21 +21,21 @@ class ValidariSolutie {
 
   static String? solutie(String? v) {
     final n = v?.trim().length ?? 0;
-    if (n == 0) return 'Scrie o soluție.';
+    if (n == 0) return tx.validareSolutieGoala;
     if (n < solutieMin) {
-      return 'Soluția trebuie să aibă cel puțin $solutieMin caractere.';
+      return tx.validareSolutieMin(solutieMin);
     }
     if (n > solutieMax) {
-      return 'Soluția poate avea cel mult $solutieMax de caractere.';
+      return tx.validareSolutieMax(solutieMax);
     }
     return null;
   }
 
   static String? comentariu(String? v) {
     final n = v?.trim().length ?? 0;
-    if (n < comentariuMin) return 'Scrie un comentariu.';
+    if (n < comentariuMin) return tx.validareComentariuGol;
     if (n > comentariuMax) {
-      return 'Comentariul poate avea cel mult $comentariuMax de caractere.';
+      return tx.validareComentariuMax(comentariuMax);
     }
     return null;
   }
@@ -70,8 +71,7 @@ class SolutiiException implements Exception {
 class EvaluareExistentaException implements Exception {
   const EvaluareExistentaException();
   @override
-  String toString() =>
-      'Ai evaluat deja această soluție. Nota nu se mai poate schimba.';
+  String toString() => tx.evaluareExistenta;
 }
 
 /// Mesajul de afișat pentru o eroare a repository-ului de soluții: textul
@@ -80,8 +80,7 @@ String mesajSolutii(Object e, String implicit) => switch (e) {
   SolutiiException(:final mesaj) => mesaj,
   TextInvalidException(:final mesaj) => mesaj,
   EvaluareExistentaException() || VotPropriuException() => e.toString(),
-  ElementNegasitException() =>
-    'Soluția sau comentariul nu mai există. Reîncarcă pagina.',
+  ElementNegasitException() => tx.elementLipsa,
   _ => implicit,
 };
 
@@ -557,5 +556,5 @@ class SolutiiRepositoryLocal implements SolutiiRepository {
 class VotPropriuException implements Exception {
   const VotPropriuException();
   @override
-  String toString() => 'Nu îți poți vota propriul conținut.';
+  String toString() => tx.votPropriu;
 }

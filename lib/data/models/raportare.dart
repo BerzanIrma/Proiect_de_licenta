@@ -1,3 +1,5 @@
+import 'package:asistenta_casnica/core/limba/limba.dart';
+
 /// Ce conținut se poate raporta.
 enum TipContinut { problema, solutie, comentariu }
 
@@ -21,26 +23,26 @@ enum DecizieModerare {
   eliminata;
 
   String get denumire => switch (this) {
-    pastrata => 'Păstrat',
-    ascunsa => 'Ascuns',
-    eliminata => 'Eliminat',
+    pastrata => tx.deciziePastrat,
+    ascunsa => tx.decizieAscuns,
+    eliminata => tx.decizieEliminat,
   };
 }
 
 extension DenumireMotiv on MotivRaportare {
   String get denumire => switch (this) {
-    MotivRaportare.spam => 'Spam',
-    MotivRaportare.ofensator => 'Ofensator',
-    MotivRaportare.periculos => 'Periculos',
-    MotivRaportare.altul => 'Altul',
+    MotivRaportare.spam => tx.motivSpam,
+    MotivRaportare.ofensator => tx.motivOfensator,
+    MotivRaportare.periculos => tx.motivPericulos,
+    MotivRaportare.altul => tx.motivAltul,
   };
 }
 
 extension DenumireStareRaportare on StareRaportare {
   String get denumire => switch (this) {
-    StareRaportare.inAsteptare => 'În examinare',
-    StareRaportare.respinsa => 'Respinsă',
-    StareRaportare.acceptata => 'Acceptată',
+    StareRaportare.inAsteptare => tx.raportareInExaminare,
+    StareRaportare.respinsa => tx.raportareRespinsa,
+    StareRaportare.acceptata => tx.raportareAcceptata,
   };
 }
 

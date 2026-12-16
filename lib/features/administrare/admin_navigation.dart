@@ -7,6 +7,7 @@ import 'package:asistenta_casnica/features/administrare/continut_screen.dart';
 import 'package:asistenta_casnica/features/administrare/gestionare_screen.dart';
 import 'package:asistenta_casnica/features/administrare/profil_admin_screen.dart';
 import 'package:asistenta_casnica/features/administrare/raportari_screen.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Navigarea administratorului: Raportări (pagina principală), Conținut,
 /// Gestionare, Profil. Fără butonul „+”, Salvate, puncte sau evaluări:
@@ -58,16 +59,26 @@ class _AdminNavigationState extends State<AdminNavigation> {
             0,
             Icons.flag_outlined,
             Icons.flag_rounded,
-            'Raportări',
+            context.t.adminRaportari,
             insigna: _nerezolvate,
           ),
-          _buton(1, Icons.search_rounded, Icons.search_rounded, 'Conținut'),
-          _buton(2, Icons.tune_outlined, Icons.tune_rounded, 'Gestionare'),
+          _buton(
+            1,
+            Icons.search_rounded,
+            Icons.search_rounded,
+            context.t.adminContinut,
+          ),
+          _buton(
+            2,
+            Icons.tune_outlined,
+            Icons.tune_rounded,
+            context.t.adminGestionare,
+          ),
           _buton(
             3,
             Icons.person_outline_rounded,
             Icons.person_rounded,
-            'Profil',
+            context.t.navProfil,
           ),
         ],
       ),

@@ -11,26 +11,19 @@ import 'package:asistenta_casnica/data/models/solutie.dart';
 import 'package:asistenta_casnica/data/models/vot.dart';
 import 'package:asistenta_casnica/data/repositories/recompense_repository.dart';
 import 'package:asistenta_casnica/data/repositories/solutii_repository.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Mesajele de eroare pentru soluții, comentarii și evaluări.
 abstract final class MesajeSolutii {
-  static const faraInternet =
-      'Nu există conexiune la internet. Verifică rețeaua și încearcă din nou.';
-  static const neautentificat =
-      'Trebuie să fii autentificat ca să faci asta. Conectează-te din nou.';
-  static const sesiuneExpirata =
-      'Sesiunea a expirat. Deconectează-te și autentifică-te din nou.';
-  static const faraDrept = 'Nu ai dreptul să faci această acțiune.';
-  static const textInvalid =
-      'Soluția trebuie să aibă între 10 și 2000 de caractere, iar comentariul '
-      'între 1 și 1000.';
-  static const legaturaLipsa =
-      'Problema, soluția sau contul tău nu mai există pe server.';
-  static const serverNepregatit =
-      'Baza de date nu este pregătită pentru soluții. Încearcă mai târziu.';
-  static const server =
-      'Serverul nu a putut procesa cererea. Încearcă din nou.';
-  static const necunoscuta = 'A apărut o eroare. Încearcă din nou.';
+  static String get faraInternet => tx.eroareFaraInternet;
+  static String get neautentificat => tx.eroareNeautentificat;
+  static String get sesiuneExpirata => tx.eroareSesiuneExpirata;
+  static String get faraDrept => tx.eroareFaraDreptActiune;
+  static String get textInvalid => tx.eroareTextSolutie;
+  static String get legaturaLipsa => tx.eroareLegaturaSolutie;
+  static String get serverNepregatit => tx.eroareSolutiiNepregatit;
+  static String get server => tx.eroareServer;
+  static String get necunoscuta => tx.eroareNecunoscuta;
 }
 
 /// Cât așteptăm un răspuns de la server înainte să spunem că nu e conexiune.
@@ -129,9 +122,9 @@ Map<String, RezumatEvaluari> rezumatEvaluari(
   };
 }
 
-/// Traduce o eroare de la Supabase sau de rețea într-o excepție cu mesaj în
+/// Transformă o eroare de la Supabase sau de rețea într-o excepție cu mesaj în
 /// română. Excepțiile aplicației trec neschimbate.
-Exception traduceEroareaSolutii(Object e) {
+Exception mesajPentruEroareSolutii(Object e) {
   if (e is SolutiiException ||
       e is TextInvalidException ||
       e is ElementNegasitException ||
@@ -143,7 +136,7 @@ Exception traduceEroareaSolutii(Object e) {
       e is TimeoutException ||
       e.toString().contains('ClientException') ||
       e.toString().contains('Failed host lookup')) {
-    return const SolutiiException(MesajeSolutii.faraInternet);
+    return SolutiiException(MesajeSolutii.faraInternet);
   }
   if (e is sb.PostgrestException) {
     // Singura constrângere „unique” atinsă din aplicație: o evaluare pe
@@ -164,11 +157,11 @@ Exception traduceEroareaSolutii(Object e) {
       _ => null,
     };
     if (mesaj != null) return SolutiiException(mesaj);
-    debugPrint('Eroare Supabase netradusă (soluții): ${e.code} ${e.message}');
-    return const SolutiiException(MesajeSolutii.server);
+    debugPrint('Eroare Supabase necunoscută (soluții): ${e.code} ${e.message}');
+    return SolutiiException(MesajeSolutii.server);
   }
-  debugPrint('Eroare netradusă (soluții): $e');
-  return const SolutiiException(MesajeSolutii.necunoscuta);
+  debugPrint('Eroare necunoscută (soluții): $e');
+  return SolutiiException(MesajeSolutii.necunoscuta);
 }
 
 /// Id-ul numeric din baza de date pentru un id din aplicație, sau null
@@ -201,19 +194,19 @@ class SolutiiRepositorySupabase implements SolutiiRepository {
   String get _idUtilizator {
     final id = _client.auth.currentUser?.id;
     if (id == null) {
-      throw const SolutiiException(MesajeSolutii.neautentificat);
+      throw SolutiiException(MesajeSolutii.neautentificat);
     }
     return id;
   }
 
-  /// Rulează [operatie] cu limită de timp și traduce erorile în română.
+  /// Rulează [operatie] cu limită de timp și transformă erorile în mesaje pe înțeles.
   Future<T> _ruleaza<T>(Future<T> Function() operatie) async {
     try {
       return await operatie().timeout(limitaAsteptare);
     } on ArgumentError {
       rethrow;
     } catch (e) {
-      throw traduceEroareaSolutii(e);
+      throw mesajPentruEroareSolutii(e);
     }
   }
 
@@ -478,7 +471,7 @@ class RecompenseRepositorySupabase implements RecompenseRepository {
           .timeout(limitaAsteptare);
       return randuri.map(recompensaDinRand).toList();
     } catch (e) {
-      throw traduceEroareaSolutii(e);
+      throw mesajPentruEroareSolutii(e);
     }
   }
 
@@ -494,7 +487,7 @@ class RecompenseRepositorySupabase implements RecompenseRepository {
           .timeout(limitaAsteptare);
       return (r?['puncte'] as num?)?.toInt() ?? 0;
     } catch (e) {
-      throw traduceEroareaSolutii(e);
+      throw mesajPentruEroareSolutii(e);
     }
   }
 

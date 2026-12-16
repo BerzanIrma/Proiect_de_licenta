@@ -11,34 +11,22 @@ import 'package:asistenta_casnica/data/repositories/fotografii_supabase.dart';
 import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
 import 'package:asistenta_casnica/data/repositories/raportari_conversii.dart';
 import 'package:asistenta_casnica/data/servicii/compresie_fotografii.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Mesajele de eroare pentru probleme, afișate în aplicație.
 abstract final class MesajeProbleme {
-  static const faraInternet =
-      'Nu există conexiune la internet. Verifică rețeaua și încearcă din nou.';
-  static const neautentificat =
-      'Trebuie să fii autentificat ca să faci asta. Conectează-te din nou.';
-  static const sesiuneExpirata =
-      'Sesiunea a expirat. Deconectează-te și autentifică-te din nou.';
-  static const faraDrept = 'Nu ai dreptul să faci această modificare.';
-  static const textInvalid =
-      'Titlul trebuie să aibă între 5 și 100 de caractere, iar descrierea '
-      'între 20 și 2000.';
-  static const categorieLipsa =
-      'Categoria aleasă nu există pe server. Închide formularul, deschide-l '
-      'din nou și alege iar categoria.';
-  static const legaturaLipsa =
-      'Categoria sau contul tău nu există pe server. Încearcă din nou.';
-  static const serverNepregatit =
-      'Baza de date nu este pregătită pentru probleme. Încearcă mai târziu.';
-  static const server =
-      'Serverul nu a putut procesa cererea. Încearcă din nou.';
-  static const necunoscuta = 'A apărut o eroare. Încearcă din nou.';
-  static const preaMulteFotografii =
-      'O problemă poate avea cel mult 5 fotografii.';
-  static const fotografiiNesalvate =
-      'Fotografiile nu au putut fi salvate. Problema nu a fost publicată; '
-      'încearcă din nou.';
+  static String get faraInternet => tx.eroareFaraInternet;
+  static String get neautentificat => tx.eroareNeautentificat;
+  static String get sesiuneExpirata => tx.eroareSesiuneExpirata;
+  static String get faraDrept => tx.eroareFaraDreptModificare;
+  static String get textInvalid => tx.eroareTextProblema;
+  static String get categorieLipsa => tx.eroareCategorieLipsa;
+  static String get legaturaLipsa => tx.eroareLegaturaProblema;
+  static String get serverNepregatit => tx.eroareProblemeNepregatit;
+  static String get server => tx.eroareServer;
+  static String get necunoscuta => tx.eroareNecunoscuta;
+  static String get preaMulteFotografii => tx.eroarePreaMulteFotografii;
+  static String get fotografiiNesalvate => tx.eroareFotografiiNesalvate;
 }
 
 // ---- Conversii (fără rețea, ca să poată fi testate) ----
@@ -111,7 +99,7 @@ Problema problemaDinRand(Map<String, dynamic> r) {
 Map<String, dynamic> continutPentruServer(Problema p) {
   final idCategorie = idServerCategorie(p.idCategorie);
   if (idCategorie == null) {
-    throw const ProblemeException(MesajeProbleme.categorieLipsa);
+    throw ProblemeException(MesajeProbleme.categorieLipsa);
   }
   return {
     'titlu': p.titlu,
@@ -121,8 +109,8 @@ Map<String, dynamic> continutPentruServer(Problema p) {
   };
 }
 
-/// Traduce o eroare de la Supabase sau de rețea într-un mesaj în română.
-ProblemeException traduceEroareaProbleme(Object e) {
+/// Transformă o eroare de la Supabase sau de rețea într-un mesaj în limba interfeței.
+ProblemeException mesajPentruEroareProbleme(Object e) {
   if (e is ProblemeException) return e;
   if (e is FotografieException) return ProblemeException(e.mesaj);
   if (e is sb.StorageException) {
@@ -133,7 +121,7 @@ ProblemeException traduceEroareaProbleme(Object e) {
       e is TimeoutException ||
       e.toString().contains('ClientException') ||
       e.toString().contains('Failed host lookup')) {
-    return const ProblemeException(MesajeProbleme.faraInternet);
+    return ProblemeException(MesajeProbleme.faraInternet);
   }
   if (e is sb.PostgrestException) {
     final mesaj = switch (e.code) {
@@ -150,15 +138,17 @@ ProblemeException traduceEroareaProbleme(Object e) {
       _ => null,
     };
     if (mesaj != null) return ProblemeException(mesaj);
-    debugPrint('Eroare Supabase netradusă (probleme): ${e.code} ${e.message}');
-    return const ProblemeException(MesajeProbleme.server);
+    debugPrint(
+      'Eroare Supabase necunoscută (probleme): ${e.code} ${e.message}',
+    );
+    return ProblemeException(MesajeProbleme.server);
   }
   if (e is sb.StorageException) {
-    debugPrint('Eroare Storage netradusă: ${e.statusCode} ${e.message}');
-    return const ProblemeException(MesajeProbleme.server);
+    debugPrint('Eroare Storage necunoscută: ${e.statusCode} ${e.message}');
+    return ProblemeException(MesajeProbleme.server);
   }
-  debugPrint('Eroare netradusă (probleme): $e');
-  return const ProblemeException(MesajeProbleme.necunoscuta);
+  debugPrint('Eroare necunoscută (probleme): $e');
+  return ProblemeException(MesajeProbleme.necunoscuta);
 }
 
 /// Citește categoriile din tabelul „categorii” și le pune în lista folosită
@@ -205,7 +195,7 @@ class ProblemeRepositorySupabase implements ProblemeRepository {
   String get _idUtilizator {
     final id = _client.auth.currentUser?.id;
     if (id == null) {
-      throw const ProblemeException(MesajeProbleme.neautentificat);
+      throw ProblemeException(MesajeProbleme.neautentificat);
     }
     return id;
   }
@@ -220,7 +210,7 @@ class ProblemeRepositorySupabase implements ProblemeRepository {
     } on StateError {
       rethrow;
     } catch (e) {
-      throw traduceEroareaProbleme(e);
+      throw mesajPentruEroareProbleme(e);
     }
   }
 
@@ -281,7 +271,7 @@ class ProblemeRepositorySupabase implements ProblemeRepository {
   }) async {
     if (locale.isEmpty) return const [];
     if (pastrate + locale.length > LimiteFotografii.numarMaxim) {
-      throw const ProblemeException(MesajeProbleme.preaMulteFotografii);
+      throw ProblemeException(MesajeProbleme.preaMulteFotografii);
     }
     return _fotografii.incarca(locale, _idUtilizator);
   }
@@ -335,11 +325,11 @@ class ProblemeRepositorySupabase implements ProblemeRepository {
             'stearsa_la': DateTime.now().toUtc().toIso8601String(),
           });
         } catch (_) {}
-        final tradusa = traduceEroareaProbleme(e);
-        throw tradusa.mesaj == MesajeProbleme.preaMulteFotografii ||
-                tradusa.mesaj == MesajeProbleme.faraInternet
-            ? tradusa
-            : const ProblemeException(MesajeProbleme.fotografiiNesalvate);
+        final mesaj = mesajPentruEroareProbleme(e);
+        throw mesaj.mesaj == MesajeProbleme.preaMulteFotografii ||
+                mesaj.mesaj == MesajeProbleme.faraInternet
+            ? mesaj
+            : ProblemeException(MesajeProbleme.fotografiiNesalvate);
       }
       rethrow;
     }

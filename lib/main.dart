@@ -6,6 +6,7 @@ import 'package:asistenta_casnica/features/auth/widgets/auth_widgets.dart';
 import 'package:asistenta_casnica/features/auth/login_screen.dart';
 import 'package:asistenta_casnica/app/main_navigation.dart';
 import 'package:asistenta_casnica/features/administrare/admin_navigation.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/data/repositories/probleme_repository_supabase.dart';
@@ -31,11 +32,19 @@ class App extends StatelessWidget {
   Widget build(BuildContext context) {
     return AuthScope(
       auth: auth,
-      child: MaterialApp(
-        title: 'Asistență casnică',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(),
-        home: const AuthGate(),
+      // Limba interfeței vine din AuthService (profilul sau dispozitivul);
+      // la schimbarea ei, aplicația se redesenează în noua limbă.
+      child: ListenableBuilder(
+        listenable: auth,
+        builder: (context, _) => MaterialApp(
+          onGenerateTitle: (context) => context.t.numeAplicatie,
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(),
+          locale: auth.limba.locale,
+          supportedLocales: Texte.supportedLocales,
+          localizationsDelegates: Texte.localizationsDelegates,
+          home: const AuthGate(),
+        ),
       ),
     );
   }
@@ -49,7 +58,7 @@ class AuthGate extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
     if (!auth.initializat) {
-      return const GradientBackground(
+      return GradientBackground(
         child: Scaffold(
           body: Center(
             child: Column(
@@ -58,12 +67,12 @@ class AuthGate extends StatelessWidget {
                 AppLogo(size: 88),
                 SizedBox(height: 18),
                 Text(
-                  'Asistență casnică',
+                  context.t.numeAplicatie,
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
                 ),
                 SizedBox(height: 4),
                 Text(
-                  'Comunitatea care repară',
+                  context.t.sloganAplicatie,
                   style: TextStyle(color: cTextFin),
                 ),
               ],
@@ -109,11 +118,9 @@ class _EcranRolNeconfirmatState extends State<EcranRolNeconfirmat> {
     if (!mounted) return;
     setState(() => _lucreaza = false);
     if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tot nu am putut verifica tipul contului.'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.t.rolNeverificatDinNou)));
     }
   }
 
@@ -130,14 +137,14 @@ class _EcranRolNeconfirmatState extends State<EcranRolNeconfirmat> {
               children: [
                 const Icon(Icons.cloud_off_outlined, size: 56, color: cTextFin),
                 const SizedBox(height: 16),
-                const Text(
-                  'Nu am putut verifica tipul contului.',
+                Text(
+                  context.t.rolNeverificatTitlu,
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Verifică internetul și încearcă din nou.',
+                Text(
+                  context.t.rolNeverificatDetaliu,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: cTextFin),
                 ),
@@ -147,12 +154,12 @@ class _EcranRolNeconfirmatState extends State<EcranRolNeconfirmat> {
                   onPressed: _lucreaza ? null : _reincearca,
                   style: FilledButton.styleFrom(backgroundColor: cPrimar),
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Reîncearcă'),
+                  label: Text(context.t.butonReincearca),
                 ),
                 TextButton(
                   onPressed: _lucreaza ? null : AuthScope.of(context).logout,
-                  child: const Text(
-                    'Ieși din cont',
+                  child: Text(
+                    context.t.butonIesiDinCont,
                     style: TextStyle(color: cText),
                   ),
                 ),

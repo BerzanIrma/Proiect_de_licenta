@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:asistenta_casnica/features/auth/widgets/auth_layout.dart';
 import 'package:asistenta_casnica/features/auth/auth_service.dart';
 import 'package:asistenta_casnica/features/auth/widgets/auth_widgets.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -31,13 +32,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _eroare = null);
     if (!_form.currentState!.validate()) return;
     if (!_accept) {
-      setState(() => _eroare = 'Trebuie să accepți regulile comunității.');
+      setState(() => _eroare = context.t.registerRegulaObligatorie);
       return;
     }
     FocusScope.of(context).unfocus();
     setState(() => _seIncarca = true);
     final nav = Navigator.of(context);
     final mesageri = ScaffoldMessenger.of(context);
+    final t = context.t;
     try {
       final conectat = await AuthScope.of(context)
           .register(nume: _nume.text, email: _email.text, parola: _parola.text);
@@ -46,10 +48,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         mesageri.showSnackBar(
           SnackBar(
             duration: const Duration(seconds: 8),
-            content: Text(
-              'Contul a fost creat. Deschide emailul trimis la '
-              '${_email.text.trim()} și confirmă adresa, apoi autentifică-te.',
-            ),
+            content: Text(t.contCreatConfirma(_email.text.trim())),
           ),
         );
       }
@@ -67,11 +66,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     return AuthLayout(
       cuInapoi: true,
-      eticheta: 'Cont nou',
-      titlu: 'Alătură-te comunității',
+      eticheta: context.t.registerTitlu,
+      titlu: context.t.registerSubtitlu,
       centrat: true,
-      subtitlu:
-          'Găsește soluții pentru problemele din casă și ajută-i pe alții.',
+      subtitlu: context.t.registerDetaliu,
       formular: Form(
         key: _form,
         child: AutofillGroup(
@@ -79,8 +77,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AuthField(
-                label: 'Nume complet',
-                hint: 'Numele și prenumele',
+                label: context.t.campNume,
+                hint: context.t.campNumeIndiciu,
                 icon: Icons.person_outline_rounded,
                 controller: _nume,
                 validator: Validari.nume,
@@ -90,8 +88,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 16),
               AuthField(
-                label: 'Email',
-                hint: 'nume@exemplu.md',
+                label: context.t.campEmail,
+                hint: context.t.exempluEmail,
                 icon: Icons.mail_outline_rounded,
                 controller: _email,
                 validator: Validari.email,
@@ -101,8 +99,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 16),
               AuthField(
-                label: 'Parolă',
-                hint: 'Cel puțin 6 caractere',
+                label: context.t.campParola,
+                hint: context.t.campParolaMinim,
                 icon: Icons.lock_outline_rounded,
                 controller: _parola,
                 password: true,
@@ -113,20 +111,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
               PasswordStrength(controller: _parola),
               const SizedBox(height: 16),
               AuthField(
-                label: 'Confirmă parola',
-                hint: 'Repetă parola',
+                label: context.t.campConfirmaParola,
+                hint: context.t.campRepetaParola,
                 icon: Icons.lock_outline_rounded,
                 controller: _confirmare,
                 password: true,
                 validator: (v) =>
-                    v != _parola.text ? 'Parolele nu coincid' : null,
+                    v != _parola.text ? context.t.validareParoleDiferite : null,
                 textInputAction: TextInputAction.done,
                 onSubmitted: _trimite,
               ),
               const SizedBox(height: 12),
               BifaAcord(
                 bifat: _accept,
-                text: 'Accept regulile comunității și înțeleg că sfaturile membrilor nu sunt consultanță profesională.',
+                text: context.t.registerReguli,
                 onTap: () => setState(() {
                   _accept = !_accept;
                   if (_accept) _eroare = null;
@@ -135,7 +133,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 14),
               EroareAnimata(_eroare),
               PrimaryButton(
-                text: 'Creează contul',
+                text: context.t.registerButon,
                 loading: _seIncarca,
                 onPressed: _trimite,
               ),
@@ -144,8 +142,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       ),
       subsol: LinkActiune(
-        intrebare: 'Ai deja cont?',
-        actiune: 'Autentifică-te',
+        intrebare: context.t.registerAiCont,
+        actiune: context.t.butonAutentificaTe,
         onTap: () => Navigator.pop(context),
       ),
     );

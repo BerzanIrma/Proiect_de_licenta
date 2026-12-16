@@ -144,7 +144,7 @@ void main() {
   });
 
   group('erori → mesaje în română', () {
-    String mesaj(Object e) => traduceEroareaProbleme(e).mesaj;
+    String mesaj(Object e) => mesajPentruEroareProbleme(e).mesaj;
     PostgrestException pg(String cod, [String text = 'x']) =>
         PostgrestException(message: text, code: cod);
 

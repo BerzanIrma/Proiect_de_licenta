@@ -209,7 +209,7 @@ void main() {
         await tester.tap(inFormular(find.text('Robinetul din baie picură')));
         await asteapta(tester);
         expect(find.byType(ProblemDetailScreen), findsOneWidget);
-        await tester.pageBack();
+        await tester.tap(find.byType(BackButton).last);
         await asteapta(tester);
         // Textul scris rămâne; publicarea poate continua.
         expect(find.text('Robinet care picură'), findsOneWidget);

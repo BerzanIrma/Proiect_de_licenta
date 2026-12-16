@@ -12,6 +12,7 @@ import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/features/probleme/problem_detail_screen.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Problemele salvate de utilizatorul curent, de la cea salvată cel mai
 /// recent, cu eliminare. Apar doar cele încă publicate sau rezolvate;
@@ -88,7 +89,7 @@ class _SavedScreenState extends State<SavedScreen> {
         setState(
           () => _eroare = mesajSalvari(
             e,
-            mesajEroare(e, 'Salvările nu au putut fi încărcate.'),
+            mesajEroare(e, context.t.salvariNeincarcate),
           ),
         );
       }
@@ -101,7 +102,7 @@ class _SavedScreenState extends State<SavedScreen> {
     try {
       await _salvari.elimina(idUtilizator, p.id);
     } catch (e) {
-      _mesaj(mesajSalvari(e, 'Salvarea nu a putut fi eliminată.'));
+      _mesaj(mesajSalvari(e, tx.salvareNeeliminata));
       return;
     }
     await _incarca();
@@ -110,15 +111,15 @@ class _SavedScreenState extends State<SavedScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: const Text('Problema a fost eliminată din salvate.'),
+          content: Text(context.t.salvareEliminata),
           action: SnackBarAction(
-            label: 'Anulează',
+            label: context.t.butonAnuleaza,
             textColor: cPrimar,
             onPressed: () async {
               try {
                 await _salvari.salveaza(idUtilizator, p.id);
               } catch (e) {
-                _mesaj(mesajSalvari(e, 'Problema nu a putut fi salvată.'));
+                _mesaj(mesajSalvari(e, tx.salvareEsuata));
                 return;
               }
               await _incarca();
@@ -155,8 +156,8 @@ class _SavedScreenState extends State<SavedScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text(
-          'Salvate',
+        title: Text(
+          context.t.navSalvate,
           style: TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
@@ -170,7 +171,7 @@ class _SavedScreenState extends State<SavedScreen> {
             if (_eroare case final eroare?)
               StareGoala(
                 icon: Icons.cloud_off_outlined,
-                text: '$eroare Trage în jos ca să reîncerci.',
+                text: '$eroare ${context.t.trageReincearca}',
               )
             else if (lista == null)
               const Padding(
@@ -178,18 +179,16 @@ class _SavedScreenState extends State<SavedScreen> {
                 child: Center(child: CircularProgressIndicator(color: cText)),
               )
             else if (lista.isEmpty)
-              const StareGoala(
+              StareGoala(
                 icon: Icons.bookmark_border,
-                text: 'Nu ai salvat nicio publicație încă.',
-                detaliu: 'Apasă pe marcaj în pagina unei probleme ca s-o găsești ușor aici.',
+                text: context.t.salvateGol,
+                detaliu: context.t.salvateGolDetaliu,
               )
             else ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
                 child: Text(
-                  lista.length == 1
-                      ? '1 problemă salvată'
-                      : '${lista.length} probleme salvate',
+                  context.t.numarSalvate(lista.length),
                   style: const TextStyle(color: cTextFin, fontSize: 13),
                 ),
               ),
@@ -203,7 +202,7 @@ class _SavedScreenState extends State<SavedScreen> {
                     numarSolutii: _numarSolutii[p.id] ?? 0,
                     onTap: () => _deschide(p),
                     dreapta: IconButton(
-                      tooltip: 'Elimină din salvate',
+                      tooltip: context.t.eliminaDinSalvate,
                       icon: const Icon(
                         Icons.bookmark_remove_outlined,
                         color: cTextFin,

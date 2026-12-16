@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 // Piesele vizuale folosite de ecranele de autentificare.
 // Scheletul ecranului (fundal, antet, card) este în auth_layout.dart.
@@ -111,17 +112,17 @@ class _PasswordInputState extends State<_PasswordInput> {
     textInputAction: widget.textInputAction,
     autofillHints: widget.autofillHints,
     onFieldSubmitted: (_) => widget.onSubmitted?.call(),
-    style: const TextStyle(fontSize: 16, color: cText),
+    style: TextStyle(fontSize: 16, color: cText),
     decoration: InputDecoration(
       hintText: widget.hint,
-      prefixIcon: const Padding(
+      prefixIcon: Padding(
         padding: EdgeInsets.only(left: 18, right: 8),
         child: Icon(Icons.lock_outline_rounded),
       ),
       suffixIcon: Padding(
-        padding: const EdgeInsets.only(right: 8),
+        padding: EdgeInsets.only(right: 8),
         child: IconButton(
-          tooltip: ascunsa ? 'Arată parola' : 'Ascunde parola',
+          tooltip: ascunsa ? context.t.parolaArata : context.t.parolaAscunde,
           icon: Icon(
             ascunsa ? Icons.visibility_outlined : Icons.visibility_off_outlined,
           ),
@@ -150,7 +151,13 @@ class PasswordStrength extends StatelessWidget {
     return s == 0 ? 1 : s;
   }
 
-  static const _etichete = ['', 'Slabă', 'Acceptabilă', 'Bună', 'Puternică'];
+  static List<String> _etichete(Texte t) => [
+    '',
+    t.parolaSlaba,
+    t.parolaAcceptabila,
+    t.parolaBuna,
+    t.parolaPuternica,
+  ];
   static const _culori = [cTextFin, cRisc, cPortocaliu, cStea, cVerde];
 
   @override
@@ -184,7 +191,7 @@ class PasswordStrength extends StatelessWidget {
                     SizedBox(
                       width: 84,
                       child: Text(
-                        _etichete[s],
+                        _etichete(context.t)[s],
                         textAlign: TextAlign.right,
                         style: TextStyle(
                           color: _culori[s],

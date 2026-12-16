@@ -45,7 +45,7 @@ void main() {
     await tester.tap(find.byTooltip('Problemă nouă'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Problemă nouă'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton).last);
     await tester.pumpAndSettle();
     expect(find.text('Ce s-a stricat azi?'), findsOneWidget);
   });

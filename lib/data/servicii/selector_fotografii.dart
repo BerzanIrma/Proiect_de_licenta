@@ -68,7 +68,7 @@ class SelectorFotografii {
         imageQuality: calitate,
       );
     } on PlatformException catch (e) {
-      throw _traduce(e, camera: true);
+      throw _mesajPentru(e, camera: true);
     }
     if (f == null) return null;
     await _verifica(f.path);
@@ -86,7 +86,7 @@ class SelectorFotografii {
         limit: maxim,
       );
     } on PlatformException catch (e) {
-      throw _traduce(e, camera: false);
+      throw _mesajPentru(e, camera: false);
     }
     for (final x in f) {
       await _verifica(x.path);
@@ -94,7 +94,7 @@ class SelectorFotografii {
     return f.map((x) => x.path).toList();
   }
 
-  static Object _traduce(PlatformException e, {required bool camera}) =>
+  static Object _mesajPentru(PlatformException e, {required bool camera}) =>
       switch (e.code) {
         'camera_access_denied' => const AccesRefuzatException(camera: true),
         'photo_access_denied' => const AccesRefuzatException(camera: false),

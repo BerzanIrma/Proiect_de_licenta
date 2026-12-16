@@ -12,7 +12,7 @@ class CompresorStricat extends CompresorFotografii {
   const CompresorStricat();
   @override
   Future<Uint8List> comprima(String cale) async =>
-      throw const FotografieException(LimiteFotografii.invalida);
+      throw FotografieException(LimiteFotografii.invalida);
 }
 
 void main() {
@@ -90,7 +90,7 @@ void main() {
   });
 
   group('erori în română', () {
-    String mesaj(Object e) => traduceEroareaProbleme(e).mesaj;
+    String mesaj(Object e) => mesajPentruEroareProbleme(e).mesaj;
 
     test('fișier prea mare', () {
       expect(
@@ -103,7 +103,7 @@ void main() {
         LimiteFotografii.preaMare,
       );
       expect(
-        mesaj(const FotografieException(LimiteFotografii.preaMare)),
+        mesaj(FotografieException(LimiteFotografii.preaMare)),
         LimiteFotografii.preaMare,
       );
     });

@@ -144,12 +144,19 @@ void main() {
     await porneste(tester);
     expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
     expect(find.text('RO'), findsOneWidget);
+    // Comutatorul schimbă limba interfeței, apoi revenim la română.
     await tester.tap(find.text('RU'));
+    await tester.runAsync(
+      () => Future.delayed(const Duration(milliseconds: 30)),
+    );
     await tester.pumpAndSettle();
-    expect(
-      find.text('Ce s-a stricat azi?'),
-      findsOneWidget,
-    ); // fără traducere încă
+    expect(find.text('Что сломалось сегодня?'), findsOneWidget);
+    await tester.tap(find.text('RO'));
+    await tester.runAsync(
+      () => Future.delayed(const Duration(milliseconds: 30)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Ce s-a stricat azi?'), findsOneWidget);
 
     await tester.tap(find.text('Caută o problemă…'));
     await tester.pumpAndSettle();

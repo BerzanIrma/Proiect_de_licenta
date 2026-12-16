@@ -50,3 +50,6 @@ PLAN.md
 
 # Configurarea locală Supabase (vezi lib/core/config/supabase_config.example.dart)
 /lib/core/config/supabase_config.dart
+
+# Clasa Texte, generată automat din lib/l10n/*.arb (flutter pub get / flutter gen-l10n)
+lib/l10n/generated/

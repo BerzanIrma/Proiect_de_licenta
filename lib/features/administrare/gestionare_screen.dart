@@ -5,6 +5,7 @@ import 'package:asistenta_casnica/core/utils/format_data.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/data/repositories/administrare_repository.dart';
 import 'package:asistenta_casnica/features/administrare/widgets/admin_ui.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Gestionare: categoriile (loc rezervat pentru pasul 11c) și jurnalul
 /// acțiunilor administratorilor (`jurnal_admin`).
@@ -44,10 +45,7 @@ class _GestionareScreenState extends State<GestionareScreen> {
     } catch (e) {
       if (mounted) {
         setState(
-          () => _eroare = mesajAdministrare(
-            e,
-            'Jurnalul nu a putut fi încărcat.',
-          ),
+          () => _eroare = mesajAdministrare(e, context.t.adminJurnalNeincarcat),
         );
       }
     }
@@ -70,20 +68,20 @@ class _GestionareScreenState extends State<GestionareScreen> {
           padding: const EdgeInsets.only(bottom: 120),
           children: [
             AntetAdmin(
-              titlu: 'Gestionare',
-              subtitlu: 'Categorii și istoricul deciziilor',
+              titlu: context.t.adminGestionare,
+              subtitlu: context.t.adminGestionareSubtitlu,
               icon: Icons.tune_rounded,
               jos: Row(
                 children: [
                   PlacaStatistica(
                     valoare: jurnal == null ? '–' : '${jurnal.length}',
-                    eticheta: 'Acțiuni în jurnal',
+                    eticheta: context.t.adminActiuniJurnal,
                     icon: Icons.history_rounded,
                   ),
                   const SizedBox(width: 10),
                   PlacaStatistica(
                     valoare: saptamana == null ? '–' : '$saptamana',
-                    eticheta: 'În ultimele 7 zile',
+                    eticheta: context.t.adminUltimele7Zile,
                     icon: Icons.date_range_rounded,
                   ),
                 ],
@@ -94,14 +92,14 @@ class _GestionareScreenState extends State<GestionareScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const TitluAdmin('Categorii'),
+                  TitluAdmin(context.t.titluCategorii),
                   const _CategoriiRezervat(key: Key('categorii_rezervat')),
                   const SizedBox(height: 14),
-                  TitluAdmin('Jurnalul acțiunilor', numar: jurnal?.length),
+                  TitluAdmin(context.t.adminJurnalTitlu, numar: jurnal?.length),
                   if (_eroare case final eroare?)
                     StareGoala(
                       icon: Icons.cloud_off_outlined,
-                      text: '$eroare Trage în jos ca să reîncerci.',
+                      text: '$eroare ${context.t.trageReincearca}',
                     )
                   else if (jurnal == null)
                     const Padding(
@@ -111,10 +109,10 @@ class _GestionareScreenState extends State<GestionareScreen> {
                       ),
                     )
                   else if (jurnal.isEmpty)
-                    const StareGoala(
+                    StareGoala(
                       icon: Icons.history_rounded,
-                      text: 'Nicio acțiune înregistrată încă.',
-                      detaliu: 'Deciziile luate pe raportări apar aici.',
+                      text: context.t.adminJurnalGol,
+                      detaliu: context.t.adminJurnalGolDetaliu,
                     )
                   else
                     Container(
@@ -149,21 +147,21 @@ class _GestionareScreenState extends State<GestionareScreen> {
 /// administrare.sql.
 (String, IconData, Color) _actiune(String a) => switch (a) {
   'moderare: pastrata' => (
-    'Conținut păstrat',
+    tx.adminActiunePastrat,
     Icons.check_circle_outline,
     cVerde,
   ),
   'moderare: ascunsa' => (
-    'Conținut ascuns',
+    tx.adminActiuneAscuns,
     Icons.visibility_off_outlined,
     cAtentie,
   ),
   'moderare: eliminata' => (
-    'Conținut eliminat',
+    tx.adminActiuneEliminat,
     Icons.delete_outline_rounded,
     cRisc,
   ),
-  'restaurare' => ('Problemă restaurată', Icons.restore_rounded, cPrimar),
+  'restaurare' => (tx.adminActiuneRestaurat, Icons.restore_rounded, cPrimar),
   _ => (a, Icons.history_rounded, cTextFin),
 };
 
@@ -227,7 +225,8 @@ class _IntrareTimeline extends StatelessWidget {
                   ],
                   const SizedBox(height: 4),
                   Text(
-                    '${j.numeAdmin ?? 'Administrator'} · ${dataSiOra(j.data)}',
+                    '${j.numeAdmin ?? context.t.administrator} · '
+                    '${dataSiOra(j.data)}',
                     style: const TextStyle(color: cTextFin, fontSize: 12),
                   ),
                 ],
@@ -264,17 +263,17 @@ class _CategoriiRezervat extends StatelessWidget {
           latura: 46,
         ),
         const SizedBox(width: 14),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Gestionarea categoriilor',
+                context.t.adminCategoriiTitlu,
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
               ),
               SizedBox(height: 3),
               Text(
-                'Va fi disponibilă în curând.',
+                context.t.adminCategoriiDetaliu,
                 style: TextStyle(color: cTextFin, fontSize: 13),
               ),
             ],
@@ -286,8 +285,8 @@ class _CategoriiRezervat extends StatelessWidget {
             color: cPrimar,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: const Text(
-            'CURÂND',
+          child: Text(
+            context.t.adminCurand,
             style: TextStyle(
               color: cAccentCaldDeschis,
               fontSize: 10,

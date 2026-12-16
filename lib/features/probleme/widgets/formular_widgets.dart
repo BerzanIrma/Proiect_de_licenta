@@ -5,6 +5,7 @@ import 'package:asistenta_casnica/core/widgets/categorie_iconita.dart';
 import 'package:asistenta_casnica/data/categorii.dart';
 import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 // Componentele vizuale ale formularului „Problemă nouă” / „Modifică problema”.
 
@@ -27,12 +28,12 @@ class AntetFormular extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          modificare ? 'Actualizează detaliile' : 'Ce s-a stricat?',
+          modificare ? context.t.actualizeazaDetaliile : context.t.ceSaStricat,
           style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w300),
         ),
         const SizedBox(height: 4),
-        const Text(
-          'Cu cât dai mai multe detalii, cu atât primești soluții mai bune.',
+        Text(
+          context.t.formularIndemn,
           style: TextStyle(color: cTextFin, fontSize: 14, height: 1.4),
         ),
         const SizedBox(height: 14),
@@ -56,7 +57,7 @@ class AntetFormular extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Text(
-              '$completate din $_total completate',
+              context.t.completate(completate, _total),
               key: const Key('completate'),
               style: const TextStyle(color: cTextFin, fontSize: 12),
             ),
@@ -116,11 +117,11 @@ class CardSectiune extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: complet
-                  ? const Icon(
+                  ? Icon(
                       Icons.check,
                       size: 16,
                       color: Colors.white,
-                      semanticLabel: 'Completat',
+                      semanticLabel: context.t.completat,
                     )
                   : Text(
                       '$numar',
@@ -252,11 +253,11 @@ class PlacaCategorie extends StatelessWidget {
                 ),
               ),
               if (sugerata)
-                const Icon(
+                Icon(
                   Icons.auto_awesome,
                   size: 16,
                   color: cStea,
-                  semanticLabel: 'Sugerată',
+                  semanticLabel: context.t.sugerata,
                 ),
             ],
           ),
@@ -366,7 +367,7 @@ class MiniaturaFoto extends StatelessWidget {
               inaltime: laturaMiniatura,
               fit: BoxFit.cover,
               cacheWidth: 264, // 88 px × 3, nu încărcăm poza întreagă
-              semanticLabel: 'Fotografia $numar',
+              semanticLabel: context.t.fotografiaNr(numar),
             ),
           ),
         ),
@@ -380,7 +381,7 @@ class MiniaturaFoto extends StatelessWidget {
               customBorder: const CircleBorder(),
               onTap: onElimina,
               child: Tooltip(
-                message: 'Elimină fotografia $numar',
+                message: context.t.eliminaFotografiaNr(numar),
                 child: const Padding(
                   padding: EdgeInsets.all(4),
                   child: Icon(Icons.close, size: 16, color: Colors.white),
@@ -412,7 +413,7 @@ class ButonAdaugaFoto extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
         ),
         onTap: onTap,
-        child: const SizedBox(
+        child: SizedBox(
           width: laturaMiniatura,
           height: laturaMiniatura,
           child: Column(
@@ -429,7 +430,7 @@ class ButonAdaugaFoto extends StatelessWidget {
               ),
               SizedBox(height: 6),
               Text(
-                'Adaugă',
+                context.t.butonAdauga,
                 style: TextStyle(
                   color: cText,
                   fontSize: 13,
@@ -463,7 +464,7 @@ class ProblemeSimilare extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!arata) return const SizedBox.shrink();
     if (probleme.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.fromLTRB(8, 0, 8, 14),
         child: Row(
           children: [
@@ -471,7 +472,7 @@ class ProblemeSimilare extends StatelessWidget {
             SizedBox(width: 6),
             Expanded(
               child: Text(
-                'Nu s-au găsit probleme similare.',
+                context.t.similareGol,
                 style: TextStyle(color: cTextFin, fontSize: 13),
               ),
             ),
@@ -491,20 +492,20 @@ class ProblemeSimilare extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(Icons.manage_search_rounded, color: cStea, size: 20),
               SizedBox(width: 8),
               Text(
-                'Probleme similare',
+                context.t.similareTitlu,
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
               ),
             ],
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 2, bottom: 6),
             child: Text(
-              'Poate cineva a avut deja aceeași problemă. Poți publica oricum.',
+              context.t.similareDetaliu,
               style: TextStyle(color: cTextFin, fontSize: 12, height: 1.3),
             ),
           ),
@@ -577,8 +578,8 @@ class RandSimilar extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        categoriaDupaId(p.idCategorie)?.denumire ??
-                            'Fără categorie',
+                        categoriaDupaId(p.idCategorie)?.nume ??
+                            context.t.faraCategorie,
                         style: const TextStyle(color: cTextFin, fontSize: 12),
                       ),
                       Container(
@@ -595,12 +596,10 @@ class RandSimilar extends StatelessWidget {
                           style: TextStyle(color: culoare, fontSize: 11),
                         ),
                       ),
-                      Text(switch (numarSolutii) {
-                        0 => 'Nicio soluție',
-                        1 => '1 soluție',
-                        < 20 && final n => '$n soluții',
-                        final n => '$n de soluții',
-                      }, style: const TextStyle(color: cTextFin, fontSize: 12)),
+                      Text(
+                        context.t.numarSolutii(numarSolutii),
+                        style: const TextStyle(color: cTextFin, fontSize: 12),
+                      ),
                     ],
                   ),
                 ],

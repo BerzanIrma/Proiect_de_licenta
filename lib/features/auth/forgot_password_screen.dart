@@ -3,6 +3,7 @@ import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/features/auth/widgets/auth_layout.dart';
 import 'package:asistenta_casnica/features/auth/auth_service.dart';
 import 'package:asistenta_casnica/features/auth/widgets/auth_widgets.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   final String emailInitial;
@@ -43,12 +44,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     return AuthLayout(
       cuInapoi: true,
-      eticheta: 'Resetare parolă',
-      titlu: 'Ai uitat parola?',
+      eticheta: context.t.resetareTitlu,
+      titlu: context.t.resetareIntrebare,
       centrat: true,
       // După trimitere, cardul de confirmare are propria iconiță și propriul text.
       ilustratie: _trimis ? null : const _IconitaCheie(),
-      subtitlu: _trimis ? null : 'Se întâmplă. Introdu emailul contului și îți trimitem un link pentru o parolă nouă.',
+      subtitlu: _trimis ? null : context.t.resetareDetaliu,
       formular: AnimatedSwitcher(
         duration: const Duration(milliseconds: 300),
         child: _trimis ? _confirmare() : _formular(),
@@ -56,8 +57,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       subsol: _trimis
           ? null
           : LinkActiune(
-              intrebare: 'Ți-ai amintit parola?',
-              actiune: 'Autentifică-te',
+              intrebare: context.t.resetareAmintit,
+              actiune: context.t.butonAutentificaTe,
               onTap: () => Navigator.pop(context),
             ),
     );
@@ -69,8 +70,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AuthField(
-          label: 'Email',
-          hint: 'nume@exemplu.md',
+          label: context.t.campEmail,
+          hint: context.t.exempluEmail,
           icon: Icons.mail_outline_rounded,
           controller: _email,
           validator: Validari.email,
@@ -81,7 +82,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         const SizedBox(height: 20),
         EroareAnimata(_eroare),
         PrimaryButton(
-          text: 'Trimite linkul',
+          text: context.t.resetareTrimiteLink,
           icon: Icons.send_rounded,
           loading: _seIncarca,
           onPressed: _trimite,
@@ -117,27 +118,27 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ),
       ),
       const SizedBox(height: 18),
-      const Text(
-        'Verifică-ți emailul',
+      Text(
+        context.t.resetareVerificaEmail,
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
       ),
       const SizedBox(height: 8),
       Text(
-        'Dacă există un cont pentru ${_email.text.trim()}, vei primi un link de resetare.',
+        context.t.resetareTrimis(_email.text.trim()),
         textAlign: TextAlign.center,
         style: const TextStyle(color: cTextFin, height: 1.45),
       ),
       const SizedBox(height: 24),
       PrimaryButton(
-        text: 'Înapoi la autentificare',
+        text: context.t.resetareInapoi,
         onPressed: () => Navigator.pop(context),
       ),
       const SizedBox(height: 6),
       TextButton(
         onPressed: () => setState(() => _trimis = false),
         style: TextButton.styleFrom(foregroundColor: cTextFin),
-        child: const Text('Folosește alt email'),
+        child: Text(context.t.resetareAltEmail),
       ),
     ],
   );

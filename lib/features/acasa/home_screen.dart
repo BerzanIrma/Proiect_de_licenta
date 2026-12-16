@@ -15,6 +15,7 @@ import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/features/probleme/problem_detail_screen.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 enum Sortare { celeMaiNoi, celeMaiUrgente }
 
@@ -62,12 +63,9 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Problema>? _lista; // null = încă se încarcă
   Map<String, int> _numarSolutii = {};
   bool _eroare = false;
-  String _textEroare = _eroareImplicita;
-  static const _eroareImplicita =
-      'Problemele nu au putut fi încărcate. Trage în jos ca să reîncerci.';
+  String? _textEroare; // null = mesajul implicit
   Categorie? _filtru; // null = Toate
   Sortare _sortare = Sortare.celeMaiNoi;
-  bool _ro = true; // doar aspectul comutatorului; traducerea vine mai târziu
 
   static const _vizibile = {StareProblema.publicata, StareProblema.rezolvata};
 
@@ -111,9 +109,7 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _lista = [];
         _eroare = true;
-        _textEroare = e is ProblemeException
-            ? '${e.mesaj} Trage în jos ca să reîncerci.'
-            : _eroareImplicita;
+        _textEroare = e is ProblemeException ? e.mesaj : null;
       });
     }
   }
@@ -140,11 +136,17 @@ class _HomeScreenState extends State<HomeScreen> {
             _AntetAcasa(
               derulare: _derulare,
               utilizator: utilizator,
-              salut: prenume.isEmpty ? 'Bună ziua!' : 'Bună ziua, $prenume!',
+              salut: prenume.isEmpty
+                  ? context.t.salutFaraNume
+                  : context.t.salut(prenume),
               limba: Row(
                 children: [
-                  _limba('RO', _ro, () => setState(() => _ro = true)),
-                  _limba('RU', !_ro, () => setState(() => _ro = false)),
+                  for (final l in Limba.values)
+                    _limba(
+                      l.name.toUpperCase(),
+                      AuthScope.of(context).limba == l,
+                      () => AuthScope.of(context).schimbaLimba(l),
+                    ),
                 ],
               ),
               onCauta: widget.onCauta,
@@ -155,8 +157,8 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'Categorii',
+                  Text(
+                    context.t.titluCategorii,
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 10),
@@ -166,14 +168,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       scrollDirection: Axis.horizontal,
                       children: [
                         _chip(
-                          'Toate',
+                          context.t.filtruToate,
                           Icons.apps_rounded,
                           _filtru == null,
                           () => setState(() => _filtru = null),
                         ),
                         for (final c in categorii)
                           _chip(
-                            c.denumire,
+                            c.nume,
                             iconitaCategorie(c.id),
                             _filtru == c,
                             () => setState(() => _filtru = c),
@@ -184,8 +186,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 22),
                   Row(
                     children: [
-                      const Text(
-                        'Probleme',
+                      Text(
+                        context.t.titluProbleme,
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -209,20 +211,20 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Expanded(
                           child: _optiuneSortare(
-                            'Cele mai noi',
+                            context.t.sortareNoi,
                             Sortare.celeMaiNoi,
                           ),
                         ),
                         Expanded(
                           child: _optiuneSortare(
-                            'Cele mai urgente',
+                            context.t.sortareUrgente,
                             Sortare.celeMaiUrgente,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14),
                   ..._continut(),
                 ],
               ),
@@ -245,9 +247,8 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     if (!mounted) return;
     if (rezultat == rezultatStearsa) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Problema a fost ștearsă.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.t.problemaStearsa)));
     }
     await _incarca();
   }
@@ -256,7 +257,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final idUtilizator = AuthScope.of(context).utilizator?.id;
     final lista = _lista?.where((p) => _vizibila(p, idUtilizator)).toList();
     if (lista == null) {
-      return const [
+      return [
         Padding(
           padding: EdgeInsets.all(32),
           child: Center(child: CircularProgressIndicator()),
@@ -264,13 +265,20 @@ class _HomeScreenState extends State<HomeScreen> {
       ];
     }
     if (_eroare) {
-      return [StareGoala(icon: Icons.cloud_off_rounded, text: _textEroare)];
+      return [
+        StareGoala(
+          icon: Icons.cloud_off_rounded,
+          text:
+              '${_textEroare ?? context.t.problemeNeincarcate} '
+              '${context.t.trageReincearca}',
+        ),
+      ];
     }
     if (lista.isEmpty) {
-      return const [
+      return [
         StareGoala(
           icon: Icons.home_repair_service_outlined,
-          text: 'Nicio problemă încă. Apasă + ca să publici prima.',
+          text: context.t.acasaGol,
         ),
       ];
     }
@@ -279,10 +287,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ? lista
         : lista.where((p) => p.idCategorie == _filtru!.id).toList();
     if (filtrate.isEmpty) {
-      return const [
+      return [
         StareGoala(
           icon: Icons.filter_alt_off_outlined,
-          text: 'Nu există probleme în această categorie.',
+          text: context.t.acasaGolCategorie,
         ),
       ];
     }
@@ -514,8 +522,8 @@ class _AntetAcasa extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          const Text(
-                            'Hai să rezolvăm ceva azi',
+                          Text(
+                            context.t.acasaIndemn,
                             style: TextStyle(
                               color: cPeGradientFin,
                               fontSize: 12.5,
@@ -541,18 +549,18 @@ class _AntetAcasa extends StatelessWidget {
                         color: Color(0x26FFFFFF),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.notifications_none_rounded,
                         color: cPeGradient,
                         size: 22,
-                        semanticLabel: 'Notificări',
+                        semanticLabel: context.t.notificari,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 26),
-                const Text(
-                  'Ce s-a stricat azi?',
+                Text(
+                  context.t.acasaTitlu,
                   style: TextStyle(
                     color: cPeGradient,
                     fontSize: 30,
@@ -561,8 +569,8 @@ class _AntetAcasa extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Descrie problema și primește soluții de la comunitate.',
+                Text(
+                  context.t.acasaDetaliu,
                   style: TextStyle(
                     color: cPeGradientFin,
                     fontSize: 14,
@@ -582,7 +590,7 @@ class _AntetAcasa extends StatelessWidget {
                         child: InkWell(
                           borderRadius: BorderRadius.circular(16),
                           onTap: onCauta,
-                          child: const Padding(
+                          child: Padding(
                             padding: EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 14,
@@ -593,7 +601,7 @@ class _AntetAcasa extends StatelessWidget {
                                 SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    'Caută o problemă…',
+                                    context.t.cautaProblema,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -611,7 +619,7 @@ class _AntetAcasa extends StatelessWidget {
                     if (onProblemaNoua != null) ...[
                       const SizedBox(width: 10),
                       Tooltip(
-                        message: 'Publică o problemă',
+                        message: context.t.publicaProblema,
                         child: Material(
                           color: cPrimar,
                           borderRadius: BorderRadius.circular(16),

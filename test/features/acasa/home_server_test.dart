@@ -98,7 +98,7 @@ void main() {
       tester,
       ProblemeFals(
         probleme,
-        eroare: const ProblemeException(MesajeProbleme.faraInternet),
+        eroare: ProblemeException(MesajeProbleme.faraInternet),
       ),
     );
     expect(

@@ -1,3 +1,5 @@
+import 'package:asistenta_casnica/core/limba/limba.dart';
+
 // Toate valorile pentru puncte și niveluri, într-un singur loc.
 
 /// Autorul unei soluții primește atâtea puncte când un utilizator îi dă
@@ -13,15 +15,19 @@ const puncteProblemaRezolvata = 5;
 /// nivel_reputatie din schema.sql (Bronze 0–499, Silver 500–1499, Gold 1500+);
 /// dacă se schimbă acolo, se schimbă și aici.
 enum Nivel {
-  bronze('Bronze', 0),
-  silver('Silver', 500),
-  gold('Gold', 1500);
-
-  final String denumire;
+  bronze(0),
+  silver(500),
+  gold(1500);
 
   /// Punctele de la care începe nivelul.
   final int prag;
-  const Nivel(this.denumire, this.prag);
+  const Nivel(this.prag);
+
+  String get denumire => switch (this) {
+    bronze => tx.nivelBronze,
+    silver => tx.nivelSilver,
+    gold => tx.nivelGold,
+  };
 
   /// Nivelul următor sau null pentru ultimul.
   Nivel? get urmatorul =>

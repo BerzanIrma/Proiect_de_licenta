@@ -4,6 +4,7 @@ import 'package:asistenta_casnica/core/widgets/animatii/fundal_plan.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/features/auth/widgets/auth_widgets.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Scheletul comun pentru ecranele de autentificare (login, cont nou,
 /// resetare parolă). Fiecare ecran dă doar titlul, formularul și subsolul.
@@ -251,17 +252,17 @@ class _Antet extends StatelessWidget {
     children: [
       cuInapoi ? const RoundBackButton() : const AppLogo(size: 52),
       const SizedBox(width: 12),
-      const Expanded(
+      Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Asistență casnică',
+              context.t.numeAplicatie,
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
             SizedBox(height: 2),
             Text(
-              'Comunitatea care repară',
+              context.t.sloganAplicatie,
               style: TextStyle(color: cTextFin, fontSize: 12.5),
             ),
           ],
@@ -357,7 +358,7 @@ class _PanouPrezentare extends StatelessWidget {
             color: Colors.white.withAlpha(14),
           ),
         ),
-        const Padding(
+        Padding(
           padding: EdgeInsets.all(40),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -367,7 +368,7 @@ class _PanouPrezentare extends StatelessWidget {
                   AppLogo(size: 52),
                   SizedBox(width: 14),
                   Text(
-                    'Asistență casnică',
+                    context.t.numeAplicatie,
                     style: TextStyle(
                       color: cPeGradient,
                       fontSize: 18,
@@ -378,7 +379,7 @@ class _PanouPrezentare extends StatelessWidget {
               ),
               Spacer(),
               Text(
-                'Casa ta,\nîn mâini bune.',
+                context.t.authEroulTitlu,
                 style: TextStyle(
                   color: cPeGradient,
                   fontSize: 44,
@@ -388,7 +389,7 @@ class _PanouPrezentare extends StatelessWidget {
               ),
               SizedBox(height: 14),
               Text(
-                'Descrie ce s-a stricat și primește sfaturi de la oameni care au trecut prin același lucru.',
+                context.t.authEroulDetaliu,
                 style: TextStyle(
                   color: cPeGradientFin,
                   fontSize: 16,
@@ -398,18 +399,18 @@ class _PanouPrezentare extends StatelessWidget {
               SizedBox(height: 32),
               _Avantaj(
                 Icons.edit_note_rounded,
-                'Descrie problema',
-                'Cu fotografii și grad de urgență',
+                context.t.authPas1Titlu,
+                context.t.authPas1Detaliu,
               ),
               _Avantaj(
                 Icons.forum_outlined,
-                'Primește soluții',
-                'De la membrii comunității',
+                context.t.authPas2Titlu,
+                context.t.authPas2Detaliu,
               ),
               _Avantaj(
                 Icons.workspace_premium_outlined,
-                'Câștigă reputație',
-                'Pentru fiecare sfat apreciat',
+                context.t.authPas3Titlu,
+                context.t.authPas3Detaliu,
               ),
             ],
           ),

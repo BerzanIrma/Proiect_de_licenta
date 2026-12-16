@@ -194,7 +194,7 @@ void main() {
       expect(find.text('Problema a fost salvată.'), findsOneWidget);
       expect(find.byTooltip('Elimină din salvate'), findsOneWidget);
 
-      await tester.pageBack();
+      await tester.tap(find.byType(BackButton).last);
       await asteapta(tester);
       await tester.tap(find.text('Salvate').last);
       await asteapta(tester);
@@ -216,7 +216,7 @@ void main() {
       await asteapta(tester);
       await tester.tap(find.byTooltip('Elimină din salvate'));
       await asteapta(tester);
-      await tester.pageBack();
+      await tester.tap(find.byType(BackButton).last);
       await asteapta(tester);
       expect(
         inSalvate(find.text('Nu ai salvat nicio publicație încă.')),

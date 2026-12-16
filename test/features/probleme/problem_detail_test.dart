@@ -140,7 +140,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton).last);
     await asteapta(tester);
     await aratainAcasa(tester, find.text('Soluționată'));
     expect(find.text('Soluționată'), findsOneWidget); // și pe cardul din Acasă

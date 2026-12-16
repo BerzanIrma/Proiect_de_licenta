@@ -116,7 +116,7 @@ void main() {
   });
 
   group('erori de administrare în română', () {
-    String mesaj(Object e) => traduceEroareaAdministrare(e).mesaj;
+    String mesaj(Object e) => mesajPentruEroareAdministrare(e).mesaj;
     PostgrestException pg(String code, [String m = 'x']) =>
         PostgrestException(message: m, code: code);
 
@@ -272,6 +272,8 @@ void main() {
     expect(find.text('Elena Rusu'), findsOneWidget);
     expect(find.text('Administrator'), findsOneWidget);
     expect(find.text('Bronze', skipOffstage: false), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('iesire_admin')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('iesire_admin')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('confirma_iesire_admin')));
@@ -503,7 +505,7 @@ void main() {
 
 /// Orice cerere eșuează ca fără internet.
 class _AdministrareFaraInternet extends AdministrareRepositoryLocal {
-  static Never _fara() => throw traduceEroareaAdministrare(
+  static Never _fara() => throw mesajPentruEroareAdministrare(
     const SocketException('Network is unreachable'),
   );
 

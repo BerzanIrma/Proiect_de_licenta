@@ -11,6 +11,7 @@ import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/features/probleme/problem_detail_screen.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Căutare în problemele publicate sau rezolvate: text (titlu și descriere,
 /// fără diferență între litere mari/mici și fără diacritice), plus filtre
@@ -82,9 +83,9 @@ class _SearchScreenState extends State<SearchScreen> {
       if (mounted) {
         setState(() {
           _eroare = true;
-          _textEroare = e is ProblemeException
-              ? '${e.mesaj} Trage în jos ca să reîncerci.'
-              : 'Problemele nu au putut fi încărcate. Trage în jos ca să reîncerci.';
+          _textEroare =
+              '${e is ProblemeException ? e.mesaj : tx.problemeNeincarcate} '
+              '${tx.trageReincearca}';
         });
       }
     }
@@ -132,8 +133,8 @@ class _SearchScreenState extends State<SearchScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text(
-          'Căutare',
+        title: Text(
+          context.t.navCautare,
           style: TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
@@ -150,12 +151,12 @@ class _SearchScreenState extends State<SearchScreen> {
               onChanged: (_) => setState(() {}),
               style: const TextStyle(fontSize: 16, color: cText),
               decoration: InputDecoration(
-                hintText: 'Caută o problemă…',
+                hintText: context.t.cautaProblema,
                 prefixIcon: const Icon(Icons.search, color: cTextFin),
                 suffixIcon: _text.text.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: 'Șterge textul',
+                        tooltip: context.t.stergeTextul,
                         icon: const Icon(Icons.close, color: cTextFin),
                         onPressed: () => setState(_text.clear),
                       ),
@@ -177,36 +178,36 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           _RandFiltre(
-            eticheta: 'Categorie',
+            eticheta: context.t.titluCategorie,
             optiuni: [
               _Optiune(
-                'Toate',
+                context.t.filtruToate,
                 _categorie == null,
                 () => setState(() => _categorie = null),
               ),
               for (final c in categorii)
                 _Optiune(
-                  c.denumire,
+                  c.nume,
                   _categorie == c.id,
                   () => setState(() => _categorie = c.id),
                 ),
             ],
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           _RandFiltre(
-            eticheta: 'Urgență',
+            eticheta: context.t.titluUrgenta,
             optiuni: [
               _Optiune(
-                'Toate',
+                context.t.filtruToate,
                 _urgenta == null,
                 () => setState(() => _urgenta = null),
               ),
-              for (final (u, t) in const [
-                (NivelUrgenta.scazut, 'Scăzută'),
-                (NivelUrgenta.mediu, 'Medie'),
-                (NivelUrgenta.ridicat, 'Ridicată'),
+              for (final (u, t) in [
+                (NivelUrgenta.scazut, context.t.urgentaScazutaScurt),
+                (NivelUrgenta.mediu, context.t.urgentaMedieScurt),
+                (NivelUrgenta.ridicat, context.t.urgentaRidicataScurt),
               ])
                 _Optiune(t, _urgenta == u, () => setState(() => _urgenta = u)),
             ],
@@ -219,11 +220,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      switch (rezultate.length) {
-                        1 => '1 rezultat',
-                        < 20 && final n => '$n rezultate',
-                        final n => '$n de rezultate',
-                      },
+                      context.t.numarRezultate(rezultate.length),
                       key: const Key('numar_rezultate'),
                       style: const TextStyle(color: cTextFin, fontSize: 13),
                     ),
@@ -231,8 +228,8 @@ class _SearchScreenState extends State<SearchScreen> {
                   if (_filtreActive)
                     TextButton(
                       onPressed: _reseteaza,
-                      child: const Text(
-                        'Resetează',
+                      child: Text(
+                        context.t.butonReseteaza,
                         style: TextStyle(color: cText),
                       ),
                     ),
@@ -262,9 +259,9 @@ class _SearchScreenState extends State<SearchScreen> {
                       ),
                     )
                   else if (rezultate.isEmpty)
-                    const StareGoala(
+                    StareGoala(
                       icon: Icons.search_off_rounded,
-                      text: 'Nu s-au găsit probleme pentru căutarea ta.',
+                      text: context.t.cautareGoala,
                     )
                   else
                     for (final (i, p) in rezultate.indexed)

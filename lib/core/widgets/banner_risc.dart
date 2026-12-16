@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'package:asistenta_casnica/core/limba/limba.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 
-const textRiscTitlu = 'Recomandăm un specialist pentru această problemă.';
-const textRiscActiune =
-    'Dacă există un pericol imediat, oprește activitatea nesigură (de exemplu, '
-    'întrerupe curentul sau gazul, dacă poți face asta în siguranță) și, după caz, '
-    'sună la 112.';
-const textRiscNota =
-    'Sfaturile membrilor nu sunt consultanță profesională. Lipsa acestui '
-    'avertisment nu garantează că situația e sigură.';
+String get textRiscTitlu => tx.riscTitlu;
+String get textRiscActiune => tx.riscActiune;
+String get textRiscNota => tx.riscNota;
 
 /// Bannerul roșu de risc. [compact] (pe carduri) arată doar titlul.
 class BannerRisc extends StatelessWidget {
@@ -26,7 +22,7 @@ class BannerRisc extends StatelessWidget {
           color: cRiscFundal,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Row(
+        child: Row(
           children: [
             Icon(Icons.warning_amber_rounded, color: cRisc, size: 18),
             SizedBox(width: 6),
@@ -55,7 +51,7 @@ class BannerRisc extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: cRisc.withAlpha(90)),
         ),
-        child: const Row(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(Icons.warning_amber_rounded, color: cRisc, size: 24),

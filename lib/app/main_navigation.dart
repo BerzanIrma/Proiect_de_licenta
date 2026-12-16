@@ -8,6 +8,7 @@ import 'package:asistenta_casnica/features/cautare/search_screen.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/bara_navigare.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Navigarea principală
 class MainNavigation extends StatefulWidget {
@@ -48,9 +49,8 @@ class _MainNavigationState extends State<MainNavigation> {
       _index = 0;
       _versiuneAcasa++;
     });
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Problema a fost publicată.')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(context.t.problemaPublicata)));
   }
 
   @override
@@ -75,20 +75,30 @@ class _MainNavigationState extends State<MainNavigation> {
         ),
         bottomNavigationBar: BaraNavigare(
           children: [
-            _buton(0, Icons.home_outlined, Icons.home_rounded, 'Acasă'),
-            _buton(1, Icons.search_rounded, Icons.search_rounded, 'Căutare'),
+            _buton(
+              0,
+              Icons.home_outlined,
+              Icons.home_rounded,
+              context.t.navAcasa,
+            ),
+            _buton(
+              1,
+              Icons.search_rounded,
+              Icons.search_rounded,
+              context.t.navCautare,
+            ),
             _ButonPlus(onTap: _problemaNoua),
             _buton(
               2,
               Icons.bookmark_outline_rounded,
               Icons.bookmark_rounded,
-              'Salvate',
+              context.t.navSalvate,
             ),
             _buton(
               3,
               Icons.person_outline_rounded,
               Icons.person_rounded,
-              'Profil',
+              context.t.navProfil,
             ),
           ],
         ),
@@ -115,10 +125,10 @@ class _ButonPlus extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 6),
     child: Tooltip(
-      message: 'Problemă nouă',
+      message: context.t.problemaNoua,
       child: Semantics(
         button: true,
-        label: 'Problemă nouă',
+        label: context.t.problemaNoua,
         excludeSemantics: true,
         child: GestureDetector(
           onTap: onTap,

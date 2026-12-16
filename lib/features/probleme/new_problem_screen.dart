@@ -15,6 +15,7 @@ import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/features/probleme/problem_detail_screen.dart';
 import 'package:asistenta_casnica/features/probleme/widgets/formular_widgets.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Regulile pentru câmpurile formularului „Problemă nouă”.
 class ValidariProblema {
@@ -24,24 +25,24 @@ class ValidariProblema {
 
   static String? titlu(String? v) {
     final n = v?.trim().length ?? 0;
-    if (n == 0) return 'Scrie un titlu.';
+    if (n == 0) return tx.validareTitluGol;
     if (n < titluMin) {
-      return 'Titlul trebuie să aibă cel puțin $titluMin caractere.';
+      return tx.validareTitluMin(titluMin);
     }
     if (n > titluMax) {
-      return 'Titlul poate avea cel mult $titluMax de caractere.';
+      return tx.validareTitluMax(titluMax);
     }
     return null;
   }
 
   static String? descriere(String? v) {
     final n = v?.trim().length ?? 0;
-    if (n == 0) return 'Descrie problema.';
+    if (n == 0) return tx.validareDescriereGoala;
     if (n < descriereMin) {
-      return 'Descrierea trebuie să aibă cel puțin $descriereMin de caractere.';
+      return tx.validareDescriereMin(descriereMin);
     }
     if (n > descriereMax) {
-      return 'Descrierea poate avea cel mult $descriereMax de caractere.';
+      return tx.validareDescriereMax(descriereMax);
     }
     return null;
   }
@@ -196,12 +197,12 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined, color: cPrimar),
-              title: const Text('Fă o poză'),
+              title: Text(context.t.faPoza),
               onTap: () => Navigator.pop(ctx, 'camera'),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined, color: cPrimar),
-              title: const Text('Alege din galerie'),
+              title: Text(context.t.alegeDinGalerie),
               onTap: () => Navigator.pop(ctx, 'galerie'),
             ),
             const SizedBox(height: 8),
@@ -234,39 +235,29 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
       final libere = _locuriLibere;
       setState(() => _fotografii.addAll(noi.take(libere)));
       if (noi.length > libere) {
-        _mesaj(
-          'Poți atașa cel mult ${ValidariProblema.fotografiiMax} fotografii. '
-          'Am păstrat primele $libere.',
-        );
+        _mesaj(tx.fotografiiPastrate(ValidariProblema.fotografiiMax, libere));
       }
     } on AccesRefuzatException catch (e) {
       if (!mounted) return;
       if (e.camera) {
         _mesaj(
-          'Aplicația nu are acces la cameră. Poți alege o fotografie din '
-          'galerie sau poți permite accesul la cameră din Setări.',
+          tx.faraAccesCamera,
           actiune: SnackBarAction(
-            label: 'Alege din galerie',
+            label: tx.alegeDinGalerie,
             textColor: cPrimar,
             onPressed: _alegeDinGalerie,
           ),
         );
       } else {
-        _mesaj(
-          'Aplicația nu are acces la galerie. Poți permite accesul din Setări '
-          'sau poți face o poză cu camera.',
-        );
+        _mesaj(tx.faraAccesGalerie);
       }
     } on NuEsteImagineException {
       if (mounted) {
-        _mesaj(
-          'Fișierul ales nu este o imagine. '
-          'Alege o fotografie (JPG, PNG sau HEIC).',
-        );
+        _mesaj(tx.nuEsteImagine);
       }
     } catch (_) {
       if (mounted) {
-        _mesaj('Fotografia nu a putut fi adăugată. Încearcă din nou.');
+        _mesaj(tx.fotografieNeadaugata);
       }
     }
   }
@@ -315,11 +306,7 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
       if (!mounted) return;
       setState(() => _seSalveaza = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            mesajEroare(e, 'Problema nu a putut fi salvată. Încearcă din nou.'),
-          ),
-        ),
+        SnackBar(content: Text(mesajEroare(e, context.t.problemaNesalvata))),
       );
     }
   }
@@ -330,7 +317,7 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(
-            _modificare ? 'Modifică problema' : 'Problemă nouă',
+            _modificare ? context.t.modificaProblema : context.t.problemaNoua,
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
@@ -348,8 +335,8 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
                 const SizedBox(height: 16),
                 CardSectiune(
                   numar: 1,
-                  titlu: 'Titlu',
-                  indiciu: 'Pe scurt: ce s-a stricat și unde.',
+                  titlu: context.t.campTitlu,
+                  indiciu: context.t.campTitluIndiciu,
                   complet: _titluBun,
                   child: TextFormField(
                     key: const Key('titlu'),
@@ -360,15 +347,13 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
                     textInputAction: TextInputAction.next,
                     textCapitalization: TextCapitalization.sentences,
                     style: const TextStyle(fontSize: 16, color: cText),
-                    decoration: _decoratie(
-                      'Ex.: Robinetul din bucătărie picură',
-                    ),
+                    decoration: _decoratie(context.t.exempluTitlu),
                   ),
                 ),
                 CardSectiune(
                   numar: 2,
-                  titlu: 'Descriere',
-                  indiciu: 'Ce se întâmplă, de când și ce ai încercat deja.',
+                  titlu: context.t.campDescriere,
+                  indiciu: context.t.campDescriereIndiciu,
                   complet: _descriereBuna,
                   child: TextFormField(
                     key: const Key('descriere'),
@@ -385,10 +370,7 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
                       color: cText,
                       height: 1.4,
                     ),
-                    decoration: _decoratie(
-                      'Ex.: Picură de ieri seară, chiar și cu robinetul strâns tare. '
-                      'Am verificat garnitura…',
-                    ),
+                    decoration: _decoratie(context.t.exempluDescriere),
                   ),
                 ),
                 if (areRisc(_titlu.text, _descriere.text)) ...[
@@ -410,11 +392,11 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
                 ),
                 CardSectiune(
                   numar: 3,
-                  titlu: 'Categorie',
+                  titlu: context.t.titluCategorie,
                   complet: _categorie != null,
                   child: FormField<String>(
                     validator: (_) =>
-                        _categorie == null ? 'Alege o categorie.' : null,
+                        _categorie == null ? context.t.validareCategorie : null,
                     builder: (stare) => CuEroare(
                       eroare: stare.errorText,
                       child: Column(
@@ -423,7 +405,7 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
                           if (_sugestie != null && _categorieAleasa == null)
                             Container(
                               margin: const EdgeInsets.only(bottom: 12),
-                              padding: const EdgeInsets.symmetric(
+                              padding: EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 10,
                               ),
@@ -431,7 +413,7 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
                                 color: cPrimarFin.withAlpha(160),
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              child: const Row(
+                              child: Row(
                                 children: [
                                   Icon(
                                     Icons.auto_awesome,
@@ -441,7 +423,7 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
                                   SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      'Am sugerat o categorie după text. Poți alege alta.',
+                                      context.t.categorieSugerata,
                                       style: TextStyle(
                                         fontSize: 13,
                                         height: 1.3,
@@ -463,7 +445,7 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
                                     SizedBox(
                                       width: latime,
                                       child: PlacaCategorie(
-                                        text: cat.denumire,
+                                        text: cat.nume,
                                         icon: iconitaCategorie(cat.id),
                                         selectata: _categorie == cat.id,
                                         sugerata:
@@ -488,38 +470,37 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
                 ),
                 CardSectiune(
                   numar: 4,
-                  titlu: 'Urgență',
-                  indiciu: 'Cât de repede ai nevoie de ajutor?',
+                  titlu: context.t.titluUrgenta,
+                  indiciu: context.t.urgentaIntrebare,
                   complet: _urgenta != null,
                   child: FormField<NivelUrgenta>(
                     validator: (_) =>
-                        _urgenta == null ? 'Alege nivelul de urgență.' : null,
+                        _urgenta == null ? context.t.validareUrgenta : null,
                     builder: (stare) => CuEroare(
                       eroare: stare.errorText,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          for (final (i, (u, text, descriere, culoare))
-                              in const [
-                                (
-                                  NivelUrgenta.scazut,
-                                  'Scăzută',
-                                  'Poate aștepta',
-                                  cVerde,
-                                ),
-                                (
-                                  NivelUrgenta.mediu,
-                                  'Medie',
-                                  'În câteva zile',
-                                  cPortocaliu,
-                                ),
-                                (
-                                  NivelUrgenta.ridicat,
-                                  'Ridicată',
-                                  'Cât mai repede',
-                                  cRisc,
-                                ),
-                              ].indexed) ...[
+                          for (final (i, (u, text, descriere, culoare)) in [
+                            (
+                              NivelUrgenta.scazut,
+                              context.t.urgentaScazutaScurt,
+                              context.t.urgentaScazutaDetaliu,
+                              cVerde,
+                            ),
+                            (
+                              NivelUrgenta.mediu,
+                              context.t.urgentaMedieScurt,
+                              context.t.urgentaMedieDetaliu,
+                              cPortocaliu,
+                            ),
+                            (
+                              NivelUrgenta.ridicat,
+                              context.t.urgentaRidicataScurt,
+                              context.t.urgentaRidicataDetaliu,
+                              cRisc,
+                            ),
+                          ].indexed) ...[
                             if (i > 0) const SizedBox(width: 8),
                             Expanded(
                               child: PlacaUrgenta(
@@ -541,11 +522,14 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
                 ),
                 CardSectiune(
                   numar: 5,
-                  titlu: 'Fotografii (opțional)',
-                  indiciu: 'O poză clară ajută mult la găsirea soluției.',
+                  titlu: context.t.fotografiiOptional,
+                  indiciu: context.t.fotografiiIndiciu,
                   complet: _fotografii.isNotEmpty,
                   dreapta: Text(
-                    '${_fotografii.length} din ${ValidariProblema.fotografiiMax}',
+                    context.t.xDinY(
+                      _fotografii.length,
+                      ValidariProblema.fotografiiMax,
+                    ),
                     key: const Key('contor_fotografii'),
                     style: const TextStyle(color: cTextFin, fontSize: 13),
                   ),
@@ -608,7 +592,9 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
                         _modificare ? Icons.save_outlined : Icons.send_rounded,
                       ),
                 label: Text(
-                  _modificare ? 'Salvează modificările' : 'Publică problema',
+                  _modificare
+                      ? context.t.salveazaModificarile
+                      : context.t.publicaProblemaButon,
                   style: const TextStyle(fontSize: 16),
                 ),
               ),

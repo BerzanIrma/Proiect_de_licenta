@@ -10,33 +10,29 @@ import 'package:asistenta_casnica/data/repositories/fotografii_supabase.dart';
 import 'package:asistenta_casnica/data/repositories/probleme_repository_supabase.dart';
 import 'package:asistenta_casnica/data/repositories/raportari_conversii.dart';
 import 'package:asistenta_casnica/data/repositories/solutii_repository_supabase.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Mesajele de eroare pentru administrare.
 abstract final class MesajeAdministrare {
-  static const faraInternet =
-      'Nu există conexiune la internet. Verifică rețeaua și încearcă din nou.';
-  static const faraDrept = 'Doar administratorul poate face această acțiune.';
-  static const sesiuneExpirata =
-      'Sesiunea a expirat. Deconectează-te și autentifică-te din nou.';
-  static const serverNepregatit =
-      'Baza de date nu este pregătită pentru administrare. Rulează '
-      'supabase/administrare.sql.';
-  static const server =
-      'Serverul nu a putut procesa cererea. Încearcă din nou.';
-  static const necunoscuta = 'A apărut o eroare. Încearcă din nou.';
+  static String get faraInternet => tx.eroareFaraInternet;
+  static String get faraDrept => tx.eroareDoarAdmin;
+  static String get sesiuneExpirata => tx.eroareSesiuneExpirata;
+  static String get serverNepregatit => tx.eroareAdminNepregatit;
+  static String get server => tx.eroareServer;
+  static String get necunoscuta => tx.eroareNecunoscuta;
 }
 
 const limitaAdministrare = Duration(seconds: 20);
 
-/// Traduce o eroare de la Supabase sau de rețea într-o
+/// Transformă o eroare de la Supabase sau de rețea într-o
 /// [AdministrareException] cu mesaj în română.
-AdministrareException traduceEroareaAdministrare(Object e) {
+AdministrareException mesajPentruEroareAdministrare(Object e) {
   if (e is AdministrareException) return e;
   if (e is SocketException ||
       e is TimeoutException ||
       e.toString().contains('ClientException') ||
       e.toString().contains('Failed host lookup')) {
-    return const AdministrareException(MesajeAdministrare.faraInternet);
+    return AdministrareException(MesajeAdministrare.faraInternet);
   }
   if (e is sb.PostgrestException) {
     final mesaj = switch (e.code) {
@@ -54,12 +50,12 @@ AdministrareException traduceEroareaAdministrare(Object e) {
     };
     if (mesaj != null) return AdministrareException(mesaj);
     debugPrint(
-      'Eroare Supabase netradusă (administrare): ${e.code} ${e.message}',
+      'Eroare Supabase necunoscută (administrare): ${e.code} ${e.message}',
     );
-    return const AdministrareException(MesajeAdministrare.server);
+    return AdministrareException(MesajeAdministrare.server);
   }
-  debugPrint('Eroare netradusă (administrare): $e');
-  return const AdministrareException(MesajeAdministrare.necunoscuta);
+  debugPrint('Eroare necunoscută (administrare): $e');
+  return AdministrareException(MesajeAdministrare.necunoscuta);
 }
 
 /// O problemă din rândul „probleme”, cu starea reală (nu „eliminată” pentru
@@ -93,13 +89,12 @@ class AdministrareRepositorySupabase implements AdministrareRepository {
     try {
       return await operatie().timeout(limitaAdministrare);
     } catch (e) {
-      throw traduceEroareaAdministrare(e);
+      throw mesajPentruEroareAdministrare(e);
     }
   }
 
   static int _id(String id) =>
-      int.tryParse(id) ??
-      (throw const AdministrareException('Conținutul nu mai există.'));
+      int.tryParse(id) ?? (throw AdministrareException(tx.eroareContinutLipsa));
 
   static String _verificaMotiv(String motiv) {
     final eroare = MotivDecizie.valideaza(motiv);
@@ -124,7 +119,7 @@ class AdministrareRepositorySupabase implements AdministrareRepository {
             .eq('id', _id(idContinut))
             .maybeSingle();
         if (r == null) {
-          throw const AdministrareException('Soluția nu mai există.');
+          throw AdministrareException(tx.eroareSolutieLipsa);
         }
         return (r['id_problema'] as num).toInt();
       case TipContinut.comentariu:
@@ -135,7 +130,7 @@ class AdministrareRepositorySupabase implements AdministrareRepository {
             .maybeSingle();
         final id = (r?['solutii'] as Map?)?['id_problema'] as num?;
         if (id == null) {
-          throw const AdministrareException('Comentariul nu mai există.');
+          throw AdministrareException(tx.eroareComentariuLipsa);
         }
         return id.toInt();
     }
@@ -151,7 +146,7 @@ class AdministrareRepositorySupabase implements AdministrareRepository {
             .eq('id', idProblema)
             .maybeSingle();
         if (p == null) {
-          throw const AdministrareException('Problema nu mai există.');
+          throw AdministrareException(tx.eroareProblemaLipsa);
         }
         final solutii =
             (await _client

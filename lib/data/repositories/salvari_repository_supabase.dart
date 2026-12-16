@@ -5,23 +5,18 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import 'package:asistenta_casnica/data/repositories/salvari_repository.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Mesajele de eroare pentru salvări.
 abstract final class MesajeSalvari {
-  static const faraInternet =
-      'Nu există conexiune la internet. Verifică rețeaua și încearcă din nou.';
-  static const neautentificat =
-      'Trebuie să fii autentificat ca să salvezi probleme. Conectează-te din nou.';
-  static const sesiuneExpirata =
-      'Sesiunea a expirat. Deconectează-te și autentifică-te din nou.';
-  static const faraDrept =
-      'Nu poți salva această problemă. Poate a fost ascunsă sau ștearsă.';
-  static const problemaLipsa = 'Problema nu mai există.';
-  static const serverNepregatit =
-      'Baza de date nu este pregătită pentru salvări. Încearcă mai târziu.';
-  static const server =
-      'Serverul nu a putut procesa cererea. Încearcă din nou.';
-  static const necunoscuta = 'A apărut o eroare. Încearcă din nou.';
+  static String get faraInternet => tx.eroareFaraInternet;
+  static String get neautentificat => tx.eroareNeautentificatSalvari;
+  static String get sesiuneExpirata => tx.eroareSesiuneExpirata;
+  static String get faraDrept => tx.eroareSalvareInterzisa;
+  static String get problemaLipsa => tx.eroareProblemaLipsa;
+  static String get serverNepregatit => tx.eroareSalvariNepregatit;
+  static String get server => tx.eroareServer;
+  static String get necunoscuta => tx.eroareNecunoscuta;
 }
 
 /// Cât așteptăm un răspuns de la server.
@@ -38,14 +33,14 @@ List<String> problemeSalvateDinRanduri(List<Map<String, dynamic>> randuri) {
   return [for (final r in l) '${r['id_problema']}'];
 }
 
-/// Traduce o eroare de la Supabase sau de rețea într-o [SalvariException].
-SalvariException traduceEroareaSalvari(Object e) {
+/// Transformă o eroare de la Supabase sau de rețea într-o [SalvariException].
+SalvariException mesajPentruEroareSalvari(Object e) {
   if (e is SalvariException) return e;
   if (e is SocketException ||
       e is TimeoutException ||
       e.toString().contains('ClientException') ||
       e.toString().contains('Failed host lookup')) {
-    return const SalvariException(MesajeSalvari.faraInternet);
+    return SalvariException(MesajeSalvari.faraInternet);
   }
   if (e is sb.PostgrestException) {
     final mesaj = switch (e.code) {
@@ -58,11 +53,11 @@ SalvariException traduceEroareaSalvari(Object e) {
       _ => null,
     };
     if (mesaj != null) return SalvariException(mesaj);
-    debugPrint('Eroare Supabase netradusă (salvări): ${e.code} ${e.message}');
-    return const SalvariException(MesajeSalvari.server);
+    debugPrint('Eroare Supabase necunoscută (salvări): ${e.code} ${e.message}');
+    return SalvariException(MesajeSalvari.server);
   }
-  debugPrint('Eroare netradusă (salvări): $e');
-  return const SalvariException(MesajeSalvari.necunoscuta);
+  debugPrint('Eroare necunoscută (salvări): $e');
+  return SalvariException(MesajeSalvari.necunoscuta);
 }
 
 /// Salvările din tabelul „salvari”. Politicile din schema.sql
@@ -79,7 +74,7 @@ class SalvariRepositorySupabase implements SalvariRepository {
   String get _idUtilizator {
     final id = _client.auth.currentUser?.id;
     if (id == null) {
-      throw const SalvariException(MesajeSalvari.neautentificat);
+      throw SalvariException(MesajeSalvari.neautentificat);
     }
     return id;
   }
@@ -88,7 +83,7 @@ class SalvariRepositorySupabase implements SalvariRepository {
     try {
       return await operatie().timeout(limitaSalvari);
     } catch (e) {
-      throw traduceEroareaSalvari(e);
+      throw mesajPentruEroareSalvari(e);
     }
   }
 
@@ -121,7 +116,7 @@ class SalvariRepositorySupabase implements SalvariRepository {
       _ruleaza(() async {
         final id = _id(idProblema);
         if (id == null) {
-          throw const SalvariException(MesajeSalvari.problemaLipsa);
+          throw SalvariException(MesajeSalvari.problemaLipsa);
         }
         try {
           await _tabel.insert({

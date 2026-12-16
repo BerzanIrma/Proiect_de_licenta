@@ -10,6 +10,7 @@ import 'package:asistenta_casnica/core/utils/id_nou.dart';
 import 'package:asistenta_casnica/data/repositories/probleme_repository_supabase.dart';
 import 'package:asistenta_casnica/data/repositories/recompense_repository.dart';
 import 'package:asistenta_casnica/data/servicii/supabase_conexiune.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 class ProblemaNegasitaException implements Exception {
   final String id;
@@ -35,7 +36,7 @@ String mesajEroare(Object e, String implicit) =>
 class RaportareDuplicataException implements Exception {
   const RaportareDuplicataException();
   @override
-  String toString() => 'Ai raportat deja acest conținut.';
+  String toString() => tx.raportareDejaContinut;
 }
 
 /// Problemele, fotografiile lor și raportările. Ecranele folosesc doar

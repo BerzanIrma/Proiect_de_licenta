@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import 'package:asistenta_casnica/core/utils/id_nou.dart';
 import 'package:asistenta_casnica/data/servicii/compresie_fotografii.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Bucket-ul Storage cu fotografiile problemelor (vezi poze_storage.sql).
 const bucketFotografii = 'poze-probleme';
@@ -23,7 +24,7 @@ String caleNouaFotografie(String idUtilizator) =>
 bool esteCaleDinStorage(String cale) =>
     !cale.startsWith('/') && !cale.contains(':\\') && !cale.startsWith('file:');
 
-/// Mesajul în română pentru o eroare Storage, sau null dacă nu o cunoaștem.
+/// Mesajul în limba interfeței pentru o eroare Storage, sau null dacă nu o cunoaștem.
 String? mesajEroareStorage(sb.StorageException e) {
   final text = '${e.message} ${e.error ?? ''}'.toLowerCase();
   if (e.statusCode == '413' ||
@@ -32,17 +33,16 @@ String? mesajEroareStorage(sb.StorageException e) {
     return LimiteFotografii.preaMare;
   }
   if (e.statusCode == '415' || text.contains('mime type')) {
-    return 'Sunt permise doar imagini JPEG, PNG sau WebP.';
+    return tx.fotografieDoarImagini;
   }
   if (text.contains('bucket not found')) {
-    return 'Spațiul pentru fotografii nu este pregătit pe server. '
-        'Încearcă mai târziu.';
+    return tx.fotografiiNepregatit;
   }
   if (e.statusCode == '401' || text.contains('jwt')) {
-    return 'Sesiunea a expirat. Deconectează-te și autentifică-te din nou.';
+    return tx.eroareSesiuneExpirata;
   }
   if (e.statusCode == '403' || text.contains('row-level security')) {
-    return 'Nu ai dreptul să încarci această fotografie.';
+    return tx.fotografieFaraDrept;
   }
   return null;
 }

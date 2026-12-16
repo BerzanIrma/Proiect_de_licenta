@@ -39,7 +39,7 @@ class SolutiiFaraInternet extends SolutiiRepositoryLocal {
   @override
   Future<List<Solutie>> solutiiPentru(String idProblema) async {
     if (!conectat) {
-      throw traduceEroareaSolutii(const SocketException('Network is down'));
+      throw mesajPentruEroareSolutii(const SocketException('Network is down'));
     }
     return super.solutiiPentru(idProblema);
   }
@@ -139,7 +139,7 @@ void main() {
   });
 
   group('erori în română', () {
-    String mesaj(Object e) => mesajSolutii(traduceEroareaSolutii(e), '?');
+    String mesaj(Object e) => mesajSolutii(mesajPentruEroareSolutii(e), '?');
 
     PostgrestException pg(String code, [String message = 'x']) =>
         PostgrestException(message: message, code: code);
@@ -155,7 +155,7 @@ void main() {
 
     test('a doua evaluare a aceleiași soluții', () {
       expect(
-        traduceEroareaSolutii(pg('23505')),
+        mesajPentruEroareSolutii(pg('23505')),
         isA<EvaluareExistentaException>(),
       );
       expect(
@@ -183,7 +183,7 @@ void main() {
 
     test('excepțiile aplicației trec neschimbate', () {
       const e = TextInvalidException('Scrie o soluție.');
-      expect(traduceEroareaSolutii(e), same(e));
+      expect(mesajPentruEroareSolutii(e), same(e));
       expect(mesaj(const VotPropriuException()), isNot('?'));
     });
   });

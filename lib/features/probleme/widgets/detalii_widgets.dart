@@ -8,6 +8,8 @@ import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/core/widgets/imagine_fotografie.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
+import 'package:asistenta_casnica/core/widgets/text_traductibil.dart';
 
 // Componentele vizuale ale paginii de detalii a unei probleme.
 
@@ -109,7 +111,8 @@ class CardDetaliiProblema extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  categoriaDupaId(p.idCategorie)?.denumire ?? 'Fără categorie',
+                  categoriaDupaId(p.idCategorie)?.nume ??
+                      context.t.faraCategorie,
                   style: const TextStyle(
                     color: cTextFin,
                     fontSize: 14,
@@ -146,6 +149,11 @@ class CardDetaliiProblema extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(p.descriere, style: const TextStyle(fontSize: 15, height: 1.5)),
+          // Titlul și descrierea, traduse împreună, la cerere.
+          TraducereLaCerere(
+            key: ValueKey('traducere-problema-${p.id}'),
+            text: '${p.titlu}\n\n${p.descriere}',
+          ),
           const SizedBox(height: 18),
           Divider(height: 1, color: cTextFin.withAlpha(50)),
           const SizedBox(height: 14),
@@ -164,7 +172,7 @@ class CardDetaliiProblema extends StatelessWidget {
                     ),
                     if (p.dataPublicarii != null)
                       Text(
-                        'Publicată pe ${dataInRomana(p.dataPublicarii!)}',
+                        context.t.publicataPe(dataInRomana(p.dataPublicarii!)),
                         style: const TextStyle(color: cTextFin, fontSize: 13),
                       ),
                   ],
@@ -214,7 +222,7 @@ class BaraPropunere extends StatelessWidget {
             Expanded(
               child: Semantics(
                 button: true,
-                label: 'Propune o soluție',
+                label: context.t.propuneSolutie,
                 excludeSemantics: true,
                 child: Material(
                   color: Colors.white,
@@ -223,13 +231,13 @@ class BaraPropunere extends StatelessWidget {
                     key: const Key('bara_propunere'),
                     borderRadius: BorderRadius.circular(24),
                     onTap: onTap,
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.fromLTRB(18, 8, 6, 8),
                       child: Row(
                         children: [
                           Expanded(
                             child: Text(
-                              'Propune o soluție…',
+                              context.t.propuneSolutieIndiciu,
                               style: TextStyle(color: cTextFin, fontSize: 15),
                             ),
                           ),
@@ -305,11 +313,11 @@ class _GalerieFotografiiState extends State<GalerieFotografii> {
       foregroundColor: Colors.white,
       leading: IconButton(
         icon: const Icon(Icons.close),
-        tooltip: 'Închide',
+        tooltip: context.t.butonInchide,
         onPressed: () => Navigator.of(context).pop(),
       ),
       title: Text(
-        '${_curenta + 1} din ${widget.fisiere.length}',
+        context.t.xDinY(_curenta + 1, widget.fisiere.length),
         style: const TextStyle(color: Colors.white, fontSize: 16),
       ),
     ),

@@ -12,6 +12,7 @@ import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
 import 'package:asistenta_casnica/data/repositories/raportari_conversii.dart';
 import 'package:asistenta_casnica/data/repositories/solutii_repository.dart';
 import 'package:asistenta_casnica/data/servicii/supabase_conexiune.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// O operație de administrare a eșuat; [mesaj] e gata de afișat.
 class AdministrareException implements Exception {
@@ -32,9 +33,9 @@ abstract final class MotivDecizie {
 
   static String? valideaza(String? v) {
     final n = v?.trim().length ?? 0;
-    if (n == 0) return 'Scrie motivul deciziei.';
-    if (n < minim) return 'Motivul trebuie să aibă cel puțin $minim caractere.';
-    if (n > maxim) return 'Motivul poate avea cel mult $maxim de caractere.';
+    if (n == 0) return tx.validareMotivGol;
+    if (n < minim) return tx.validareMotivMin(minim);
+    if (n > maxim) return tx.validareMotivMax(maxim);
     return null;
   }
 }
@@ -165,7 +166,7 @@ class AdministrareRepositoryLocal implements AdministrareRepository {
 
   Future<Problema> _problema(String id) async =>
       (await _probleme.toate()).where((p) => p.id == id).firstOrNull ??
-      (throw const AdministrareException('Problema nu mai există.'));
+      (throw AdministrareException(tx.eroareProblemaLipsa));
 
   @override
   Future<List<Raportare>> raportari() async =>
@@ -183,14 +184,14 @@ class AdministrareRepositoryLocal implements AdministrareRepository {
       case TipContinut.solutie:
         final s = await _solutii.solutieDupaId(idContinut);
         if (s == null) {
-          throw const AdministrareException('Soluția nu mai există.');
+          throw AdministrareException(tx.eroareSolutieLipsa);
         }
         idProblema = s.idProblema;
       case TipContinut.comentariu:
         final c = await _solutii.comentariuDupaId(idContinut);
         final s = c == null ? null : await _solutii.solutieDupaId(c.idSolutie);
         if (s == null) {
-          throw const AdministrareException('Comentariul nu mai există.');
+          throw AdministrareException(tx.eroareComentariuLipsa);
         }
         idProblema = s.idProblema;
     }
@@ -211,9 +212,9 @@ class AdministrareRepositoryLocal implements AdministrareRepository {
     final r = (await _probleme.raportari())
         .where((x) => x.id == idRaportare)
         .firstOrNull;
-    if (r == null) throw const AdministrareException('Raportarea nu există.');
+    if (r == null) throw AdministrareException(tx.eroareRaportareLipsa);
     if (r.stare.rezolvata) {
-      throw const AdministrareException('Raportarea a fost deja rezolvată.');
+      throw AdministrareException(tx.eroareRaportareRezolvata);
     }
     if (decizie != DecizieModerare.pastrata) {
       switch (r.tip) {

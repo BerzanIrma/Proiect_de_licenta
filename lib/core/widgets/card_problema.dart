@@ -6,6 +6,7 @@ import 'package:asistenta_casnica/data/categorii.dart';
 import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/core/utils/etichete.dart';
 import 'package:asistenta_casnica/core/utils/risc.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 
@@ -63,7 +64,8 @@ class CardProblema extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      (categorie?.denumire ?? 'Fără categorie').toUpperCase(),
+                      (categorie?.nume ?? context.t.faraCategorie)
+                          .toUpperCase(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -97,9 +99,9 @@ class CardProblema extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (rezolvata)
-                const Pill('Soluționată', bg: cVerdeFundal, fg: cVerde),
+                Pill(tx.stareRezolvata, bg: cVerdeFundal, fg: cVerde),
               if (problema.stare == StareProblema.inCompletare)
-                const Pill('În completare', bg: cAtentieFundal, fg: cAtentie),
+                Pill(tx.stareInCompletare, bg: cAtentieFundal, fg: cAtentie),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
@@ -142,10 +144,5 @@ class CardProblema extends StatelessWidget {
     );
   }
 
-  static String _textSolutii(int n) => switch (n) {
-    0 => 'Nicio soluție',
-    1 => '1 soluție',
-    < 20 => '$n soluții',
-    _ => '$n de soluții',
-  };
+  static String _textSolutii(int n) => tx.numarSolutii(n);
 }

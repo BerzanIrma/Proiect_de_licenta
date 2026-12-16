@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Fotografia nu a putut fi pregătită pentru încărcare; [mesaj] e în română.
 class FotografieException implements Exception {
@@ -21,10 +22,8 @@ abstract final class LimiteFotografii {
   /// Cel mult atâtea fotografii pe problemă (trigger-ul limita_imagini).
   static const numarMaxim = 5;
 
-  static const preaMare =
-      'Fotografia e prea mare (cel mult 5 MB). Alege altă fotografie.';
-  static const invalida =
-      'Fotografia nu a putut fi citită. Alege o imagine JPEG, PNG sau WebP.';
+  static String get preaMare => tx.fotografiePreaMare;
+  static String get invalida => tx.fotografieInvalida;
 }
 
 /// Latura scurtă pe care o cerem compresorului, ca latura lungă să fie cel
@@ -59,13 +58,13 @@ class CompresorFotografii {
       );
     } catch (e) {
       debugPrint('Compresia fotografiei a eșuat: $e');
-      throw const FotografieException(LimiteFotografii.invalida);
+      throw FotografieException(LimiteFotografii.invalida);
     }
     if (rezultat == null || rezultat.isEmpty) {
-      throw const FotografieException(LimiteFotografii.invalida);
+      throw FotografieException(LimiteFotografii.invalida);
     }
     if (rezultat.length > LimiteFotografii.octetiMaxim) {
-      throw const FotografieException(LimiteFotografii.preaMare);
+      throw FotografieException(LimiteFotografii.preaMare);
     }
     return rezultat;
   }

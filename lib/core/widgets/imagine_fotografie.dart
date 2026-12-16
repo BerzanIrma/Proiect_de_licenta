@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'package:asistenta_casnica/core/tema/tema.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// O fotografie dintr-o adresă web (Supabase Storage) sau dintr-un fișier de
 /// pe telefon. Cât se încarcă arată un indicator; dacă nu se poate afișa
@@ -29,7 +30,7 @@ class ImagineFotografie extends StatelessWidget {
       sursa.startsWith('http://') || sursa.startsWith('https://');
 
   Widget _eroare(BuildContext context, Object _, StackTrace? _) => Tooltip(
-    message: 'Fotografia nu poate fi afișată. Verifică internetul.',
+    message: context.t.fotografieIndisponibila,
     child: Container(
       width: latime ?? 120,
       height: inaltime ?? 120,

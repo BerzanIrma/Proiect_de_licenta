@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:asistenta_casnica/core/widgets/selector_limba.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/features/auth/widgets/auth_layout.dart';
 import 'package:asistenta_casnica/features/auth/auth_service.dart';
 import 'package:asistenta_casnica/features/auth/widgets/auth_widgets.dart';
 import 'package:asistenta_casnica/features/auth/forgot_password_screen.dart';
 import 'package:asistenta_casnica/features/auth/register_screen.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -47,10 +49,10 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthLayout(
-      eticheta: 'Bine ai revenit',
-      titlu: 'Intră în contul tău',
+      eticheta: context.t.loginTitlu,
+      titlu: context.t.loginSubtitlu,
       centrat: true,
-      subtitlu: 'Problemele din casă se rezolvă mai ușor împreună.',
+      subtitlu: context.t.loginDetaliu,
       formular: Form(
         key: _form,
         child: AutofillGroup(
@@ -58,8 +60,8 @@ class _LoginScreenState extends State<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AuthField(
-                label: 'Email',
-                hint: 'nume@exemplu.md',
+                label: context.t.campEmail,
+                hint: context.t.exempluEmail,
                 icon: Icons.mail_outline_rounded,
                 controller: _email,
                 validator: Validari.email,
@@ -69,13 +71,14 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 18),
               AuthField(
-                label: 'Parolă',
-                hint: 'Parola ta',
+                label: context.t.campParola,
+                hint: context.t.campParolaIndiciu,
                 icon: Icons.lock_outline_rounded,
                 controller: _parola,
                 password: true,
-                validator: (v) =>
-                    (v == null || v.isEmpty) ? 'Introdu parola' : null,
+                validator: (v) => (v == null || v.isEmpty)
+                    ? context.t.validareParolaGoala
+                    : null,
                 textInputAction: TextInputAction.done,
                 autofillHints: const [AutofillHints.password],
                 onSubmitted: _trimite,
@@ -87,13 +90,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     ForgotPasswordScreen(emailInitial: _email.text),
                   ),
                   style: TextButton.styleFrom(foregroundColor: cTextFin),
-                  child: const Text('Ai uitat parola?'),
+                  child: Text(context.t.resetareIntrebare),
                 ),
               ),
               const SizedBox(height: 4),
               EroareAnimata(_eroare),
               PrimaryButton(
-                text: 'Autentificare',
+                text: context.t.loginButon,
                 loading: _seIncarca,
                 onPressed: _trimite,
               ),
@@ -101,10 +104,19 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
-      subsol: LinkActiune(
-        intrebare: 'Nu ai cont?',
-        actiune: 'Creează unul',
-        onTap: () => _deschide(const RegisterScreen()),
+      subsol: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LinkActiune(
+            intrebare: context.t.loginFaraCont,
+            actiune: context.t.loginCreeaza,
+            onTap: () => _deschide(const RegisterScreen()),
+          ),
+          const SizedBox(height: 12),
+          // Vizitatorul alege limba pe dispozitiv (implicit română).
+          const SelectorLimba(),
+        ],
       ),
     );
   }

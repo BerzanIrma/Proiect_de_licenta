@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/avatar.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
+import 'package:asistenta_casnica/core/widgets/selector_limba.dart';
 import 'package:asistenta_casnica/features/administrare/widgets/admin_ui.dart';
 import 'package:asistenta_casnica/features/auth/auth_service.dart';
+import 'package:asistenta_casnica/core/limba/limba.dart';
 
 /// Profilul administratorului: doar numele, emailul și ieșirea din cont
 /// (fără puncte, niveluri sau recompense).
@@ -16,18 +18,21 @@ class ProfilAdminScreen extends StatelessWidget {
     final da = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Ieși din cont?'),
-        content: const Text('Vei reveni la ecranul de autentificare.'),
+        title: Text(context.t.adminIesiIntrebare),
+        content: Text(context.t.adminIesiDetaliu),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Anulează', style: TextStyle(color: cText)),
+            child: Text(
+              context.t.butonAnuleaza,
+              style: TextStyle(color: cText),
+            ),
           ),
           FilledButton(
             key: const Key('confirma_iesire_admin'),
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: cRisc),
-            child: const Text('Ieși'),
+            child: Text(context.t.butonIesi),
           ),
         ],
       ),
@@ -46,8 +51,8 @@ class ProfilAdminScreen extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 120),
               children: [
                 AntetAdmin(
-                  titlu: 'Profil',
-                  subtitlu: 'Contul de administrator',
+                  titlu: context.t.navProfil,
+                  subtitlu: context.t.adminContSubtitlu,
                   icon: Icons.person_rounded,
                   jos: Row(
                     children: [
@@ -77,8 +82,8 @@ class ProfilAdminScreen extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 6),
-                            const Pill(
-                              'Administrator',
+                            Pill(
+                              context.t.administrator,
                               bg: cAccentCald,
                               fg: cPrimarInchis,
                             ),
@@ -93,36 +98,36 @@ class ProfilAdminScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const TitluAdmin('Cont'),
+                      TitluAdmin(context.t.adminCont),
                       _Grup(
                         children: [
                           _Rand(
                             icon: Icons.alternate_email_rounded,
-                            eticheta: 'Email',
+                            eticheta: context.t.campEmail,
                             valoare: u.email,
                           ),
-                          const _Rand(
+                          _Rand(
                             icon: Icons.verified_user_outlined,
-                            eticheta: 'Drepturi',
-                            valoare: 'Moderare și restaurare conținut',
+                            eticheta: context.t.adminDrepturi,
+                            valoare: context.t.adminDrepturiValoare,
                           ),
                         ],
                       ),
+                      const SizedBox(height: 14),
+                      const SelectorLimba(),
                       const SizedBox(height: 18),
-                      const TitluAdmin('Bune practici'),
-                      const _Grup(
+                      TitluAdmin(context.t.adminBunePractici),
+                      _Grup(
                         children: [
                           _Rand(
                             icon: Icons.timer_outlined,
-                            eticheta: 'Răspuns',
-                            valoare: 'Rezolvă raportările în cel mult 48 h',
+                            eticheta: context.t.adminRaspuns,
+                            valoare: context.t.adminRaspunsValoare,
                           ),
                           _Rand(
                             icon: Icons.edit_note_rounded,
-                            eticheta: 'Motiv',
-                            valoare:
-                                'Fiecare decizie are un motiv clar, păstrat '
-                                'în jurnal',
+                            eticheta: context.t.adminMotiv,
+                            valoare: context.t.adminPracticaMotivDetaliu,
                           ),
                         ],
                       ),
@@ -140,7 +145,7 @@ class ProfilAdminScreen extends StatelessWidget {
                           ),
                         ),
                         icon: const Icon(Icons.logout_rounded),
-                        label: const Text('Ieși din cont'),
+                        label: Text(context.t.butonIesiDinCont),
                       ),
                     ],
                   ),
