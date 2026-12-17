@@ -709,9 +709,6 @@
   "adminActiuneAscuns": "Conținut ascuns",
   "adminActiuneEliminat": "Conținut eliminat",
   "adminActiuneRestaurat": "Problemă restaurată",
-  "adminCategoriiTitlu": "Gestionarea categoriilor",
-  "adminCategoriiDetaliu": "Va fi disponibilă în curând.",
-  "adminCurand": "CURÂND",
   "adminIesiIntrebare": "Ieși din cont?",
   "adminIesiDetaliu": "Vei reveni la ecranul de autentificare.",
   "butonIesi": "Ieși",
@@ -1004,5 +1001,100 @@
         "type": "String"
       }
     }
-  }
+  },
+  "validareCategorieNume": "Numele trebuie să aibă {min}–{max} caractere.",
+  "@validareCategorieNume": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "validareCategorieDuplicat": "Există deja o categorie cu acest nume.",
+  "validareCuvantLungime": "„{cuvant}”: cuvântul trebuie să aibă {min}–{max} caractere.",
+  "@validareCuvantLungime": {
+    "placeholders": {
+      "cuvant": {
+        "type": "String"
+      },
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "validareCuvantCaractere": "„{cuvant}”: doar litere, cifre, spații și cratimă.",
+  "@validareCuvantCaractere": {
+    "placeholders": {
+      "cuvant": {
+        "type": "String"
+      }
+    }
+  },
+  "validareCuvinteMulte": "Cel mult {max} cuvinte-cheie pe limbă.",
+  "@validareCuvinteMulte": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "adminCategorieLipsa": "Categoria nu mai există. Trage în jos pentru a reîmprospăta lista.",
+  "adminCategoriiNeincarcate": "Categoriile nu au putut fi încărcate.",
+  "adminCategoriiGol": "Nicio categorie încă",
+  "adminCategoriiGolDetaliu": "Adaugă prima categorie cu butonul de mai sus.",
+  "adminAdaugaCategorie": "Adaugă categorie",
+  "adminCategorieNoua": "Categorie nouă",
+  "adminModificaCategorie": "Modifică categoria",
+  "adminCategorieNumeRo": "Nume (română)",
+  "adminCategorieNumeRu": "Nume (rusă)",
+  "adminCategorieCuvinteRo": "Cuvinte-cheie (română)",
+  "adminCategorieCuvinteRu": "Cuvinte-cheie (rusă)",
+  "adminCategorieCuvinteAjutor": "Separate prin virgulă. Ajută la sugestia automată a categoriei: dacă titlul sau descrierea unei probleme le conține, aplicația propune această categorie. 2–30 de caractere, cel mult 50 de cuvinte. Poți scrie și doar începutul cuvântului (ex. „chiuvet”).",
+  "adminCategorieAscunde": "Ascunde",
+  "adminCategorieReactiveaza": "Reactivează",
+  "adminCategorieAscunsaEticheta": "Ascunsă",
+  "adminCategorieProbleme": "{n, plural, =0{Nicio problemă} one{1 problemă} few{{n} probleme} other{{n} de probleme}}",
+  "@adminCategorieProbleme": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "adminCategorieCuvinteNumar": "{ro} RO · {ru} RU",
+  "@adminCategorieCuvinteNumar": {
+    "placeholders": {
+      "ro": {
+        "type": "int"
+      },
+      "ru": {
+        "type": "int"
+      }
+    }
+  },
+  "adminAscundeCategorieTitlu": "Ascunzi categoria „{nume}”?",
+  "@adminAscundeCategorieTitlu": {
+    "placeholders": {
+      "nume": {
+        "type": "String"
+      }
+    }
+  },
+  "adminAscundeCategorieText": "Nu va mai putea fi aleasă la probleme noi și nu va mai apărea în filtre. Problemele existente o păstrează și rămân vizibile. O poți reactiva oricând.",
+  "adminCategorieAdaugata": "Categoria a fost adăugată.",
+  "adminCategorieSalvata": "Modificările au fost salvate.",
+  "adminCategorieAscunsaMesaj": "Categoria a fost ascunsă.",
+  "adminCategorieReactivataMesaj": "Categoria a fost reactivată.",
+  "adminCategorieNesalvata": "Categoria nu a putut fi salvată.",
+  "adminActiuneCategorieAdaugata": "Categorie adăugată",
+  "adminActiuneCategorieRedenumita": "Categorie redenumită",
+  "adminActiuneCategorieAscunsa": "Categorie ascunsă",
+  "adminActiuneCategorieReactivata": "Categorie reactivată",
+  "adminActiuneCategorieCuvinte": "Cuvinte-cheie modificate"
 }

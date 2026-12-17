@@ -397,7 +397,7 @@ void main() {
       await asteapta(tester);
       expect(find.text('Conținut ascuns'), findsOneWidget);
       expect(find.textContaining('Instrucțiuni periculoase.'), findsOneWidget);
-      expect(find.byKey(const Key('categorii_rezervat')), findsOneWidget);
+      expect(find.byKey(const Key('sectiune_categorii')), findsOneWidget);
     },
   );
 

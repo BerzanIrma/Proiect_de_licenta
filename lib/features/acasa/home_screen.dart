@@ -174,7 +174,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           _filtru == null,
                           () => setState(() => _filtru = null),
                         ),
-                        for (final c in categorii)
+                        for (final c in categoriiActive)
                           _chip(
                             c.nume,
                             iconitaCategorie(c.id),

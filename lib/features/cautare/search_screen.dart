@@ -189,7 +189,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 _categorie == null,
                 () => setState(() => _categorie = null),
               ),
-              for (final c in categorii)
+              for (final c in categoriiActive)
                 _Optiune(
                   c.nume,
                   _categorie == c.id,

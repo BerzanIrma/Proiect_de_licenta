@@ -151,15 +151,32 @@ ProblemeException mesajPentruEroareProbleme(Object e) {
   return ProblemeException(MesajeProbleme.necunoscuta);
 }
 
-/// Citește categoriile din tabelul „categorii” și le pune în lista folosită
-/// de ecrane. Fără internet rămân categoriile implicite.
+/// Coloanele categoriilor după categorii_administrare.sql.
+const coloaneCategorie = 'id, cod, denumire, denumire_ru, activa';
+
+/// Citește categoriile din tabelul „categorii” și cuvintele-cheie din
+/// „categorie_cuvinte” și le pune în listele folosite de ecrane și de
+/// sugestie. Dacă fișierul categorii_administrare.sql nu a fost rulat încă,
+/// citește doar `id, denumire` (fără cuvinte: sugestia folosește rezerva din
+/// aplicație). Fără internet rămân categoriile implicite.
 Future<void> incarcaCategoriileDinServer({sb.SupabaseClient? client}) async {
+  final c = client ?? sb.Supabase.instance.client;
   try {
-    final randuri = await (client ?? sb.Supabase.instance.client)
-        .from('categorii')
-        .select('id, denumire')
-        .order('id');
+    List<Map<String, dynamic>> randuri;
+    var nou = true;
+    try {
+      randuri = await c.from('categorii').select(coloaneCategorie).order('id');
+    } on sb.PostgrestException catch (e) {
+      if (e.code != '42703') rethrow; // altă eroare decât „coloană lipsă”
+      nou = false;
+      randuri = await c.from('categorii').select('id, denumire').order('id');
+    }
     actualizeazaCategorii(randuri);
+    if (nou) {
+      actualizeazaCuvinte(
+        await c.from('categorie_cuvinte').select('categorie_id, limba, cuvant'),
+      );
+    }
   } catch (e) {
     debugPrint('Categoriile nu au putut fi citite din baza de date: $e');
   }

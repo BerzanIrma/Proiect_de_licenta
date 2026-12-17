@@ -1,4 +1,5 @@
 import 'package:asistenta_casnica/core/limba/limba.dart';
+import 'package:asistenta_casnica/data/categorii.dart';
 import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/data/models/raportare.dart';
 import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
@@ -16,8 +17,10 @@ import '../helpers/auth_fals.dart';
 /// fie confundat cu interfața.
 final _romana = RegExp('[ăâîșțĂÂÎȘȚ]');
 
-/// Numele limbii române, scris în română în selectorul „Limba / Язык”.
-const _permise = {'Română'};
+/// Numele limbii române, scris în română în selectorul „Limba / Язык”, și
+/// numele românești ale categoriilor, pe care Управление → Категории le arată
+/// intenționat sub cele rusești (administratorul le îngrijește pe amândouă).
+final _permise = {'Română', for (final c in categoriiImplicite) c.denumire};
 
 /// Toate textele vizibile acum: Text, RichText, sugestii, tooltipuri.
 List<String> _texteVizibile(WidgetTester tester) => [

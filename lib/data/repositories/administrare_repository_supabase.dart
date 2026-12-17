@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
+import 'package:asistenta_casnica/data/categorii.dart';
 import 'package:asistenta_casnica/data/models/raportare.dart';
 import 'package:asistenta_casnica/data/repositories/administrare_repository.dart';
 import 'package:asistenta_casnica/data/repositories/fotografii_supabase.dart';
@@ -229,4 +230,81 @@ class AdministrareRepositorySupabase implements AdministrareRepository {
   Future<String> sursaFotografie(String cale) async => esteCaleDinStorage(cale)
       ? FotografiiSupabase(client: _clientDat).adresa(cale)
       : cale;
+
+  // ---- Categorii: citire directă (administratorul le vede pe toate),
+  //      scriere doar prin funcțiile din categorii_administrare.sql. ----
+
+  int _idCategorie(String id) =>
+      idServerCategorie(id) ??
+      (throw AdministrareException(tx.adminCategorieLipsa));
+
+  @override
+  Future<List<CategorieAdmin>> categoriiAdmin() => _ruleaza(() async {
+    final randuri = await _client
+        .from('categorii')
+        .select(coloaneCategorie)
+        .order('id');
+    final cuvinte = await _client
+        .from('categorie_cuvinte')
+        .select('categorie_id, limba, cuvant');
+    final probleme = await _client.from('probleme').select('id_categorie');
+    // Și ecranele (formular, filtre, sugestie) văd imediat schimbările.
+    actualizeazaCategorii(randuri);
+    actualizeazaCuvinte(cuvinte);
+    final numar = <int, int>{};
+    for (final p in probleme) {
+      final id = (p['id_categorie'] as num?)?.toInt();
+      if (id != null) numar[id] = (numar[id] ?? 0) + 1;
+    }
+    return [
+      for (final c in categorii)
+        CategorieAdmin(
+          c,
+          cuvinte: cuvinteCategorie(c.id),
+          numarProbleme: numar[idServerCategorie(c.id)] ?? 0,
+        ),
+    ];
+  });
+
+  @override
+  Future<void> adaugaCategorie(DateCategorie date) => _ruleaza(() async {
+    final d = date.verificata();
+    await _client.rpc(
+      'adauga_categorie',
+      params: {
+        'p_ro': d.ro,
+        'p_ru': d.ru,
+        'p_cuvinte_ro': d.cuvinteRo,
+        'p_cuvinte_ru': d.cuvinteRu,
+      },
+    );
+  });
+
+  @override
+  Future<void> modificaCategorie(String idCategorie, DateCategorie date) =>
+      _ruleaza(() async {
+        final d = date.verificata();
+        await _client.rpc(
+          'redenumeste_categorie',
+          params: {
+            'p_categorie': _idCategorie(idCategorie),
+            'p_ro': d.ro,
+            'p_ru': d.ru,
+            'p_cuvinte_ro': d.cuvinteRo,
+            'p_cuvinte_ru': d.cuvinteRu,
+          },
+        );
+      });
+
+  @override
+  Future<void> seteazaCategorieActiva(String idCategorie, bool activa) =>
+      _ruleaza(() async {
+        await _client.rpc(
+          'seteaza_categorie_activa',
+          params: {
+            'p_categorie': _idCategorie(idCategorie),
+            'p_activa': activa,
+          },
+        );
+      });
 }

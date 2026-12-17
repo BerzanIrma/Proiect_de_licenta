@@ -5,10 +5,11 @@ import 'package:asistenta_casnica/core/utils/format_data.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/data/repositories/administrare_repository.dart';
 import 'package:asistenta_casnica/features/administrare/widgets/admin_ui.dart';
+import 'package:asistenta_casnica/features/administrare/widgets/categorii_admin.dart';
 import 'package:asistenta_casnica/core/limba/limba.dart';
 
-/// Gestionare: categoriile (loc rezervat pentru pasul 11c) și jurnalul
-/// acțiunilor administratorilor (`jurnal_admin`).
+/// Gestionare: categoriile (adăugare, redenumire, cuvinte-cheie, ascundere)
+/// și jurnalul acțiunilor administratorilor (`jurnal_admin`).
 class GestionareScreen extends StatefulWidget {
   final AdministrareRepository repo;
   final int versiune;
@@ -21,6 +22,9 @@ class GestionareScreen extends StatefulWidget {
 class _GestionareScreenState extends State<GestionareScreen> {
   List<IntrareJurnal>? _jurnal;
   String? _eroare;
+  List<CategorieAdmin>? _categorii;
+  String? _eroareCategorii;
+  bool _lucreaza = false;
 
   @override
   void initState() {
@@ -34,7 +38,106 @@ class _GestionareScreenState extends State<GestionareScreen> {
     if (old.versiune != widget.versiune) _incarca();
   }
 
-  Future<void> _incarca() async {
+  Future<void> _incarca() =>
+      Future.wait([_incarcaJurnal(), _incarcaCategorii()]);
+
+  Future<void> _incarcaCategorii() async {
+    try {
+      final lista = await widget.repo.categoriiAdmin();
+      if (!mounted) return;
+      setState(() {
+        _categorii = lista;
+        _eroareCategorii = null;
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(
+          () => _eroareCategorii = mesajAdministrare(
+            e,
+            context.t.adminCategoriiNeincarcate,
+          ),
+        );
+      }
+    }
+  }
+
+  void _mesaj(String text) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _formular([CategorieAdmin? c]) async {
+    final t = context.t;
+    final salvata = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: cSuprafata,
+      builder: (_) => FormularCategorie(
+        categorie: c,
+        salveaza: (date) async {
+          try {
+            if (c == null) {
+              await widget.repo.adaugaCategorie(date);
+            } else {
+              await widget.repo.modificaCategorie(c.categorie.id, date);
+            }
+            return null;
+          } catch (e) {
+            return mesajAdministrare(e, t.adminCategorieNesalvata);
+          }
+        },
+      ),
+    );
+    if (salvata != true || !mounted) return;
+    _mesaj(c == null ? t.adminCategorieAdaugata : t.adminCategorieSalvata);
+    await _incarca();
+  }
+
+  Future<void> _comuta(CategorieAdmin c) async {
+    final t = context.t;
+    final activa = !c.categorie.activa;
+    if (!activa) {
+      final da = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: cSuprafata,
+          title: Text(t.adminAscundeCategorieTitlu(c.categorie.denumire)),
+          content: Text(t.adminAscundeCategorieText),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(
+                t.butonAnuleaza,
+                style: const TextStyle(color: cText),
+              ),
+            ),
+            FilledButton(
+              key: const Key('confirma_ascundere'),
+              onPressed: () => Navigator.pop(ctx, true),
+              style: FilledButton.styleFrom(backgroundColor: cAtentie),
+              child: Text(t.adminCategorieAscunde),
+            ),
+          ],
+        ),
+      );
+      if (da != true || !mounted) return;
+    }
+    setState(() => _lucreaza = true);
+    try {
+      await widget.repo.seteazaCategorieActiva(c.categorie.id, activa);
+      if (!mounted) return;
+      _mesaj(
+        activa ? t.adminCategorieReactivataMesaj : t.adminCategorieAscunsaMesaj,
+      );
+      await _incarca();
+    } catch (e) {
+      if (mounted) _mesaj(mesajAdministrare(e, t.adminCategorieNesalvata));
+    } finally {
+      if (mounted) setState(() => _lucreaza = false);
+    }
+  }
+
+  Future<void> _incarcaJurnal() async {
     try {
       final jurnal = await widget.repo.jurnal();
       if (!mounted) return;
@@ -92,8 +195,17 @@ class _GestionareScreenState extends State<GestionareScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TitluAdmin(context.t.titluCategorii),
-                  const _CategoriiRezervat(key: Key('categorii_rezervat')),
+                  SectiuneCategorii(
+                    key: const Key('sectiune_categorii'),
+                    categorii: _categorii,
+                    eroare: _eroareCategorii,
+                    lucreaza: _lucreaza,
+                    onAdauga: _formular,
+                    onActiune: (c, a) => switch (a) {
+                      ActiuneCategorie.modifica => _formular(c),
+                      ActiuneCategorie.comuta => _comuta(c),
+                    },
+                  ),
                   const SizedBox(height: 14),
                   TitluAdmin(context.t.adminJurnalTitlu, numar: jurnal?.length),
                   if (_eroare case final eroare?)
@@ -144,7 +256,7 @@ class _GestionareScreenState extends State<GestionareScreen> {
 }
 
 /// Textul, iconița și culoarea acțiunilor scrise de funcțiile din
-/// administrare.sql.
+/// administrare.sql și categorii_administrare.sql.
 (String, IconData, Color) _actiune(String a) => switch (a) {
   'moderare: pastrata' => (
     tx.adminActiunePastrat,
@@ -162,6 +274,32 @@ class _GestionareScreenState extends State<GestionareScreen> {
     cRisc,
   ),
   'restaurare' => (tx.adminActiuneRestaurat, Icons.restore_rounded, cPrimar),
+  // categorii_administrare.sql
+  'categorie: adaugata' => (
+    tx.adminActiuneCategorieAdaugata,
+    Icons.add_circle_outline_rounded,
+    cVerde,
+  ),
+  'categorie: redenumita' => (
+    tx.adminActiuneCategorieRedenumita,
+    Icons.edit_outlined,
+    cPrimar,
+  ),
+  'categorie: cuvinte' => (
+    tx.adminActiuneCategorieCuvinte,
+    Icons.key_outlined,
+    cPrimar,
+  ),
+  'categorie: ascunsa' => (
+    tx.adminActiuneCategorieAscunsa,
+    Icons.visibility_off_outlined,
+    cAtentie,
+  ),
+  'categorie: reactivata' => (
+    tx.adminActiuneCategorieReactivata,
+    Icons.visibility_outlined,
+    cVerde,
+  ),
   _ => (a, Icons.history_rounded, cTextFin),
 };
 
@@ -237,65 +375,4 @@ class _IntrareTimeline extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Locul categoriilor până la pasul 11c.
-class _CategoriiRezervat extends StatelessWidget {
-  const _CategoriiRezervat({super.key});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        colors: [cPrimarFin.withAlpha(160), cSuprafata],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-      borderRadius: BorderRadius.circular(22),
-      border: Border.all(color: cContur),
-    ),
-    child: Row(
-      children: [
-        const IconitaPatrat(
-          Icons.category_rounded,
-          fundal: cSuprafata,
-          latura: 46,
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.t.adminCategoriiTitlu,
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-              ),
-              SizedBox(height: 3),
-              Text(
-                context.t.adminCategoriiDetaliu,
-                style: TextStyle(color: cTextFin, fontSize: 13),
-              ),
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-          decoration: BoxDecoration(
-            color: cPrimar,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Text(
-            context.t.adminCurand,
-            style: TextStyle(
-              color: cAccentCaldDeschis,
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.8,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
 }

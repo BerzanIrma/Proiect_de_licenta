@@ -441,7 +441,9 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
                                 spacing: spatiu,
                                 runSpacing: spatiu,
                                 children: [
-                                  for (final cat in categorii)
+                                  for (final cat in categoriiPentruProblema(
+                                    widget.problema?.idCategorie,
+                                  ))
                                     SizedBox(
                                       width: latime,
                                       child: PlacaCategorie(
