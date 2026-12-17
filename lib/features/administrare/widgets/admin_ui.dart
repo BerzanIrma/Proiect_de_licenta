@@ -12,10 +12,10 @@ import 'package:asistenta_casnica/features/notificari/clopotel_notificari.dart';
 // plăci cu statistici, comutator, carduri cu dungă colorată.
 
 /// Gradientul antetelor de administrare.
-const gradientAdmin = LinearGradient(
+LinearGradient get gradientAdmin => LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF2B1E15), cPrimarInchis, cPrimar],
+  colors: paleta.antetAdmin,
 );
 
 /// Antetul unei pagini de administrare: titlu mare pe maro închis, cu
@@ -111,7 +111,7 @@ class AntetAdmin extends StatelessWidget {
                           gradient: gradientAccentCald,
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: Icon(icon, color: cPrimarInchis, size: 24),
+                        child: Icon(icon, color: cPeAuriu, size: 24),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -190,7 +190,9 @@ class PlacaStatistica extends StatelessWidget {
   final String valoare;
   final String eticheta;
   final IconData icon;
-  final Color accent;
+
+  /// Implicit: auriul deschis al temei.
+  final Color? accent;
   final Key? cheieValoare;
 
   const PlacaStatistica({
@@ -198,9 +200,11 @@ class PlacaStatistica extends StatelessWidget {
     required this.valoare,
     required this.eticheta,
     required this.icon,
-    this.accent = cAccentCaldDeschis,
+    this.accent,
     this.cheieValoare,
   });
+
+  Color get _accent => accent ?? cAccentCaldDeschis;
 
   @override
   Widget build(BuildContext context) => Expanded(
@@ -218,10 +222,10 @@ class PlacaStatistica extends StatelessWidget {
             width: 30,
             height: 30,
             decoration: BoxDecoration(
-              color: accent.withAlpha(36),
+              color: _accent.withAlpha(36),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 16, color: accent),
+            child: Icon(icon, size: 16, color: _accent),
           ),
           const SizedBox(height: 10),
           Text(
@@ -290,7 +294,7 @@ class Comutator<T> extends StatelessWidget {
                     text,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: valoare == ales ? Colors.white : cTextFin,
+                      color: valoare == ales ? cPePrimar : cTextFin,
                       fontWeight: FontWeight.w700,
                       fontSize: 13.5,
                     ),
@@ -365,14 +369,16 @@ class CardCuDunga extends StatelessWidget {
 /// Iconiță într-un pătrat rotunjit, colorat discret.
 class IconitaPatrat extends StatelessWidget {
   final IconData icon;
-  final Color culoare;
-  final Color fundal;
+
+  /// Implicit: iconiță maro pe auriu fin (culorile temei curente).
+  final Color? culoare;
+  final Color? fundal;
   final double latura;
   const IconitaPatrat(
     this.icon, {
     super.key,
-    this.culoare = cPrimar,
-    this.fundal = cPrimarFin,
+    this.culoare,
+    this.fundal,
     this.latura = 40,
   });
 
@@ -381,10 +387,10 @@ class IconitaPatrat extends StatelessWidget {
     width: latura,
     height: latura,
     decoration: BoxDecoration(
-      color: fundal,
+      color: fundal ?? cPrimarFin,
       borderRadius: BorderRadius.circular(latura * 0.32),
     ),
-    child: Icon(icon, size: latura * 0.5, color: culoare),
+    child: Icon(icon, size: latura * 0.5, color: culoare ?? cPrimar),
   );
 }
 
@@ -412,10 +418,7 @@ class TitluAdmin extends StatelessWidget {
             children: [
               _rand(),
               const SizedBox(height: 2),
-              Text(
-                subtitlu!,
-                style: const TextStyle(color: cTextFin, fontSize: 13),
-              ),
+              Text(subtitlu!, style: TextStyle(color: cTextFin, fontSize: 13)),
             ],
           ),
   );
@@ -470,7 +473,7 @@ class BandaAlerta extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(color: cRisc, fontWeight: FontWeight.w700),
+            style: TextStyle(color: cRisc, fontWeight: FontWeight.w700),
           ),
         ),
       ],
@@ -613,67 +616,71 @@ Future<bool> confirmaAdmin(
   required String titlu,
   required String text,
   required String buton,
-  Color culoare = cRisc,
+  Color? culoare,
   Key cheieButon = const Key('confirma_admin'),
-}) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: cSuprafata,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        icon: Container(
-          width: 56,
-          height: 56,
-          decoration: BoxDecoration(
-            color: culoare.withAlpha(30),
-            shape: BoxShape.circle,
+}) async {
+  final c = culoare ?? cRisc;
+  return await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: cSuprafata,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
           ),
-          child: Icon(icon, color: culoare, size: 28),
-        ),
-        title: Text(
-          titlu,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
-        ),
-        content: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: cTextFin, height: 1.4),
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        actions: [
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: cText,
-                    side: const BorderSide(color: cContur),
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                  ),
-                  child: Text(ctx.t.butonAnuleaza),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton(
-                  key: cheieButon,
-                  onPressed: () => Navigator.pop(ctx, true),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: culoare,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                  ),
-                  child: Text(buton, textAlign: TextAlign.center),
-                ),
-              ),
-            ],
+          icon: Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: c.withAlpha(30),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: c, size: 28),
           ),
-        ],
-      ),
-    ) ==
-    true;
+          title: Text(
+            titlu,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+          ),
+          content: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: cTextFin, height: 1.4),
+          ),
+          actionsAlignment: MainAxisAlignment.center,
+          actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          actions: [
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: cText,
+                      side: BorderSide(color: cContur),
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                    ),
+                    child: Text(ctx.t.butonAnuleaza),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    key: cheieButon,
+                    onPressed: () => Navigator.pop(ctx, true),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: c,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                    ),
+                    child: Text(buton, textAlign: TextAlign.center),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ) ==
+      true;
+}
 
 /// Mesaj plutitor după o acțiune, cu iconiță de reușită sau de eroare.
 void mesajAdmin(BuildContext context, String text, {bool eroare = false}) =>
@@ -681,18 +688,24 @@ void mesajAdmin(BuildContext context, String text, {bool eroare = false}) =>
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          backgroundColor: eroare ? cRisc : cText,
+          // Reușita: culorile temei (pe cea întunecată, card ridicat).
+          backgroundColor: eroare ? cRisc : null,
           content: Row(
             children: [
               Icon(
                 eroare
                     ? Icons.error_outline_rounded
                     : Icons.check_circle_outline_rounded,
-                color: eroare ? Colors.white : cAccentCaldDeschis,
+                color: eroare ? cPePrimar : cAccentCaldDeschis,
                 size: 20,
               ),
               const SizedBox(width: 10),
-              Expanded(child: Text(text)),
+              Expanded(
+                child: Text(
+                  text,
+                  style: eroare ? TextStyle(color: cPePrimar) : null,
+                ),
+              ),
             ],
           ),
         ),

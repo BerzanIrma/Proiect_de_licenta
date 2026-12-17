@@ -10,12 +10,12 @@ class GradientBackground extends StatelessWidget {
   const GradientBackground({super.key, required this.child});
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         stops: [0, 0.35, 1],
-        colors: [cPrimarFin, cFundal, Color(0xFFF7EBDD)],
+        colors: [cPrimarFin, cFundal, cFundalJos],
       ),
     ),
     child: Stack(
@@ -93,24 +93,25 @@ class _SoftCardState extends State<SoftCard> {
 /// Etichetă rotunjită (categorie, stare).
 class Pill extends StatelessWidget {
   final String text;
-  final Color bg;
-  final Color fg;
-  const Pill(
-    this.text, {
-    super.key,
-    this.bg = cPrimarFin,
-    this.fg = cPrimarInchis,
-  });
+
+  /// Implicit: fundal auriu fin, text maro (culorile temei curente).
+  final Color? bg;
+  final Color? fg;
+  const Pill(this.text, {super.key, this.bg, this.fg});
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
     decoration: BoxDecoration(
-      color: bg,
+      color: bg ?? cPrimarFin,
       borderRadius: BorderRadius.circular(20),
     ),
     child: Text(
       text,
-      style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w600),
+      style: TextStyle(
+        color: fg ?? cPrimarInchis,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+      ),
     ),
   );
 }
@@ -130,7 +131,7 @@ class Bulina extends StatelessWidget {
     child: Text(
       '$numar',
       key: cheieText,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w700,
         color: cPrimarInchis,
@@ -160,10 +161,7 @@ class StareGoala extends StatelessWidget {
         Container(
           width: 72,
           height: 72,
-          decoration: const BoxDecoration(
-            color: cPrimarFin,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: cPrimarFin, shape: BoxShape.circle),
           child: Icon(icon, size: 32, color: cPrimar),
         ),
         const SizedBox(height: 16),
@@ -181,7 +179,7 @@ class StareGoala extends StatelessWidget {
           Text(
             detaliu!,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: cTextFin, fontSize: 14, height: 1.4),
+            style: TextStyle(color: cTextFin, fontSize: 14, height: 1.4),
           ),
         ],
         if (actiune != null) ...[const SizedBox(height: 16), actiune!],

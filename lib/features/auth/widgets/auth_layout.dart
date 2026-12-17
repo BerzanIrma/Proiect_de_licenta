@@ -152,7 +152,7 @@ class _Coloana extends StatelessWidget {
               ],
               Text(
                 eticheta.toUpperCase(),
-                style: const TextStyle(
+                style: TextStyle(
                   color: cPrimar,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -166,11 +166,7 @@ class _Coloana extends StatelessWidget {
                 Text(
                   subtitlu!,
                   textAlign: centrat ? TextAlign.center : TextAlign.start,
-                  style: const TextStyle(
-                    color: cTextFin,
-                    fontSize: 15,
-                    height: 1.4,
-                  ),
+                  style: TextStyle(color: cTextFin, fontSize: 15, height: 1.4),
                 ),
               ],
             ],
@@ -231,9 +227,7 @@ class _TitluEvidentiat extends StatelessWidget {
           width: 56,
           height: 5,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [cAccentCald, cAccentCaldDeschis],
-            ),
+            gradient: LinearGradient(colors: [cAccentCald, cAccentCaldDeschis]),
             borderRadius: BorderRadius.circular(4),
           ),
         ),
@@ -277,9 +271,13 @@ class _Antet extends StatelessWidget {
 class _BuleCategorii extends StatelessWidget {
   const _BuleCategorii();
 
-  static const _bule = [
+  // Getter: culorile temei curente (pe tema întunecată, cercuri închise).
+  static List<(IconData, Color)> get _bule => [
     (Icons.bolt_outlined, cPrimarFin),
-    (Icons.water_drop_outlined, Color(0xFFDCEBF2)),
+    (
+      Icons.water_drop_outlined,
+      paleta.intunecata ? const Color(0xFF1F3347) : const Color(0xFFDCEBF2),
+    ),
     (Icons.local_laundry_service_outlined, cVerdeFundal),
     (Icons.handyman_outlined, cRiscFundal),
   ];
@@ -301,7 +299,7 @@ class _BuleCategorii extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: _bule[i].$2,
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
+                  border: Border.all(color: cCamp, width: 2),
                 ),
                 child: Icon(_bule[i].$1, size: 17, color: cPrimar),
               ),
@@ -447,7 +445,7 @@ class _Avantaj extends StatelessWidget {
             children: [
               Text(
                 titlu,
-                style: const TextStyle(
+                style: TextStyle(
                   color: cPeGradient,
                   fontWeight: FontWeight.w600,
                   fontSize: 15,
@@ -455,7 +453,7 @@ class _Avantaj extends StatelessWidget {
               ),
               Text(
                 text,
-                style: const TextStyle(color: cPeGradientFin, fontSize: 13.5),
+                style: TextStyle(color: cPeGradientFin, fontSize: 13.5),
               ),
             ],
           ),

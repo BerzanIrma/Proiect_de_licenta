@@ -359,7 +359,7 @@ class _SectiuneJurnal extends StatelessWidget {
                       side: BorderSide(color: filtru == f ? cPrimar : cContur),
                       shape: const StadiumBorder(),
                       labelStyle: TextStyle(
-                        color: filtru == f ? Colors.white : cText,
+                        color: filtru == f ? cPePrimar : cText,
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
                       ),
@@ -381,7 +381,7 @@ class _SectiuneJurnal extends StatelessWidget {
                 child: Text(
                   zi.toUpperCase(),
                   key: ValueKey('zi-$zi'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: cTextFin,
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -525,7 +525,7 @@ class _IntrareTimeline extends StatelessWidget {
                   Text(
                     '${j.numeAdmin ?? context.t.administrator} · '
                     '${dataSiOra(j.data)}',
-                    style: const TextStyle(color: cTextFin, fontSize: 12),
+                    style: TextStyle(color: cTextFin, fontSize: 12),
                   ),
                 ],
               ),

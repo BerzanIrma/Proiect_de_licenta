@@ -1151,11 +1151,11 @@
   "adminStatRezolvate": "Rezolvate",
   "adminStatAscunseEliminate": "Ascunse / eliminate",
   "adminStatSterseAutor": "Șterse de autor",
-  "adminStatNoi7Zile": "Noi în 7 zile",
+  "adminStatNoi7Zile": "Probleme noi",
   "adminStatSolutii": "Soluții",
   "adminStatComentarii": "Comentarii",
   "adminStatEvaluari": "Evaluări",
-  "adminStatUtilizatoriNoi": "Utilizatori noi (7 zile)",
+  "adminStatUtilizatoriNoi": "Utilizatori noi",
   "adminGraficTitlu": "Probleme noi în ultimele 14 zile",
   "adminGraficGol": "Nicio problemă nouă în ultimele 14 zile.",
   "adminGraficRezumat": "14 zile, total {total}, maxim {maxim} pe {zi}.",
@@ -1189,5 +1189,10 @@
     }
   },
   "adminPanouIndisponibil": "Indisponibil",
-  "adminPanouTraduceriLipsa": "Contorul traducerilor nu este disponibil."
+  "adminPanouTraduceriLipsa": "Contorul traducerilor nu este disponibil.",
+  "temaAspect": "Aspect",
+  "temaModSistem": "Ca sistemul",
+  "temaModLuminos": "Luminos",
+  "temaModIntunecat": "Întunecat",
+  "temaNesalvata": "Aspectul nu a putut fi salvat pe acest telefon."
 }

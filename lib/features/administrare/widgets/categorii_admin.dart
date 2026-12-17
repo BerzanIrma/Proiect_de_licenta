@@ -134,7 +134,7 @@ class _CardCategorie extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     altNume,
-                    style: const TextStyle(color: cTextFin, fontSize: 13.5),
+                    style: TextStyle(color: cTextFin, fontSize: 13.5),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -173,7 +173,7 @@ class _CardCategorie extends StatelessWidget {
               enabled: !lucreaza,
               tooltip: context.t.actiuni,
               color: cSuprafata,
-              icon: const Icon(Icons.more_vert_rounded, color: cTextFin),
+              icon: Icon(Icons.more_vert_rounded, color: cTextFin),
               onSelected: onActiune,
               itemBuilder: (_) => [
                 PopupMenuItem(
@@ -350,10 +350,7 @@ class _FormularCategorieState extends State<FormularCategorie> {
                   child: Text(
                     e,
                     key: const Key('categorie_eroare'),
-                    style: const TextStyle(
-                      color: cRisc,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(color: cRisc, fontWeight: FontWeight.w600),
                   ),
                 ),
               Row(
@@ -365,7 +362,7 @@ class _FormularCategorieState extends State<FormularCategorie> {
                         : () => Navigator.of(context).pop(false),
                     child: Text(
                       t.butonAnuleaza,
-                      style: const TextStyle(color: cText),
+                      style: TextStyle(color: cText),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -374,12 +371,12 @@ class _FormularCategorieState extends State<FormularCategorie> {
                     onPressed: _seSalveaza ? null : _trimite,
                     style: FilledButton.styleFrom(backgroundColor: cPrimar),
                     child: _seSalveaza
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: cPePrimar,
                             ),
                           )
                         : Text(t.butonSalveaza),
@@ -463,16 +460,12 @@ class _GrupAscunseState extends State<_GrupAscunse> {
           padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
           child: Row(
             children: [
-              const Icon(
-                Icons.visibility_off_outlined,
-                size: 18,
-                color: cTextFin,
-              ),
+              Icon(Icons.visibility_off_outlined, size: 18, color: cTextFin),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   context.t.adminCategoriiAscunseGrup(widget.numar),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: cTextFin,
                     fontWeight: FontWeight.w800,
                     fontSize: 14,
@@ -482,7 +475,7 @@ class _GrupAscunseState extends State<_GrupAscunse> {
               AnimatedRotation(
                 turns: _deschis ? 0.5 : 0,
                 duration: const Duration(milliseconds: 200),
-                child: const Icon(Icons.expand_more_rounded, color: cTextFin),
+                child: Icon(Icons.expand_more_rounded, color: cTextFin),
               ),
             ],
           ),

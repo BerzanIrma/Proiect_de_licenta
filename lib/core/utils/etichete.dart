@@ -25,6 +25,7 @@ import 'package:asistenta_casnica/data/models/problema.dart';
 /// Eticheta pentru urgență: (text, culoare).
 (String, Color) etichetaUrgenta(NivelUrgenta u) => switch (u) {
   NivelUrgenta.scazut => (tx.urgentaScazuta, cVerde),
-  NivelUrgenta.mediu => (tx.urgentaMedie, cPortocaliu),
+  // Chihlimbarul închis: portocaliul nu are contrast pentru text.
+  NivelUrgenta.mediu => (tx.urgentaMedie, cAtentie),
   NivelUrgenta.ridicat => (tx.urgentaRidicata, cRisc),
 };

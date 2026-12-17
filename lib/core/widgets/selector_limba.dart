@@ -43,7 +43,7 @@ class SelectorLimba extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.translate_rounded, color: cPrimar, size: 22),
+          Icon(Icons.translate_rounded, color: cPrimar, size: 22),
           const SizedBox(width: 10),
           const Expanded(
             child: Text(
@@ -63,7 +63,7 @@ class SelectorLimba extends StatelessWidget {
                 backgroundColor: cFundal,
                 side: BorderSide(color: actuala == l ? cPrimar : cContur),
                 labelStyle: TextStyle(
-                  color: actuala == l ? Colors.white : cText,
+                  color: actuala == l ? cPePrimar : cText,
                   fontWeight: FontWeight.w600,
                 ),
                 onSelected: (_) => _alege(context, l),

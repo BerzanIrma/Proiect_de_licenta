@@ -68,7 +68,7 @@ class CardProblema extends StatelessWidget {
                           .toUpperCase(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: cTextFin,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -121,7 +121,7 @@ class CardProblema extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.chat_bubble_outline_rounded,
                       size: 14,
                       color: cTextFin,
@@ -129,7 +129,7 @@ class CardProblema extends StatelessWidget {
                     const SizedBox(width: 4),
                     Text(
                       _textSolutii(numar),
-                      style: const TextStyle(color: cTextFin, fontSize: 12.5),
+                      style: TextStyle(color: cTextFin, fontSize: 12.5),
                     ),
                   ],
                 ),

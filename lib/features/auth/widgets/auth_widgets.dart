@@ -14,7 +14,7 @@ class FieldLabel extends StatelessWidget {
     padding: const EdgeInsets.only(left: 8, bottom: 8),
     child: Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         color: cTextFin,
         fontSize: 14,
         fontWeight: FontWeight.w500,
@@ -70,7 +70,7 @@ class AuthField extends StatelessWidget {
               textInputAction: textInputAction,
               autofillHints: autofillHints,
               onFieldSubmitted: (_) => onSubmitted?.call(),
-              style: const TextStyle(fontSize: 16, color: cText),
+              style: TextStyle(fontSize: 16, color: cText),
               decoration: InputDecoration(
                 hintText: hint,
                 prefixIcon: Padding(
@@ -158,7 +158,14 @@ class PasswordStrength extends StatelessWidget {
     t.parolaBuna,
     t.parolaPuternica,
   ];
-  static const _culori = [cTextFin, cRisc, cPortocaliu, cStea, cVerde];
+  // Getter: culorile temei curente, nu cele de la prima folosire.
+  static List<Color> get _culori => [
+    cTextFin,
+    cRisc,
+    cPortocaliu,
+    cStea,
+    cVerde,
+  ];
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -240,8 +247,13 @@ class PrimaryButton extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Ink(
         // Maro, ca la început; cercul auriu poartă săgeata.
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(colors: [cPrimar, Color(0xFF654A35)]),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              cPrimar,
+              paleta.intunecata ? cAuriuInchis : const Color(0xFF654A35),
+            ],
+          ),
         ),
         child: InkWell(
           onTap: loading ? null : onPressed,
@@ -252,8 +264,8 @@ class PrimaryButton extends StatelessWidget {
                 Expanded(
                   child: Text(
                     text,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: cPePrimar,
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
                     ),
@@ -262,19 +274,19 @@ class PrimaryButton extends StatelessWidget {
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: cAccentCald,
                     shape: BoxShape.circle,
                   ),
                   child: loading
-                      ? const Padding(
+                      ? Padding(
                           padding: EdgeInsets.all(14),
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: cPrimar,
+                            color: cPeGradient,
                           ),
                         )
-                      : Icon(icon, color: cPrimar),
+                      : Icon(icon, color: cPeGradient),
                 ),
               ],
             ),
@@ -302,13 +314,13 @@ class LinkActiune extends StatelessWidget {
     alignment: WrapAlignment.center,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      Text(intrebare, style: const TextStyle(color: cTextFin, fontSize: 15)),
+      Text(intrebare, style: TextStyle(color: cTextFin, fontSize: 15)),
       TextButton(
         onPressed: onTap,
         style: TextButton.styleFrom(foregroundColor: cText),
         child: Text(
           actiune,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 15,
             decoration: TextDecoration.underline,
@@ -334,13 +346,10 @@ class ErrorBanner extends StatelessWidget {
     ),
     child: Row(
       children: [
-        const Icon(Icons.warning_amber_rounded, color: cRisc, size: 20),
+        Icon(Icons.warning_amber_rounded, color: cRisc, size: 20),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(
-            mesaj,
-            style: const TextStyle(color: cRisc, fontSize: 14),
-          ),
+          child: Text(mesaj, style: TextStyle(color: cRisc, fontSize: 14)),
         ),
       ],
     ),
@@ -399,7 +408,7 @@ class BifaAcord extends StatelessWidget {
               ),
             ),
             child: bifat
-                ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
+                ? Icon(Icons.check_rounded, size: 16, color: cPePrimar)
                 : null,
           ),
           const SizedBox(width: 12),
@@ -447,7 +456,7 @@ class RoundBackButton extends StatelessWidget {
     child: InkWell(
       customBorder: const CircleBorder(),
       onTap: () => Navigator.maybePop(context),
-      child: const SizedBox(
+      child: SizedBox(
         width: 52,
         height: 52,
         child: Icon(Icons.chevron_left_rounded, color: cText, size: 30),

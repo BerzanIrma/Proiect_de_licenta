@@ -439,7 +439,7 @@ class _CardRaportare extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.format_quote_rounded,
                       size: 22,
                       color: cAccentCald,
@@ -460,11 +460,7 @@ class _CardRaportare extends StatelessWidget {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Icon(
-                      Icons.schedule_rounded,
-                      size: 14,
-                      color: cTextFin,
-                    ),
+                    Icon(Icons.schedule_rounded, size: 14, color: cTextFin),
                     const SizedBox(width: 5),
                     Expanded(
                       child: Text(
@@ -472,16 +468,16 @@ class _CardRaportare extends StatelessWidget {
                           timpRelativ(r.data),
                           dataSiOra(r.data),
                         ),
-                        style: const TextStyle(color: cTextFin, fontSize: 12),
+                        style: TextStyle(color: cTextFin, fontSize: 12),
                       ),
                     ),
                   ],
                 ),
                 if (r.stare.rezolvata) ...[
-                  const Divider(height: 22, color: cContur),
+                  Divider(height: 22, color: cContur),
                   Row(
                     children: [
-                      const Icon(Icons.gavel_rounded, size: 16, color: cVerde),
+                      Icon(Icons.gavel_rounded, size: 16, color: cVerde),
                       const SizedBox(width: 6),
                       Text(
                         context.t.decizieEticheta(
@@ -495,7 +491,7 @@ class _CardRaportare extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       r.motivDecizie!,
-                      style: const TextStyle(color: cTextFin, height: 1.4),
+                      style: TextStyle(color: cTextFin, height: 1.4),
                     ),
                   ],
                 ],
@@ -574,12 +570,12 @@ class _EtichetaRaportat extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.flag_rounded, size: 12, color: Colors.white),
+        Icon(Icons.flag_rounded, size: 12, color: cPePrimar),
         SizedBox(width: 4),
         Text(
           context.t.adminRaportat,
           style: TextStyle(
-            color: Colors.white,
+            color: cPePrimar,
             fontSize: 10,
             fontWeight: FontWeight.w800,
             letterSpacing: 0.8,
@@ -660,15 +656,11 @@ class _SolutieAdmin extends StatelessWidget {
             const SizedBox(height: 10),
             Row(
               children: [
-                const Icon(
-                  Icons.chat_bubble_outline,
-                  size: 14,
-                  color: cTextFin,
-                ),
+                Icon(Icons.chat_bubble_outline, size: 14, color: cTextFin),
                 const SizedBox(width: 5),
                 Text(
                   context.t.numarComentarii(sc.comentarii.length),
-                  style: const TextStyle(color: cTextFin, fontSize: 12),
+                  style: TextStyle(color: cTextFin, fontSize: 12),
                 ),
               ],
             ),
@@ -704,7 +696,7 @@ class _ComentariuAdmin extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       border: evidentiat
           ? Border.all(color: cRisc, width: 2)
-          : const Border(left: BorderSide(color: cContur, width: 3)),
+          : Border(left: BorderSide(color: cContur, width: 3)),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -841,7 +833,7 @@ class _PanouDecizie extends StatelessWidget {
                       padding: const EdgeInsets.only(right: 6),
                       child: ActionChip(
                         label: Text(m),
-                        labelStyle: const TextStyle(
+                        labelStyle: TextStyle(
                           fontSize: 12.5,
                           color: cText,
                           fontWeight: FontWeight.w600,
@@ -885,7 +877,7 @@ class _PanouDecizie extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             if (lucreaza)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(bottom: 10),
                 child: LinearProgressIndicator(
                   minHeight: 3,
@@ -928,7 +920,7 @@ class _ButonDecizie extends StatelessWidget {
   Widget build(BuildContext context) {
     final activ = onTap != null;
     final fundal = plin ? culoare : culoare.withAlpha(28);
-    final text0 = plin ? Colors.white : culoare;
+    final text0 = plin ? cPePrimar : culoare;
     return Semantics(
       button: true,
       enabled: activ,

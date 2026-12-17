@@ -369,7 +369,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Text(
         t,
         style: TextStyle(
-          color: activ ? cPrimar : cPeGradientFin,
+          color: activ ? cPeGradient : cPeGradientFin,
           fontSize: 12,
           fontWeight: FontWeight.w700,
         ),
@@ -396,12 +396,12 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 17, color: activ ? Colors.white : cPrimar),
+              Icon(icon, size: 17, color: activ ? cPePrimar : cPrimar),
               const SizedBox(width: 6),
               Text(
                 t,
                 style: TextStyle(
-                  color: activ ? Colors.white : cText,
+                  color: activ ? cPePrimar : cText,
                   fontSize: 13,
                   fontWeight: activ ? FontWeight.w700 : FontWeight.w500,
                 ),
@@ -439,23 +439,33 @@ class _AntetAcasa extends StatelessWidget {
     return Container(
       // Fără colțuri și fără umbră: auriu sus, apoi o trecere lină în
       // fundalul paginii, ca antetul să nu pară un card.
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          // Auriul devine treptat transparent (nu crem opac): antetul se
-          // amestecă direct cu fundalul de dedesubt, fără nicio graniță.
-          stops: const [0, 0.25, 0.45, 0.65, 0.85, 1],
-          colors: [
-            cAccentCaldDeschis,
-            cAccentCald,
-            cAccentCald.withAlpha(200),
-            cAccentCald.withAlpha(120),
-            cAccentCald.withAlpha(40),
-            cAccentCald.withAlpha(0),
-          ],
-        ),
-      ),
+      decoration: paleta.intunecata
+          // Pe tema întunecată, auriul care se stinge spre jos ar lăsa
+          // textul maro pe fundal închis: antetul rămâne auriu opac, cu
+          // colțuri rotunjite jos.
+          ? BoxDecoration(
+              gradient: gradientPrimar,
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(28),
+              ),
+            )
+          : BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                // Auriul devine treptat transparent (nu crem opac): antetul
+                // se amestecă direct cu fundalul de dedesubt, fără graniță.
+                stops: const [0, 0.25, 0.45, 0.65, 0.85, 1],
+                colors: [
+                  cAccentCaldDeschis,
+                  cAccentCald,
+                  cAccentCald.withAlpha(200),
+                  cAccentCald.withAlpha(120),
+                  cAccentCald.withAlpha(40),
+                  cAccentCald.withAlpha(0),
+                ],
+              ),
+            ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
@@ -517,7 +527,7 @@ class _AntetAcasa extends StatelessWidget {
                         children: [
                           Text(
                             salut,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: cPeGradient,
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
@@ -614,12 +624,12 @@ class _AntetAcasa extends StatelessWidget {
                           child: InkWell(
                             borderRadius: BorderRadius.circular(16),
                             onTap: onProblemaNoua,
-                            child: const SizedBox(
+                            child: SizedBox(
                               width: 50,
                               height: 50,
                               child: Icon(
                                 Icons.edit_note_rounded,
-                                color: Colors.white,
+                                color: cPePrimar,
                                 size: 26,
                               ),
                             ),

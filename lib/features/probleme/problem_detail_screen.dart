@@ -252,7 +252,7 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
               IconButton(
                 key: const Key('raporteaza_problema'),
                 tooltip: context.t.butonRaporteaza,
-                icon: const Icon(Icons.outlined_flag, color: cText),
+                icon: Icon(Icons.outlined_flag, color: cText),
                 onPressed: () => raporteazaContinut(
                   context,
                   repo: _probleme,

@@ -343,7 +343,7 @@ class CardRaportare extends StatelessWidget {
                     r.motivDecizie!,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, color: cText),
+                    style: TextStyle(fontSize: 13, color: cText),
                   ),
                 ),
               ],
@@ -352,20 +352,16 @@ class CardRaportare extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(Icons.schedule_rounded, size: 14, color: cTextFin),
+              Icon(Icons.schedule_rounded, size: 14, color: cTextFin),
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
                   '${timpRelativ(r.data)} · ${dataSiOra(r.data)}',
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: cTextFin, fontSize: 12),
+                  style: TextStyle(color: cTextFin, fontSize: 12),
                 ),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: cTextFin,
-              ),
+              Icon(Icons.chevron_right_rounded, size: 20, color: cTextFin),
             ],
           ),
         ],

@@ -465,6 +465,49 @@ void main() {
       expect(find.text('Сантехника'), findsOneWidget);
       expect(find.text('Grădină'), findsNothing);
     });
+
+    testWidgets('în rusă, pe 360 × 640: toate titlurile întregi', (
+      tester,
+    ) async {
+      limbaCurenta = Limba.ru;
+      final repo = _RepoPanou()
+        ..gata.complete(StatisticiAdmin.fromJson(jsonComplet()));
+      await deschide(tester, repo, locale: const Locale('ru'));
+      tester.view.physicalSize = const Size(1080, 1920);
+      await asteapta(tester);
+      for (final titlu in [
+        'Активность',
+        'Новые проблемы за 14 дней',
+        'Проблемы по категориям',
+        'Переводы (DeepL)',
+      ]) {
+        final f = find.text(titlu);
+        await tester.scrollUntilVisible(
+          f,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(
+          tester.renderObject<RenderParagraph>(f).didExceedMaxLines,
+          isFalse,
+          reason: titlu,
+        );
+      }
+      // Etichetele din „Активность” nu sunt tăiate nici ele.
+      for (final eticheta in [
+        'Новые проблемы',
+        'Новые пользователи',
+        'Скрыты / удалены',
+        'Удалены автором',
+      ]) {
+        final f = find.text(eticheta, skipOffstage: false);
+        expect(
+          tester.renderObject<RenderParagraph>(f).didExceedMaxLines,
+          isFalse,
+          reason: eticheta,
+        );
+      }
+    });
   });
 }
 

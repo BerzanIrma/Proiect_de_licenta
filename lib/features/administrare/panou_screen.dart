@@ -242,7 +242,7 @@ class _CardRaportari extends StatelessWidget {
                 if (nerezolvate == 0)
                   Text(
                     t.adminPanouRaportariOk,
-                    style: const TextStyle(color: cTextFin, fontSize: 13),
+                    style: TextStyle(color: cTextFin, fontSize: 13),
                   )
                 else
                   Wrap(
@@ -269,7 +269,7 @@ class _CardRaportari extends StatelessWidget {
           ),
           Tooltip(
             message: t.adminPanouDeschideRaportari,
-            child: const Icon(Icons.chevron_right_rounded, color: cTextFin),
+            child: Icon(Icons.chevron_right_rounded, color: cTextFin),
           ),
         ],
       ),
@@ -282,45 +282,52 @@ class _Saptamana extends StatelessWidget {
   final StatisticiAdmin s;
   const _Saptamana(this.s);
 
+  // Iconița și cifra pe un rând, eticheta dedesubt, pe toată lățimea
+  // jumătății (în rusă etichetele sunt lungi).
   Widget _cifra(IconData icon, int? valoare, String eticheta, Key cheie) =>
       Expanded(
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: Colors.white.withAlpha(120),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 20, color: cPrimarInchis),
+            Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withAlpha(120),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 18, color: cPeAuriu),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      valoare == null ? '–' : '+${cuMii(valoare)}',
+                      key: cheie,
+                      style: TextStyle(
+                        color: cPeAuriu,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        height: 1.1,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    valoare == null ? '–' : '+${cuMii(valoare)}',
-                    key: cheie,
-                    style: const TextStyle(
-                      color: cPrimarInchis,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      height: 1.1,
-                    ),
-                  ),
-                  Text(
-                    eticheta,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: cPrimarInchis.withAlpha(190),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+            const SizedBox(height: 6),
+            Text(
+              eticheta,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: cPeAuriu.withAlpha(190),
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -349,16 +356,12 @@ class _Saptamana extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.trending_up_rounded,
-                size: 18,
-                color: cPrimarInchis,
-              ),
+              Icon(Icons.trending_up_rounded, size: 18, color: cPeAuriu),
               const SizedBox(width: 6),
               Text(
                 t.adminUltimele7Zile.toUpperCase(),
-                style: const TextStyle(
-                  color: cPrimarInchis,
+                style: TextStyle(
+                  color: cPeAuriu,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.9,
@@ -368,6 +371,7 @@ class _Saptamana extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _cifra(
                 Icons.fiber_new_rounded,
@@ -511,7 +515,7 @@ class _CardProbleme extends StatelessWidget {
                                 eticheta,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: cTextFin,
                                   fontSize: 11.5,
                                 ),
@@ -597,7 +601,7 @@ class _Interactiuni extends StatelessWidget {
                     eticheta,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: cTextFin, fontSize: 12),
+                    style: TextStyle(color: cTextFin, fontSize: 12),
                   ),
                 ],
               ),
@@ -619,7 +623,7 @@ class _BareCategorii extends StatelessWidget {
     if (categorii.isEmpty) {
       return Text(
         context.t.adminPanouIndisponibil,
-        style: const TextStyle(color: cTextFin),
+        style: TextStyle(color: cTextFin),
       );
     }
     final maxim = categorii.fold<int>(1, (m, c) => c.numar > m ? c.numar : m);
@@ -709,7 +713,7 @@ class _Traduceri extends StatelessWidget {
       return Row(
         key: const Key('traduceri_indisponibil'),
         children: [
-          const Icon(Icons.translate_rounded, color: cTextFin),
+          Icon(Icons.translate_rounded, color: cTextFin),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -721,7 +725,7 @@ class _Traduceri extends StatelessWidget {
                 ),
                 Text(
                   context.t.adminPanouTraduceriLipsa,
-                  style: const TextStyle(color: cTextFin, fontSize: 13),
+                  style: TextStyle(color: cTextFin, fontSize: 13),
                 ),
               ],
             ),
@@ -770,7 +774,7 @@ class _Traduceri extends StatelessWidget {
             cuMii(tr.plafon),
             tr.procent,
           ),
-          style: const TextStyle(color: cTextFin, fontSize: 13),
+          style: TextStyle(color: cTextFin, fontSize: 13),
         ),
       ],
     );

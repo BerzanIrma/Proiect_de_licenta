@@ -105,11 +105,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           child: Container(
             width: 76,
             height: 76,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: cVerdeFundal,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.mark_email_read_outlined,
               color: cVerde,
               size: 36,
@@ -127,7 +127,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       Text(
         context.t.resetareTrimis(_email.text.trim()),
         textAlign: TextAlign.center,
-        style: const TextStyle(color: cTextFin, height: 1.45),
+        style: TextStyle(color: cTextFin, height: 1.45),
       ),
       const SizedBox(height: 24),
       PrimaryButton(
@@ -155,7 +155,7 @@ class _IconitaCheie extends StatelessWidget {
     decoration: BoxDecoration(
       shape: BoxShape.circle,
       gradient: gradientPrimar,
-      border: Border.all(color: Colors.white, width: 3),
+      border: Border.all(color: cCamp, width: 3),
       boxShadow: [
         BoxShadow(
           color: cPrimar.withAlpha(80),
@@ -164,6 +164,6 @@ class _IconitaCheie extends StatelessWidget {
         ),
       ],
     ),
-    child: const Icon(Icons.key_rounded, color: cPeGradient, size: 38),
+    child: Icon(Icons.key_rounded, color: cPeGradient, size: 38),
   );
 }

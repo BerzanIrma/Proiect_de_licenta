@@ -4,6 +4,7 @@ import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/avatar.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/core/widgets/selector_limba.dart';
+import 'package:asistenta_casnica/core/widgets/selector_tema.dart';
 import 'package:asistenta_casnica/features/administrare/widgets/admin_ui.dart';
 import 'package:asistenta_casnica/features/auth/auth_service.dart';
 import 'package:asistenta_casnica/core/limba/limba.dart';
@@ -44,7 +45,7 @@ class ProfilAdminScreen extends StatelessWidget {
                     children: [
                       Container(
                         padding: const EdgeInsets.all(3),
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           gradient: gradientAccentCald,
                           shape: BoxShape.circle,
                         ),
@@ -71,7 +72,7 @@ class ProfilAdminScreen extends StatelessWidget {
                             Pill(
                               context.t.administrator,
                               bg: cAccentCald,
-                              fg: cPrimarInchis,
+                              fg: cPeAuriu,
                             ),
                           ],
                         ),
@@ -101,6 +102,8 @@ class ProfilAdminScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 14),
                       const SelectorLimba(),
+                      const SizedBox(height: 10),
+                      const SelectorTema(),
                       const SizedBox(height: 18),
                       TitluAdmin(context.t.adminBunePractici),
                       _Grup(
@@ -123,7 +126,7 @@ class ProfilAdminScreen extends StatelessWidget {
                         onPressed: () => _iesi(context),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: cRisc,
-                          side: const BorderSide(color: cRisc, width: 1.4),
+                          side: BorderSide(color: cRisc, width: 1.4),
                           minimumSize: const Size.fromHeight(52),
                           shape: const StadiumBorder(),
                           textStyle: const TextStyle(
@@ -156,7 +159,7 @@ class _Grup extends StatelessWidget {
     child: Column(
       children: [
         for (final (i, c) in children.indexed) ...[
-          if (i > 0) const Divider(height: 1, indent: 64, color: cContur),
+          if (i > 0) Divider(height: 1, indent: 64, color: cContur),
           c,
         ],
       ],
@@ -185,10 +188,7 @@ class _Rand extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                eticheta,
-                style: const TextStyle(color: cTextFin, fontSize: 12),
-              ),
+              Text(eticheta, style: TextStyle(color: cTextFin, fontSize: 12)),
               const SizedBox(height: 2),
               Text(
                 valoare,

@@ -654,7 +654,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
             ),
           ),
         ] else if (lista == null)
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(24),
             child: Center(child: CircularProgressIndicator(color: cText)),
           )
@@ -695,7 +695,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
           child: Text(
             text,
             style: TextStyle(
-              color: activ ? Colors.white : cText,
+              color: activ ? cPePrimar : cText,
               fontSize: 13,
               fontWeight: activ ? FontWeight.w600 : FontWeight.normal,
             ),
@@ -709,7 +709,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     message: dataSiOra(d),
     child: Text(
       timpRelativ(d) + (modificata ? ' · ${context.t.modificata}' : ''),
-      style: const TextStyle(color: cTextFin, fontSize: 12),
+      style: TextStyle(color: cTextFin, fontSize: 12),
     ),
   );
 
@@ -976,7 +976,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
   ) => Container(
     margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
     padding: const EdgeInsets.only(left: 12),
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       border: Border(left: BorderSide(color: cPrimarFin, width: 3)),
     ),
     child: Column(
@@ -1031,7 +1031,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                                 ),
                               ),
                             ),
-                            const Text(
+                            Text(
                               '  ·  ',
                               style: TextStyle(color: cTextFin, fontSize: 12),
                             ),
@@ -1066,7 +1066,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                       IconButton(
                         tooltip: context.t.stergeComentariul,
                         visualDensity: VisualDensity.compact,
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.delete_outline,
                           size: 18,
                           color: cTextFin,
@@ -1080,7 +1080,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                         key: ValueKey('raporteaza-comentariu-${c.id}'),
                         tooltip: context.t.raporteazaComentariul,
                         visualDensity: VisualDensity.compact,
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.outlined_flag,
                           size: 18,
                           color: cTextFin,
@@ -1159,15 +1159,11 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(20),
-                    borderSide: const BorderSide(color: cPrimar, width: 1.5),
+                    borderSide: BorderSide(color: cPrimar, width: 1.5),
                   ),
                   suffixIcon: IconButton(
                     tooltip: context.t.trimiteComentariul,
-                    icon: const Icon(
-                      Icons.send_rounded,
-                      color: cPrimar,
-                      size: 20,
-                    ),
+                    icon: Icon(Icons.send_rounded, color: cPrimar, size: 20),
                     onPressed: _lucreaza
                         ? null
                         : () => _trimiteComentariu(s, idUtilizator),

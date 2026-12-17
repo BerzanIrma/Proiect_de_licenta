@@ -134,7 +134,7 @@ class _TraducereLaCerereState extends State<TraducereLaCerere> {
         return Row(
           key: const Key('traducere_se_incarca'),
           children: [
-            const SizedBox(
+            SizedBox(
               width: 14,
               height: 14,
               child: CircularProgressIndicator(strokeWidth: 2, color: cPrimar),
@@ -143,7 +143,7 @@ class _TraducereLaCerereState extends State<TraducereLaCerere> {
             Flexible(
               child: Text(
                 t.traducereInCurs,
-                style: const TextStyle(color: cTextFin, fontSize: 12.5),
+                style: TextStyle(color: cTextFin, fontSize: 12.5),
               ),
             ),
           ],
@@ -156,25 +156,19 @@ class _TraducereLaCerereState extends State<TraducereLaCerere> {
           decoration: BoxDecoration(
             color: cPrimarFin.withAlpha(90),
             borderRadius: BorderRadius.circular(14),
-            border: const Border(
-              left: BorderSide(color: cAccentCald, width: 3),
-            ),
+            border: Border(left: BorderSide(color: cAccentCald, width: 3)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  const Icon(
-                    Icons.translate_rounded,
-                    size: 14,
-                    color: cTextFin,
-                  ),
+                  Icon(Icons.translate_rounded, size: 14, color: cTextFin),
                   const SizedBox(width: 5),
                   Flexible(
                     child: Text(
                       t.traducereAutomata,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: cTextFin,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
@@ -215,15 +209,11 @@ class _TraducereLaCerereState extends State<TraducereLaCerere> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
-                      Icons.translate_rounded,
-                      size: 15,
-                      color: cPrimar,
-                    ),
+                    Icon(Icons.translate_rounded, size: 15, color: cPrimar),
                     const SizedBox(width: 5),
                     Text(
                       t.traducereArata,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: cPrimar,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -239,7 +229,7 @@ class _TraducereLaCerereState extends State<TraducereLaCerere> {
                 child: Text(
                   e,
                   key: const Key('traducere_eroare'),
-                  style: const TextStyle(color: cRisc, fontSize: 12.5),
+                  style: TextStyle(color: cRisc, fontSize: 12.5),
                 ),
               ),
           ],

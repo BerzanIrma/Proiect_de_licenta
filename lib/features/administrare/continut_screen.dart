@@ -175,7 +175,7 @@ class _ContinutScreenState extends State<ContinutScreen> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
-                    borderSide: const BorderSide(color: cAccentCald, width: 2),
+                    borderSide: BorderSide(color: cAccentCald, width: 2),
                   ),
                   suffixIcon: _cautare.text.isEmpty
                       ? null
@@ -277,7 +277,7 @@ class _ChipFiltru extends StatelessWidget {
               Text(
                 text,
                 style: TextStyle(
-                  color: ales ? Colors.white : cText,
+                  color: ales ? cPePrimar : cText,
                   fontWeight: FontWeight.w600,
                   fontSize: 13.5,
                 ),
@@ -295,8 +295,8 @@ class _ChipFiltru extends StatelessWidget {
                   ),
                   child: Text(
                     '$numar',
-                    style: const TextStyle(
-                      color: cPrimarInchis,
+                    style: TextStyle(
+                      color: ales ? cPeAuriu : cPrimarInchis,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
@@ -340,7 +340,7 @@ class _CardProblemaAdmin extends StatelessWidget {
                 child: Text(
                   (categorie ?? context.t.faraCategorie).toUpperCase(),
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: cTextFin,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
@@ -361,12 +361,12 @@ class _CardProblemaAdmin extends StatelessWidget {
             pr.descriere,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: cTextFin, height: 1.35),
+            style: TextStyle(color: cTextFin, height: 1.35),
           ),
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(Icons.person_outline, size: 15, color: cTextFin),
+              Icon(Icons.person_outline, size: 15, color: cTextFin),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
@@ -375,14 +375,10 @@ class _CardProblemaAdmin extends StatelessWidget {
                     if (data != null) timpRelativ(data),
                   ].join(' · '),
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: cTextFin, fontSize: 12),
+                  style: TextStyle(color: cTextFin, fontSize: 12),
                 ),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: cTextFin,
-              ),
+              Icon(Icons.chevron_right_rounded, size: 20, color: cTextFin),
             ],
           ),
         ],

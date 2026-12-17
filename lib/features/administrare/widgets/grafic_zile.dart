@@ -44,12 +44,12 @@ class GraficZile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 28),
         child: Row(
           children: [
-            const Icon(Icons.bar_chart_rounded, color: cTextFin),
+            Icon(Icons.bar_chart_rounded, color: cTextFin),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 context.t.adminGraficGol,
-                style: const TextStyle(color: cTextFin),
+                style: TextStyle(color: cTextFin),
               ),
             ),
           ],
@@ -136,11 +136,7 @@ class _PictorGrafic extends CustomPainter {
           canvas,
           '${zile[i].numar}',
           Offset(x, baza - h - 2),
-          const TextStyle(
-            color: cText,
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-          ),
+          TextStyle(color: cText, fontSize: 12, fontWeight: FontWeight.w800),
           deasupra: true,
         );
       }
@@ -149,7 +145,7 @@ class _PictorGrafic extends CustomPainter {
           canvas,
           _scurt(zile[i].zi),
           Offset(x, baza + 6),
-          const TextStyle(color: cTextFin, fontSize: 11),
+          TextStyle(color: cTextFin, fontSize: 11),
         );
       }
     }

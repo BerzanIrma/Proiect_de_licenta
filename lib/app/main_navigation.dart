@@ -187,11 +187,7 @@ class _ButonPlus extends StatelessWidget {
                 ),
               ],
             ),
-            child: const Icon(
-              Icons.add_rounded,
-              color: cPrimarInchis,
-              size: 30,
-            ),
+            child: Icon(Icons.add_rounded, color: cPeAuriu, size: 30),
           ),
         ),
       ),

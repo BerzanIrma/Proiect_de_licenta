@@ -101,17 +101,17 @@ class _FormularPropunereState extends State<FormularPropunere> {
             onPressed: _sePublica ? null : _trimite,
             style: FilledButton.styleFrom(
               backgroundColor: cPrimar,
-              foregroundColor: Colors.white,
+              foregroundColor: cPePrimar,
               minimumSize: const Size.fromHeight(52),
               shape: const StadiumBorder(),
             ),
             icon: _sePublica
-                ? const SizedBox(
+                ? SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: cPePrimar,
                     ),
                   )
                 : const Icon(Icons.send_rounded),
@@ -140,7 +140,7 @@ class StareGoalaSolutii extends StatelessWidget {
     ),
     child: Column(
       children: [
-        const CircleAvatar(
+        CircleAvatar(
           radius: 28,
           backgroundColor: cPrimarFin,
           child: Icon(Icons.lightbulb_outline, color: cPrimar, size: 28),
@@ -157,7 +157,7 @@ class StareGoalaSolutii extends StatelessWidget {
             onPressed: onPropune,
             style: OutlinedButton.styleFrom(
               foregroundColor: cText,
-              side: const BorderSide(color: cPrimar),
+              side: BorderSide(color: cPrimar),
               shape: const StadiumBorder(),
             ),
             icon: const Icon(Icons.add, size: 18),
@@ -183,7 +183,7 @@ class InformatieSolutii extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.info_outline, size: 20, color: cPrimar),
+        Icon(Icons.info_outline, size: 20, color: cPrimar),
         const SizedBox(width: 10),
         Expanded(
           child: Text(text, style: const TextStyle(fontSize: 14, height: 1.4)),
@@ -353,13 +353,13 @@ class MediaEvaluari extends StatelessWidget {
               key: const Key('media_evaluari'),
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
             ),
-            const Text('  ·  ', style: TextStyle(color: cTextFin)),
+            Text('  ·  ', style: TextStyle(color: cTextFin)),
           ],
           Flexible(
             child: Text(
               text,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: cTextFin, fontSize: 13),
+              style: TextStyle(color: cTextFin, fontSize: 13),
             ),
           ),
         ],
@@ -381,7 +381,7 @@ class NotaMea extends StatelessWidget {
       children: [
         Text(
           nota == null ? context.t.evalueaza : context.t.notaTa,
-          style: const TextStyle(color: cTextFin, fontSize: 13),
+          style: TextStyle(color: cTextFin, fontSize: 13),
         ),
         const SizedBox(width: 4),
         for (var i = 1; i <= 5; i++)

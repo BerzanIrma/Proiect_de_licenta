@@ -35,7 +35,7 @@ class ImagineFotografie extends StatelessWidget {
       width: latime ?? 120,
       height: inaltime ?? 120,
       color: cSuprafata,
-      child: const Icon(Icons.broken_image_outlined, color: cTextFin),
+      child: Icon(Icons.broken_image_outlined, color: cTextFin),
     ),
   );
 
@@ -65,7 +65,7 @@ class ImagineFotografie extends StatelessWidget {
           : SizedBox(
               width: latime ?? 120,
               height: inaltime ?? 120,
-              child: const Center(
+              child: Center(
                 child: SizedBox(
                   width: 22,
                   height: 22,

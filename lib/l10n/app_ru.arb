@@ -552,11 +552,11 @@
   "adminStatRezolvate": "Решены",
   "adminStatAscunseEliminate": "Скрыты / удалены",
   "adminStatSterseAutor": "Удалены автором",
-  "adminStatNoi7Zile": "Новые за 7 дней",
+  "adminStatNoi7Zile": "Новые проблемы",
   "adminStatSolutii": "Решения",
   "adminStatComentarii": "Комментарии",
   "adminStatEvaluari": "Оценки",
-  "adminStatUtilizatoriNoi": "Новые пользователи (7 дней)",
+  "adminStatUtilizatoriNoi": "Новые пользователи",
   "adminGraficTitlu": "Новые проблемы за 14 дней",
   "adminGraficGol": "За последние 14 дней новых проблем нет.",
   "adminGraficRezumat": "14 дней, всего {total}, максимум {maxim} — {zi}.",
@@ -564,5 +564,10 @@
   "adminPanouTraduceri": "Переводы (DeepL)",
   "adminPanouTraduceriText": "{folosite} из {plafon} символов ({procent}%)",
   "adminPanouIndisponibil": "Недоступно",
-  "adminPanouTraduceriLipsa": "Счётчик переводов недоступен."
+  "adminPanouTraduceriLipsa": "Счётчик переводов недоступен.",
+  "temaAspect": "Оформление",
+  "temaModSistem": "Как в системе",
+  "temaModLuminos": "Светлое",
+  "temaModIntunecat": "Тёмное",
+  "temaNesalvata": "Не удалось сохранить оформление на этом телефоне."
 }

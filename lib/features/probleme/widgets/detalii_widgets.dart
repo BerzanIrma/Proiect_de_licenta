@@ -45,17 +45,17 @@ class TitluSectiune extends StatelessWidget {
 class ElementMeniu extends StatelessWidget {
   final IconData icon;
   final String text;
-  final Color culoare;
-  const ElementMeniu(this.icon, this.text, {super.key, this.culoare = cText});
+  final Color? culoare;
+  const ElementMeniu(this.icon, this.text, {super.key, this.culoare});
 
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 20, color: culoare),
+      Icon(icon, size: 20, color: culoare ?? cText),
       const SizedBox(width: 12),
       Flexible(
-        child: Text(text, style: TextStyle(color: culoare)),
+        child: Text(text, style: TextStyle(color: culoare ?? cText)),
       ),
     ],
   );
@@ -113,7 +113,7 @@ class CardDetaliiProblema extends StatelessWidget {
                 child: Text(
                   categoriaDupaId(p.idCategorie)?.nume ??
                       context.t.faraCategorie,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: cTextFin,
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
@@ -173,7 +173,7 @@ class CardDetaliiProblema extends StatelessWidget {
                     if (p.dataPublicarii != null)
                       Text(
                         context.t.publicataPe(dataInRomana(p.dataPublicarii!)),
-                        style: const TextStyle(color: cTextFin, fontSize: 13),
+                        style: TextStyle(color: cTextFin, fontSize: 13),
                       ),
                   ],
                 ),
@@ -225,7 +225,7 @@ class BaraPropunere extends StatelessWidget {
                 label: context.t.propuneSolutie,
                 excludeSemantics: true,
                 child: Material(
-                  color: Colors.white,
+                  color: cCamp,
                   borderRadius: BorderRadius.circular(24),
                   child: InkWell(
                     key: const Key('bara_propunere'),
@@ -247,7 +247,7 @@ class BaraPropunere extends StatelessWidget {
                             child: Icon(
                               Icons.lightbulb_outline,
                               size: 18,
-                              color: Colors.white,
+                              color: cPePrimar,
                             ),
                           ),
                         ],

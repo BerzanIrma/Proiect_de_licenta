@@ -196,12 +196,12 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined, color: cPrimar),
+              leading: Icon(Icons.photo_camera_outlined, color: cPrimar),
               title: Text(context.t.faPoza),
               onTap: () => Navigator.pop(ctx, 'camera'),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined, color: cPrimar),
+              leading: Icon(Icons.photo_library_outlined, color: cPrimar),
               title: Text(context.t.alegeDinGalerie),
               onTap: () => Navigator.pop(ctx, 'galerie'),
             ),
@@ -346,7 +346,7 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
                     onChanged: _textSchimbat,
                     textInputAction: TextInputAction.next,
                     textCapitalization: TextCapitalization.sentences,
-                    style: const TextStyle(fontSize: 16, color: cText),
+                    style: TextStyle(fontSize: 16, color: cText),
                     decoration: _decoratie(context.t.exempluTitlu),
                   ),
                 ),
@@ -365,11 +365,7 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
                     onChanged: _textSchimbat,
                     keyboardType: TextInputType.multiline,
                     textCapitalization: TextCapitalization.sentences,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      color: cText,
-                      height: 1.4,
-                    ),
+                    style: TextStyle(fontSize: 16, color: cText, height: 1.4),
                     decoration: _decoratie(context.t.exempluDescriere),
                   ),
                 ),
@@ -533,7 +529,7 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
                       ValidariProblema.fotografiiMax,
                     ),
                     key: const Key('contor_fotografii'),
-                    style: const TextStyle(color: cTextFin, fontSize: 13),
+                    style: TextStyle(color: cTextFin, fontSize: 13),
                   ),
                   child: Wrap(
                     spacing: 10,
@@ -577,17 +573,17 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
                 onPressed: _seSalveaza ? null : _publica,
                 style: FilledButton.styleFrom(
                   backgroundColor: cPrimar,
-                  foregroundColor: Colors.white,
+                  foregroundColor: cPePrimar,
                   minimumSize: const Size.fromHeight(54),
                   shape: const StadiumBorder(),
                 ),
                 icon: _seSalveaza
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: cPePrimar,
                         ),
                       )
                     : Icon(
@@ -624,15 +620,15 @@ class _NewProblemScreenState extends State<NewProblemScreen> {
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
-      borderSide: const BorderSide(color: cPrimar, width: 2),
+      borderSide: BorderSide(color: cPrimar, width: 2),
     ),
     errorBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
-      borderSide: const BorderSide(color: cRisc),
+      borderSide: BorderSide(color: cRisc),
     ),
     focusedErrorBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
-      borderSide: const BorderSide(color: cRisc, width: 2),
+      borderSide: BorderSide(color: cRisc, width: 2),
     ),
   );
 }

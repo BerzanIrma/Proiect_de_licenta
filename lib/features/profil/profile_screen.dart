@@ -18,6 +18,7 @@ import 'package:asistenta_casnica/data/models/solutie.dart';
 import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/core/widgets/selector_limba.dart';
+import 'package:asistenta_casnica/core/widgets/selector_tema.dart';
 import 'package:asistenta_casnica/features/probleme/problem_detail_screen.dart';
 import 'package:asistenta_casnica/core/limba/limba.dart';
 import 'package:asistenta_casnica/features/notificari/clopotel_notificari.dart';
@@ -211,12 +212,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
                 children: [
-                  const SelectorLimba(),
-                  const SizedBox(height: 14),
                   if (_eroare case final eroare?)
                     _Mesaj('$eroare ${context.t.trageReincearca}')
                   else if (date == null)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(40),
                       child: Center(
                         child: CircularProgressIndicator(color: cText),
@@ -265,7 +264,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                           color: cText,
                           borderRadius: BorderRadius.circular(18),
                         ),
-                        labelColor: Colors.white,
+                        labelColor: cPePrimar,
                         unselectedLabelColor: cText,
                         labelStyle: TextStyle(fontWeight: FontWeight.w600),
                         tabs: [
@@ -281,6 +280,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                         ? _problemeleMele(date)
                         : _solutiileMele(date)),
                   ],
+                  // Setările, la sfârșitul profilului.
+                  const SizedBox(height: 22),
+                  const SelectorLimba(),
+                  const SizedBox(height: 10),
+                  const SelectorTema(),
                 ],
               ),
             ),
@@ -383,7 +387,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     if (p.dataPublicarii != null)
                       Text(
                         dataInRomana(p.dataPublicarii!),
-                        style: const TextStyle(color: cTextFin, fontSize: 12),
+                        style: TextStyle(color: cTextFin, fontSize: 12),
                       ),
                   ],
                 ),
@@ -423,7 +427,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     deschisa
                         ? context.t.laProblema(p.titlu)
                         : context.t.laProblemaStearsa,
-                    style: const TextStyle(color: cTextFin, fontSize: 12),
+                    style: TextStyle(color: cTextFin, fontSize: 12),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -448,12 +452,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                             ? context.t.niciOEvaluare
                             : '${ev.medie.toStringAsFixed(1).replaceAll('.', ',')} · '
                                   '${context.t.numarEvaluari(ev.numar)}',
-                        style: const TextStyle(color: cTextFin, fontSize: 13),
+                        style: TextStyle(color: cTextFin, fontSize: 13),
                       ),
                       const Spacer(),
                       Text(
                         timpRelativ(s.data),
-                        style: const TextStyle(color: cTextFin, fontSize: 12),
+                        style: TextStyle(color: cTextFin, fontSize: 12),
                       ),
                     ],
                   ),
@@ -504,7 +508,7 @@ class _CardNivel extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(20),
             child: DefaultTextStyle.merge(
-              style: const TextStyle(color: cPeGradient),
+              style: TextStyle(color: cPeGradient),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -529,7 +533,7 @@ class _CardNivel extends StatelessWidget {
                           children: [
                             Text(
                               utilizator.nume,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: cPeGradient,
                                 fontSize: 22,
                                 fontWeight: FontWeight.w800,
@@ -539,7 +543,7 @@ class _CardNivel extends StatelessWidget {
                               context.t.membruDin(
                                 lunaSiAnul(utilizator.membruDin),
                               ),
-                              style: const TextStyle(color: cPeGradientFin),
+                              style: TextStyle(color: cPeGradientFin),
                             ),
                             const SizedBox(height: 8),
                             Container(
@@ -583,7 +587,7 @@ class _CardNivel extends StatelessWidget {
                       Text(
                         '$puncte',
                         key: const Key('puncte'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: cPeGradient,
                           fontSize: 34,
                           fontWeight: FontWeight.w800,
@@ -593,7 +597,7 @@ class _CardNivel extends StatelessWidget {
                       const SizedBox(width: 6),
                       Text(
                         context.t.cuvantPuncte(puncte),
-                        style: const TextStyle(color: cPeGradientFin),
+                        style: TextStyle(color: cPeGradientFin),
                       ),
                       const Spacer(),
                       Flexible(
@@ -606,10 +610,7 @@ class _CardNivel extends StatelessWidget {
                                 ),
                           key: const Key('pana_la_urmatorul'),
                           textAlign: TextAlign.end,
-                          style: const TextStyle(
-                            color: cPeGradient,
-                            fontSize: 13,
-                          ),
+                          style: TextStyle(color: cPeGradient, fontSize: 13),
                         ),
                       ),
                     ],
@@ -636,18 +637,12 @@ class _CardNivel extends StatelessWidget {
                       children: [
                         Text(
                           nivel.denumire,
-                          style: const TextStyle(
-                            color: cPeGradientFin,
-                            fontSize: 12,
-                          ),
+                          style: TextStyle(color: cPeGradientFin, fontSize: 12),
                         ),
                         const Spacer(),
                         Text(
                           '${urm.denumire} · ${urm.prag}',
-                          style: const TextStyle(
-                            color: cPeGradientFin,
-                            fontSize: 12,
-                          ),
+                          style: TextStyle(color: cPeGradientFin, fontSize: 12),
                         ),
                       ],
                     ),
@@ -685,7 +680,7 @@ class _Statistica extends StatelessWidget {
             Container(
               width: 34,
               height: 34,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: cPrimarFin,
                 shape: BoxShape.circle,
               ),
@@ -701,7 +696,7 @@ class _Statistica extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: cTextFin, fontSize: 12),
+              style: TextStyle(color: cTextFin, fontSize: 12),
             ),
           ],
         ),
@@ -747,7 +742,7 @@ class _RandRecompensa extends StatelessWidget {
                 Text(text, style: const TextStyle(fontSize: 14, height: 1.3)),
                 Text(
                   timpRelativ(r.data),
-                  style: const TextStyle(color: cTextFin, fontSize: 12),
+                  style: TextStyle(color: cTextFin, fontSize: 12),
                 ),
               ],
             ),
@@ -755,7 +750,7 @@ class _RandRecompensa extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             '+${r.puncte}',
-            style: const TextStyle(
+            style: TextStyle(
               color: cVerde,
               fontWeight: FontWeight.w700,
               fontSize: 16,
@@ -777,7 +772,7 @@ class _Mesaj extends StatelessWidget {
     child: Text(
       text,
       textAlign: TextAlign.center,
-      style: const TextStyle(color: cTextFin, fontSize: 14, height: 1.4),
+      style: TextStyle(color: cTextFin, fontSize: 14, height: 1.4),
     ),
   );
 }

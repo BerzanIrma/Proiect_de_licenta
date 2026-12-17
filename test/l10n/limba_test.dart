@@ -209,6 +209,14 @@ void main() {
 
   Future<void> alege(WidgetTester tester, Limba l) async {
     final f = find.byKey(ValueKey('limba_${l.name}'));
+    // În Profilul utilizatorului selectorul e la sfârșit: derulăm până la el.
+    if (f.evaluate().isEmpty) {
+      await tester.dragUntilVisible(
+        f,
+        find.byType(ListView).first,
+        const Offset(0, -300),
+      );
+    }
     await tester.ensureVisible(f);
     await tester.pumpAndSettle();
     await tester.tap(f);
@@ -221,9 +229,9 @@ void main() {
     await porneste(tester);
     await tester.tap(find.text('Profil').last);
     await asteapta(tester);
-    expect(find.text('Limba / Язык'), findsOneWidget);
 
     await alege(tester, Limba.ru);
+    expect(find.text('Limba / Язык'), findsOneWidget);
     // Bara de jos și pagina curentă, fără să pierdem fila deschisă.
     expect(find.text('Профиль'), findsWidgets);
     expect(find.text('Главная'), findsOneWidget);

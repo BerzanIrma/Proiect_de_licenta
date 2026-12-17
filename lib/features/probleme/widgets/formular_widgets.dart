@@ -59,7 +59,7 @@ class AntetFormular extends StatelessWidget {
             Text(
               context.t.completate(completate, _total),
               key: const Key('completate'),
-              style: const TextStyle(color: cTextFin, fontSize: 12),
+              style: TextStyle(color: cTextFin, fontSize: 12),
             ),
           ],
         ),
@@ -120,7 +120,7 @@ class CardSectiune extends StatelessWidget {
                   ? Icon(
                       Icons.check,
                       size: 16,
-                      color: Colors.white,
+                      color: cPePrimar,
                       semanticLabel: context.t.completat,
                     )
                   : Text(
@@ -149,11 +149,7 @@ class CardSectiune extends StatelessWidget {
             padding: const EdgeInsets.only(left: 36, top: 2),
             child: Text(
               indiciu!,
-              style: const TextStyle(
-                color: cTextFin,
-                fontSize: 13,
-                height: 1.3,
-              ),
+              style: TextStyle(color: cTextFin, fontSize: 13, height: 1.3),
             ),
           ),
         const SizedBox(height: 12),
@@ -176,10 +172,7 @@ class CuEroare extends StatelessWidget {
       if (eroare != null)
         Padding(
           padding: const EdgeInsets.only(left: 12, top: 8),
-          child: Text(
-            eroare!,
-            style: const TextStyle(color: cRisc, fontSize: 12),
-          ),
+          child: Text(eroare!, style: TextStyle(color: cRisc, fontSize: 12)),
         ),
     ],
   );
@@ -229,13 +222,13 @@ class PlacaCategorie extends StatelessWidget {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: selectata ? Colors.white.withAlpha(40) : cPrimarFin,
+                  color: selectata ? cPePrimar.withAlpha(40) : cPrimarFin,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   icon,
                   size: 19,
-                  color: selectata ? Colors.white : cPrimar,
+                  color: selectata ? cPePrimar : cPrimar,
                 ),
               ),
               const SizedBox(width: 8),
@@ -245,7 +238,7 @@ class PlacaCategorie extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: selectata ? Colors.white : cText,
+                    color: selectata ? cPePrimar : cText,
                     fontSize: 13,
                     height: 1.2,
                     fontWeight: selectata ? FontWeight.w600 : FontWeight.w500,
@@ -325,11 +318,7 @@ class PlacaUrgenta extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 descriere,
-                style: const TextStyle(
-                  color: cTextFin,
-                  fontSize: 12,
-                  height: 1.25,
-                ),
+                style: TextStyle(color: cTextFin, fontSize: 12, height: 1.25),
               ),
             ],
           ),
@@ -403,10 +392,10 @@ class ButonAdaugaFoto extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     child: Material(
-      color: Colors.white,
+      color: cCamp,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: cPrimar, width: 1.5),
+        side: BorderSide(color: cPrimar, width: 1.5),
       ),
       child: InkWell(
         customBorder: RoundedRectangleBorder(
@@ -580,7 +569,7 @@ class RandSimilar extends StatelessWidget {
                       Text(
                         categoriaDupaId(p.idCategorie)?.nume ??
                             context.t.faraCategorie,
-                        style: const TextStyle(color: cTextFin, fontSize: 12),
+                        style: TextStyle(color: cTextFin, fontSize: 12),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -598,14 +587,14 @@ class RandSimilar extends StatelessWidget {
                       ),
                       Text(
                         context.t.numarSolutii(numarSolutii),
-                        style: const TextStyle(color: cTextFin, fontSize: 12),
+                        style: TextStyle(color: cTextFin, fontSize: 12),
                       ),
                     ],
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: cTextFin),
+            Icon(Icons.chevron_right, color: cTextFin),
           ],
         ),
       ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:asistenta_casnica/features/auth/auth_service.dart';
 import 'package:asistenta_casnica/features/auth/widgets/auth_widgets.dart';
 import 'package:asistenta_casnica/features/auth/login_screen.dart';
@@ -21,15 +22,66 @@ Future<void> main() async {
     unawaited(incarcaCategoriileDinServer());
   }
   final auth = AuthService()..init();
+  // Aspectul ales se citește înainte de primul ecran (fără clipire în
+  // tema greșită). E local și rapid; la o eroare rămâne „Ca sistemul”.
+  await temaAplicatie.incarca();
   runApp(App(auth: auth));
 }
 
-class App extends StatelessWidget {
+class App extends StatefulWidget {
   final AuthService auth;
-  const App({super.key, required this.auth});
+
+  /// Aspectul aplicației; implicit cel salvat pe telefon.
+  final ControlerTema? tema;
+  const App({super.key, required this.auth, this.tema});
+
+  @override
+  State<App> createState() => _AppState();
+}
+
+class _AppState extends State<App> with WidgetsBindingObserver {
+  ControlerTema get _tema => widget.tema ?? temaAplicatie;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _tema.addListener(_schimbaAspectul);
+    _aplicaPaleta();
+  }
+
+  @override
+  void dispose() {
+    _tema.removeListener(_schimbaAspectul);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// „Ca sistemul”: telefonul a trecut pe luminos sau întunecat.
+  @override
+  void didChangePlatformBrightness() => _schimbaAspectul();
+
+  void _schimbaAspectul() {
+    if (!mounted) return;
+    if (_aplicaPaleta()) {
+      setState(() {});
+      reconstruiesteTot(context);
+    }
+  }
+
+  /// Alege paleta după aspectul ales și telefon; true dacă s-a schimbat.
+  bool _aplicaPaleta() {
+    final noua = _tema.paletaPentru(
+      WidgetsBinding.instance.platformDispatcher.platformBrightness,
+    );
+    if (identical(noua, paleta)) return false;
+    paleta = noua;
+    return true;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final auth = widget.auth;
     return AuthScope(
       auth: auth,
       // Limba interfeței vine din AuthService (profilul sau dispozitivul);
@@ -39,7 +91,14 @@ class App extends StatelessWidget {
         builder: (context, _) => MaterialApp(
           onGenerateTitle: (context) => context.t.numeAplicatie,
           debugShowCheckedModeBanner: false,
-          theme: buildTheme(),
+          // Tema Material urmează paleta aleasă mai sus; fără animație,
+          // ca ecranele și componentele să se schimbe în același cadru.
+          theme: buildTheme(paleta),
+          themeAnimationDuration: Duration.zero,
+          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: stilBaraSistem(paleta),
+            child: child ?? const SizedBox.shrink(),
+          ),
           locale: auth.limba.locale,
           supportedLocales: Texte.supportedLocales,
           localizationsDelegates: Texte.localizationsDelegates,
@@ -135,7 +194,7 @@ class _EcranRolNeconfirmatState extends State<EcranRolNeconfirmat> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.cloud_off_outlined, size: 56, color: cTextFin),
+                Icon(Icons.cloud_off_outlined, size: 56, color: cTextFin),
                 const SizedBox(height: 16),
                 Text(
                   context.t.rolNeverificatTitlu,

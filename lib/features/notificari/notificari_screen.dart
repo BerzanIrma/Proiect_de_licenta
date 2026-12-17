@@ -227,7 +227,7 @@ class _NotificariScreenState extends State<NotificariScreen> {
         ],
       );
     } else if (mesaje == null) {
-      corp = const Center(child: CircularProgressIndicator(color: cPrimar));
+      corp = Center(child: CircularProgressIndicator(color: cPrimar));
     } else if (mesaje.isEmpty) {
       corp = ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -375,7 +375,7 @@ class _Notificare extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: cFundal,
                           borderRadius: BorderRadius.circular(12),
-                          border: const Border(
+                          border: Border(
                             left: BorderSide(color: cAccentCald, width: 3),
                           ),
                         ),
@@ -406,7 +406,7 @@ class _Notificare extends StatelessWidget {
                           key: const Key('punct_necitit'),
                           width: 10,
                           height: 10,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             color: cPortocaliu,
                             shape: BoxShape.circle,
                           ),

@@ -2,15 +2,25 @@ import 'package:flutter/material.dart';
 
 import 'package:asistenta_casnica/core/tema/tema.dart';
 
-// Nuanțe pastel, toate lizibile cu text închis.
-const _fundaluri = [
-  cPrimarFin,
-  Color(0xFFDCEBFF), // albastru
-  Color(0xFFDDF3E4), // verde
-  Color(0xFFFFE8CC), // piersică
-  Color(0xFFFDE1EC), // roz
-  Color(0xFFEDE3FF), // lavandă
-];
+// Nuanțe pastel, toate lizibile cu text închis; pe tema întunecată,
+// aceleași nuanțe închise, cu text crem. Getter: urmează tema curentă.
+List<Color> get _fundaluri => paleta.intunecata
+    ? const [
+        Color(0xFF4A3B1E), // auriu
+        Color(0xFF1F3347), // albastru
+        Color(0xFF22381F), // verde
+        Color(0xFF4A3020), // piersică
+        Color(0xFF47222F), // roz
+        Color(0xFF34294A), // lavandă
+      ]
+    : [
+        cPrimarFin,
+        const Color(0xFFDCEBFF), // albastru
+        const Color(0xFFDDF3E4), // verde
+        const Color(0xFFFFE8CC), // piersică
+        const Color(0xFFFDE1EC), // roz
+        const Color(0xFFEDE3FF), // lavandă
+      ];
 
 /// Cercul cu inițialele unei persoane. Culoarea e aceeași pentru același
 /// email, ca autorii să se recunoască ușor într-o discuție.

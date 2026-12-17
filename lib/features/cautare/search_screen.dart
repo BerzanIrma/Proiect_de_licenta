@@ -151,19 +151,19 @@ class _SearchScreenState extends State<SearchScreen> {
               focusNode: _focus,
               textInputAction: TextInputAction.search,
               onChanged: (_) => setState(() {}),
-              style: const TextStyle(fontSize: 16, color: cText),
+              style: TextStyle(fontSize: 16, color: cText),
               decoration: InputDecoration(
                 hintText: context.t.cautaProblema,
-                prefixIcon: const Icon(Icons.search, color: cTextFin),
+                prefixIcon: Icon(Icons.search, color: cTextFin),
                 suffixIcon: _text.text.isEmpty
                     ? null
                     : IconButton(
                         tooltip: context.t.stergeTextul,
-                        icon: const Icon(Icons.close, color: cTextFin),
+                        icon: Icon(Icons.close, color: cTextFin),
                         onPressed: () => setState(_text.clear),
                       ),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: cCamp,
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
@@ -175,7 +175,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
-                  borderSide: const BorderSide(color: cPrimar, width: 2),
+                  borderSide: BorderSide(color: cPrimar, width: 2),
                 ),
               ),
             ),
@@ -224,7 +224,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     child: Text(
                       context.t.numarRezultate(rezultate.length),
                       key: const Key('numar_rezultate'),
-                      style: const TextStyle(color: cTextFin, fontSize: 13),
+                      style: TextStyle(color: cTextFin, fontSize: 13),
                     ),
                   ),
                   if (_filtreActive)
@@ -254,7 +254,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       text: _textEroare,
                     )
                   else if (rezultate == null)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(32),
                       child: Center(
                         child: CircularProgressIndicator(color: cText),
@@ -312,7 +312,7 @@ class _RandFiltre extends StatelessWidget {
             padding: const EdgeInsets.only(right: 10),
             child: Text(
               eticheta,
-              style: const TextStyle(
+              style: TextStyle(
                 color: cTextFin,
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
@@ -342,7 +342,7 @@ class _RandFiltre extends StatelessWidget {
                   child: Text(
                     o.text,
                     style: TextStyle(
-                      color: o.activa ? Colors.white : cText,
+                      color: o.activa ? cPePrimar : cText,
                       fontSize: 13,
                       fontWeight: o.activa
                           ? FontWeight.w600

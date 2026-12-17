@@ -176,7 +176,7 @@ class _SavedScreenState extends State<SavedScreen> {
                 text: '$eroare ${context.t.trageReincearca}',
               )
             else if (lista == null)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(32),
                 child: Center(child: CircularProgressIndicator(color: cText)),
               )
@@ -191,7 +191,7 @@ class _SavedScreenState extends State<SavedScreen> {
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
                 child: Text(
                   context.t.numarSalvate(lista.length),
-                  style: const TextStyle(color: cTextFin, fontSize: 13),
+                  style: TextStyle(color: cTextFin, fontSize: 13),
                 ),
               ),
               for (final (i, p) in lista.indexed)
@@ -205,7 +205,7 @@ class _SavedScreenState extends State<SavedScreen> {
                     onTap: () => _deschide(p),
                     dreapta: IconButton(
                       tooltip: context.t.eliminaDinSalvate,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.bookmark_remove_outlined,
                         color: cTextFin,
                       ),
