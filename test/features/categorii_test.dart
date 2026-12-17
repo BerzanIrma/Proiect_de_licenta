@@ -413,6 +413,16 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    /// Derulează înapoi până la [tinta] (antetul, comutatorul).
+    Future<void> urca(WidgetTester tester, Finder tinta) async {
+      await tester.scrollUntilVisible(
+        tinta,
+        -300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+    }
+
     Future<void> asteapta(WidgetTester tester) async {
       await tester.runAsync(
         () => Future.delayed(const Duration(milliseconds: 60)),
@@ -429,6 +439,10 @@ void main() {
       expect(find.text('Сантехника'), findsOneWidget);
       expect(find.text('Nicio problemă'), findsNWidgets(6));
       expect(find.text('22 RO · 23 RU'), findsOneWidget); // electrocasnice
+      expect(
+        tester.widget<Text>(find.byKey(const Key('stat_categorii'))).data,
+        '6',
+      );
 
       // Adăugare: întâi un cuvânt invalid.
       await tester.tap(find.byKey(const Key('adauga_categorie')));
@@ -453,7 +467,6 @@ void main() {
       expect(find.text('Categoria a fost adăugată.'), findsOneWidget);
       expect(find.text('Grădină'), findsOneWidget);
       expect(find.text('2 RO · 0 RU'), findsOneWidget);
-      expect(find.text('Categorie adăugată'), findsOneWidget); // jurnal
 
       // Un nume existent: eroarea rămâne în formular.
       await tester.tap(find.byKey(const Key('adauga_categorie')));
@@ -478,7 +491,8 @@ void main() {
       await tester.tap(find.byKey(const Key('confirma_ascundere')));
       await asteapta(tester);
       expect(find.text('Ascunsă'), findsOneWidget);
-      expect(find.text('Categorie ascunsă'), findsOneWidget);
+      expect(find.byKey(const Key('grup_ascunse')), findsOneWidget);
+      expect(find.text('Ascunse (1)'), findsOneWidget);
       expect(categoriaDupaId(id)!.activa, isFalse);
 
       // Reactivare, fără confirmare.
@@ -489,12 +503,31 @@ void main() {
       await tester.tap(find.text('Reactivează'));
       await asteapta(tester);
       expect(find.text('Ascunsă'), findsNothing);
+      expect(find.byKey(const Key('grup_ascunse')), findsNothing);
+
+      // 7 categorii, toate active din nou.
+      await urca(tester, find.byKey(const Key('stat_categorii')));
+      expect(
+        tester.widget<Text>(find.byKey(const Key('stat_categorii'))).data,
+        '7',
+      );
+
+      // Jurnalul, în fila lui: toate acțiunile, azi.
+      await tester.tap(find.textContaining('Jurnal ·'));
+      await tester.pumpAndSettle();
+      expect(find.text('Categorie adăugată'), findsOneWidget);
+      expect(find.text('Categorie ascunsă'), findsOneWidget);
       expect(find.text('Categorie reactivată'), findsOneWidget);
+      expect(find.text('AZI'), findsOneWidget);
     });
 
     testWidgets('redenumire: valorile vechi în formular', (tester) async {
       final repo = AdministrareRepositoryLocal(numeAdmin: 'Admin');
       await deschide(tester, repo);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('actiuni-categorie-electricitate')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(const ValueKey('actiuni-categorie-electricitate')),
       );
@@ -511,6 +544,9 @@ void main() {
       await asteapta(tester);
       expect(find.text('Modificările au fost salvate.'), findsOneWidget);
       expect(find.text('Electricitate și iluminat'), findsOneWidget);
+      await urca(tester, find.textContaining('Jurnal ·'));
+      await tester.tap(find.textContaining('Jurnal ·'));
+      await tester.pumpAndSettle();
       expect(find.text('Categorie redenumită'), findsOneWidget);
       expect(find.text('Cuvinte-cheie modificate'), findsNothing);
     });

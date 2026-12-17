@@ -700,7 +700,6 @@
   "adminJurnalNeincarcat": "Jurnalul nu a putut fi încărcat.",
   "adminGestionare": "Gestionare",
   "adminGestionareSubtitlu": "Categorii și istoricul deciziilor",
-  "adminActiuniJurnal": "Acțiuni în jurnal",
   "adminUltimele7Zile": "În ultimele 7 zile",
   "adminJurnalTitlu": "Jurnalul acțiunilor",
   "adminJurnalGol": "Nicio acțiune înregistrată încă.",
@@ -1096,5 +1095,99 @@
   "adminActiuneCategorieRedenumita": "Categorie redenumită",
   "adminActiuneCategorieAscunsa": "Categorie ascunsă",
   "adminActiuneCategorieReactivata": "Categorie reactivată",
-  "adminActiuneCategorieCuvinte": "Cuvinte-cheie modificate"
+  "adminActiuneCategorieCuvinte": "Cuvinte-cheie modificate",
+  "adminSeIncarca": "Se încarcă…",
+  "adminRestanteGrup": "Restante",
+  "adminDeRezolvatGrup": "De rezolvat",
+  "adminFilaCategorii": "Categorii",
+  "adminFilaJurnal": "Jurnal",
+  "adminJurnalAzi": "Azi",
+  "adminJurnalIeri": "Ieri",
+  "adminJurnalFiltruToate": "Toate",
+  "adminJurnalFiltruModerare": "Moderare",
+  "adminJurnalFiltruCategorii": "Categorii",
+  "adminJurnalFiltruGol": "Nicio acțiune de acest tip.",
+  "adminCategoriiAscunseGrup": "Ascunse ({n})",
+  "@adminCategoriiAscunseGrup": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "adminCategoriiSubtitlu": "Numele, cuvintele-cheie și vizibilitatea.",
+  "adminJurnalSubtitlu": "Cine a făcut ce și când.",
+  "adminStatProbleme": "Probleme",
+  "adminStatCategoriiActive": "Categorii active",
+  "adminAscundeIntrebare": "Ascunzi conținutul?",
+  "adminAscundeDetaliu": "Nu va mai fi vizibil pentru utilizatori. Îl poți restaura din „Conținut”.",
+  "adminRestaurezIntrebare": "Restaurezi problema?",
+  "adminRestaurezDetaliu": "Problema redevine vizibilă pentru toți utilizatorii.",
+  "adminPanou": "Panou",
+  "adminPanouSubtitlu": "Privire de ansamblu asupra comunității.",
+  "adminActualizatLa": "Actualizat la {ora}",
+  "@adminActualizatLa": {
+    "placeholders": {
+      "ora": {
+        "type": "String"
+      }
+    }
+  },
+  "adminStatUtilizatori": "Utilizatori",
+  "adminPanouNeincarcat": "Cifrele nu au putut fi încărcate.",
+  "adminPanouRaportariTitlu": "Raportări de rezolvat",
+  "adminPanouRaportariRestante": "Peste 48 h: {n}",
+  "@adminPanouRaportariRestante": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "adminPanouRaportariOk": "Nicio raportare în așteptare.",
+  "adminPanouDeschideRaportari": "Deschide raportările",
+  "adminPanouActivitate": "Activitate",
+  "adminStatPublicate": "Publicate",
+  "adminStatRezolvate": "Rezolvate",
+  "adminStatAscunseEliminate": "Ascunse / eliminate",
+  "adminStatSterseAutor": "Șterse de autor",
+  "adminStatNoi7Zile": "Noi în 7 zile",
+  "adminStatSolutii": "Soluții",
+  "adminStatComentarii": "Comentarii",
+  "adminStatEvaluari": "Evaluări",
+  "adminStatUtilizatoriNoi": "Utilizatori noi (7 zile)",
+  "adminGraficTitlu": "Probleme noi în ultimele 14 zile",
+  "adminGraficGol": "Nicio problemă nouă în ultimele 14 zile.",
+  "adminGraficRezumat": "14 zile, total {total}, maxim {maxim} pe {zi}.",
+  "@adminGraficRezumat": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "maxim": {
+        "type": "int"
+      },
+      "zi": {
+        "type": "String"
+      }
+    }
+  },
+  "adminPanouCategorii": "Probleme pe categorii",
+  "adminPanouTraduceri": "Traduceri (DeepL)",
+  "adminPanouTraduceriText": "{folosite} din {plafon} caractere ({procent}%)",
+  "@adminPanouTraduceriText": {
+    "placeholders": {
+      "folosite": {
+        "type": "String"
+      },
+      "plafon": {
+        "type": "String"
+      },
+      "procent": {
+        "type": "int"
+      }
+    }
+  },
+  "adminPanouIndisponibil": "Indisponibil",
+  "adminPanouTraduceriLipsa": "Contorul traducerilor nu este disponibil."
 }

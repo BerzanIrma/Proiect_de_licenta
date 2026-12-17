@@ -17,6 +17,7 @@ class SectiuneCategorii extends StatelessWidget {
   final String? eroare;
   final bool lucreaza;
   final VoidCallback onAdauga;
+  final VoidCallback onReincearca;
   final void Function(CategorieAdmin, ActiuneCategorie) onActiune;
 
   const SectiuneCategorii({
@@ -25,16 +26,27 @@ class SectiuneCategorii extends StatelessWidget {
     required this.eroare,
     required this.lucreaza,
     required this.onAdauga,
+    required this.onReincearca,
     required this.onActiune,
   });
 
   @override
   Widget build(BuildContext context) {
     final lista = categorii;
+    Widget card(CategorieAdmin c) => _CardCategorie(
+      c,
+      key: ValueKey('categorie-${c.categorie.id}'),
+      lucreaza: lucreaza,
+      onActiune: (a) => onActiune(c, a),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TitluAdmin(context.t.titluCategorii, numar: lista?.length),
+        TitluAdmin(
+          context.t.titluCategorii,
+          numar: lista?.length,
+          subtitlu: context.t.adminCategoriiSubtitlu,
+        ),
         if (eroare == null && lista != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -50,17 +62,13 @@ class SectiuneCategorii extends StatelessWidget {
             ),
           ),
         if (eroare case final e?)
-          StareGoala(
+          StareEroareAdmin(
             key: const Key('categorii_eroare'),
-            icon: Icons.cloud_off_outlined,
-            text: '$e ${context.t.trageReincearca}',
+            mesaj: e,
+            onReincearca: onReincearca,
           )
         else if (lista == null)
-          const Padding(
-            key: Key('categorii_incarcare'),
-            padding: EdgeInsets.all(32),
-            child: Center(child: CircularProgressIndicator(color: cText)),
-          )
+          const ScheletLista(key: Key('categorii_incarcare'), inaltime: 104)
         else if (lista.isEmpty)
           StareGoala(
             key: const Key('categorii_gol'),
@@ -68,14 +76,17 @@ class SectiuneCategorii extends StatelessWidget {
             text: context.t.adminCategoriiGol,
             detaliu: context.t.adminCategoriiGolDetaliu,
           )
-        else
-          for (final c in lista)
-            _CardCategorie(
-              c,
-              key: ValueKey('categorie-${c.categorie.id}'),
-              lucreaza: lucreaza,
-              onActiune: (a) => onActiune(c, a),
+        else ...[
+          for (final c in lista.where((c) => c.categorie.activa)) card(c),
+          if (lista.any((c) => !c.categorie.activa))
+            _GrupAscunse(
+              numar: lista.where((c) => !c.categorie.activa).length,
+              children: [
+                for (final c in lista.where((c) => !c.categorie.activa))
+                  card(c),
+              ],
             ),
+        ],
       ],
     );
   }
@@ -423,5 +434,61 @@ class _Eticheta extends StatelessWidget {
         ),
       ],
     ),
+  );
+}
+
+/// Categoriile ascunse, la final, într-o grupă care se poate închide
+/// (deschisă la început, ca administratorul să le vadă).
+class _GrupAscunse extends StatefulWidget {
+  final int numar;
+  final List<Widget> children;
+  const _GrupAscunse({required this.numar, required this.children});
+
+  @override
+  State<_GrupAscunse> createState() => _GrupAscunseState();
+}
+
+class _GrupAscunseState extends State<_GrupAscunse> {
+  bool _deschis = true;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      InkWell(
+        key: const Key('grup_ascunse'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => setState(() => _deschis = !_deschis),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.visibility_off_outlined,
+                size: 18,
+                color: cTextFin,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  context.t.adminCategoriiAscunseGrup(widget.numar),
+                  style: const TextStyle(
+                    color: cTextFin,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+              AnimatedRotation(
+                turns: _deschis ? 0.5 : 0,
+                duration: const Duration(milliseconds: 200),
+                child: const Icon(Icons.expand_more_rounded, color: cTextFin),
+              ),
+            ],
+          ),
+        ),
+      ),
+      if (_deschis) ...widget.children,
+    ],
   );
 }

@@ -8,12 +8,13 @@ import 'package:asistenta_casnica/features/auth/auth_service.dart';
 import 'package:asistenta_casnica/features/notificari/mesaje_necitite.dart';
 import 'package:asistenta_casnica/features/administrare/continut_screen.dart';
 import 'package:asistenta_casnica/features/administrare/gestionare_screen.dart';
+import 'package:asistenta_casnica/features/administrare/panou_screen.dart';
 import 'package:asistenta_casnica/features/administrare/profil_admin_screen.dart';
 import 'package:asistenta_casnica/features/administrare/raportari_screen.dart';
 import 'package:asistenta_casnica/core/limba/limba.dart';
 
-/// Navigarea administratorului: Raportări (pagina principală), Conținut,
-/// Gestionare, Profil. Fără butonul „+”, Salvate, puncte sau evaluări:
+/// Navigarea administratorului: Panou (pagina principală), Raportări,
+/// Conținut, Gestionare, Profil. Fără butonul „+”, Salvate, puncte sau evaluări:
 /// administratorul nu ajunge la ecranele utilizatorului.
 class AdminNavigation extends StatefulWidget {
   final AdministrareRepository? repo;
@@ -30,13 +31,14 @@ class _AdminNavigationState extends State<AdminNavigation> {
   late final AdministrareRepository _repo =
       widget.repo ?? AdministrareRepository();
   int _index = 0;
-  final _versiuni = [0, 0, 0, 0];
+  static const _filaRaportari = 1;
+  final _versiuni = [0, 0, 0, 0, 0];
   int _nerezolvate = 0;
 
   /// Notificările necitite ale administratorului (raportări noi), pentru
   /// clopoțelul din antet; apăsarea uneia deschide fila Raportări.
   late final MesajeNecitite _mesaje = MesajeNecitite(repository: widget.mesaje)
-    ..laRaportareNoua = () => _deschideTab(0);
+    ..laRaportareNoua = () => _deschideTab(_filaRaportari);
   late final AppLifecycleListener _ciclu;
   String? _idUtilizator;
 
@@ -82,17 +84,22 @@ class _AdminNavigationState extends State<AdminNavigation> {
         body: IndexedStack(
           index: _index,
           children: [
-            RaportariScreen(
+            PanouScreen(
               repo: _repo,
               versiune: _versiuni[0],
+              onDeschideRaportari: () => _deschideTab(_filaRaportari),
+            ),
+            RaportariScreen(
+              repo: _repo,
+              versiune: _versiuni[1],
               onNerezolvate: (n) {
                 if (mounted && n != _nerezolvate) {
                   setState(() => _nerezolvate = n);
                 }
               },
             ),
-            ContinutScreen(repo: _repo, versiune: _versiuni[1]),
-            GestionareScreen(repo: _repo, versiune: _versiuni[2]),
+            ContinutScreen(repo: _repo, versiune: _versiuni[2]),
+            GestionareScreen(repo: _repo, versiune: _versiuni[3]),
             const ProfilAdminScreen(),
           ],
         ),
@@ -100,25 +107,31 @@ class _AdminNavigationState extends State<AdminNavigation> {
           children: [
             _buton(
               0,
+              Icons.space_dashboard_outlined,
+              Icons.space_dashboard_rounded,
+              context.t.adminPanou,
+            ),
+            _buton(
+              _filaRaportari,
               Icons.flag_outlined,
               Icons.flag_rounded,
               context.t.adminRaportari,
               insigna: _nerezolvate,
             ),
             _buton(
-              1,
+              2,
               Icons.search_rounded,
               Icons.search_rounded,
               context.t.adminContinut,
             ),
             _buton(
-              2,
+              3,
               Icons.tune_outlined,
               Icons.tune_rounded,
               context.t.adminGestionare,
             ),
             _buton(
-              3,
+              4,
               Icons.person_outline_rounded,
               Icons.person_rounded,
               context.t.navProfil,

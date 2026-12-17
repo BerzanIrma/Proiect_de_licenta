@@ -10,7 +10,7 @@ import 'package:asistenta_casnica/features/administrare/continut_admin_screen.da
 import 'package:asistenta_casnica/features/administrare/widgets/admin_ui.dart';
 import 'package:asistenta_casnica/core/limba/limba.dart';
 
-/// Pagina principală a administratorului: raportările de la cea mai veche
+/// Fila Raportări a administratorului: raportările de la cea mai veche
 /// (cele nerezolvate întâi), cele de peste 48 de ore evidențiate. Apăsarea
 /// deschide conținutul raportat, cu deciziile.
 class RaportariScreen extends StatefulWidget {
@@ -88,7 +88,12 @@ class _RaportariScreenState extends State<RaportariScreen> {
   Widget build(BuildContext context) {
     final lista = _lista;
     final acum = widget.acum();
-    final nerezolvate = lista?.where((r) => !r.stare.rezolvata).toList() ?? [];
+    final deschise = lista?.where((r) => !r.stare.rezolvata) ?? const [];
+    // Restantele întâi (păstrând ordinea, de la cea mai veche), apoi restul.
+    final nerezolvate = [
+      ...deschise.where((r) => r.restanta(acum)),
+      ...deschise.where((r) => !r.restanta(acum)),
+    ];
     final restante = nerezolvate.where((r) => r.restanta(acum)).length;
     final afisate = _rezolvate
         ? lista?.where((r) => r.stare.rezolvata).toList() ?? []
@@ -143,17 +148,15 @@ class _RaportariScreenState extends State<RaportariScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (_eroare case final eroare?)
-                    StareGoala(
-                      icon: Icons.cloud_off_outlined,
-                      text: '$eroare ${context.t.trageReincearca}',
+                    StareEroareAdmin(
+                      mesaj: eroare,
+                      onReincearca: () {
+                        setState(() => _eroare = null);
+                        _incarca();
+                      },
                     )
                   else if (lista == null)
-                    const Padding(
-                      padding: EdgeInsets.all(40),
-                      child: Center(
-                        child: CircularProgressIndicator(color: cText),
-                      ),
-                    )
+                    const ScheletLista(key: Key('schelet_raportari'))
                   else ...[
                     Comutator<bool>(
                       ales: _rezolvate,
@@ -185,7 +188,25 @@ class _RaportariScreenState extends State<RaportariScreen> {
                             : context.t.adminTotulInOrdine,
                       )
                     else
-                      for (final (i, r) in afisate.indexed)
+                      for (final (i, r) in afisate.indexed) ...[
+                        // Nerezolvatele, pe grupe: întâi cele restante
+                        // (cele mai vechi), apoi restul.
+                        if (!_rezolvate && restante > 0)
+                          if (i == 0)
+                            TitluAdmin(
+                              context.t.adminRestanteGrup,
+                              key: const Key('grup_restante'),
+                              numar: restante,
+                            )
+                          else if (i == restante)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 10),
+                              child: TitluAdmin(
+                                context.t.adminDeRezolvatGrup,
+                                key: const Key('grup_de_rezolvat'),
+                                numar: afisate.length - restante,
+                              ),
+                            ),
                         IntrareCascada(
                           index: i,
                           child: CardRaportare(
@@ -195,6 +216,7 @@ class _RaportariScreenState extends State<RaportariScreen> {
                             onTap: () => _deschide(r),
                           ),
                         ),
+                      ],
                   ],
                 ],
               ),

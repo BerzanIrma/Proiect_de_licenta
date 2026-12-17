@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:asistenta_casnica/core/utils/id_nou.dart';
 import 'package:asistenta_casnica/data/categorii.dart';
 import 'package:asistenta_casnica/data/models/categorie.dart';
+import 'package:asistenta_casnica/data/models/statistici_admin.dart';
 import 'package:asistenta_casnica/data/models/comentariu.dart';
 import 'package:asistenta_casnica/data/models/mesaj.dart';
 import 'package:asistenta_casnica/data/models/problema.dart';
@@ -225,6 +226,9 @@ abstract class AdministrareRepository {
 
   /// Ascunde sau reactivează; scrie în jurnal.
   Future<void> seteazaCategorieActiva(String idCategorie, bool activa);
+
+  /// Cifrele panoului (doar numere, fără persoane).
+  Future<StatisticiAdmin> statistici();
 }
 
 /// Varianta locală (fără Supabase, și în teste): datele din
@@ -239,10 +243,14 @@ class AdministrareRepositoryLocal implements AdministrareRepository {
   /// Cine apare în jurnal ca autor al acțiunilor.
   final String? numeAdmin;
 
+  /// Ora curentă pentru statistici (în teste se fixează).
+  final DateTime Function() acum;
+
   AdministrareRepositoryLocal({
     ProblemeRepositoryLocal? probleme,
     SolutiiRepositoryLocal? solutii,
     this.numeAdmin,
+    this.acum = DateTime.now,
   }) : _probleme = probleme ?? ProblemeRepositoryLocal(),
        _solutii =
            solutii ??
@@ -606,6 +614,80 @@ class AdministrareRepositoryLocal implements AdministrareRepository {
     await _scrieInJurnal(
       activa ? 'categorie: reactivata' : 'categorie: ascunsa',
       '#$idCategorie ${_nume(lista[i])}',
+    );
+  }
+
+  // ---- Panou (pe dispozitiv) ----
+
+  /// Aceleași reguli ca statistici_admin(). Diferențe: varianta locală nu
+  /// are o listă de conturi cu data înregistrării, deci utilizatorii sunt
+  /// aproximați prin autorii distincți, iar „noi în 7 zile” lipsește; nici
+  /// traducerile (fără DeepL) nu există local.
+  @override
+  Future<StatisticiAdmin> statistici() async {
+    final t = acum();
+    final probleme = await _probleme.toate();
+    final solutii = await _solutii.toateSolutiile();
+    final comentarii = await _solutii.toateComentariile();
+    final evaluari = await _solutii.toateEvaluarile();
+    final raportari = await _probleme.raportari();
+    final categorii = await categoriiAdmin();
+    final saptamana = t.subtract(const Duration(days: 7));
+    final nerezolvate = raportari.where((r) => !r.stare.rezolvata);
+    final azi = DateTime(t.year, t.month, t.day);
+    final zile = [
+      for (var k = 13; k >= 0; k--) DateTime(azi.year, azi.month, azi.day - k),
+    ];
+    int peZi(DateTime zi) => probleme.where((p) {
+      final d = p.dataPublicarii;
+      return d != null &&
+          d.year == zi.year &&
+          d.month == zi.month &&
+          d.day == zi.day;
+    }).length;
+    return StatisticiAdmin(
+      utilizatoriTotal: {
+        for (final p in probleme) p.idAutor,
+        for (final s in solutii) s.idAutor,
+        for (final c in comentarii) c.idAutor,
+      }.length,
+      problemeTotal: probleme.length,
+      problemePublicate: probleme
+          .where((p) => p.stare == StareProblema.publicata)
+          .length,
+      problemeRezolvate: probleme
+          .where((p) => p.stare == StareProblema.rezolvata)
+          .length,
+      problemeAscunseEliminate: probleme
+          .where(
+            (p) =>
+                p.stare == StareProblema.ascunsa ||
+                p.stare == StareProblema.eliminata,
+          )
+          .length,
+      problemeSterseAutor: 0, // local, ștergerea autorului e definitivă
+      probleme7Zile: probleme
+          .where((p) => p.dataPublicarii?.isAfter(saptamana) ?? false)
+          .length,
+      solutii: solutii.where((s) => !s.stearsa).length,
+      comentarii: comentarii.where((c) => !c.sters).length,
+      evaluari: evaluari.length,
+      raportariNerezolvate: nerezolvate.length,
+      raportariRestante: nerezolvate.where((r) => r.restanta(t)).length,
+      peZile: [for (final z in zile) ZiStatistica(z, peZi(z))],
+      peCategorii: [
+        for (final c in [
+          ...categorii,
+        ]..sort((a, b) => b.numarProbleme.compareTo(a.numarProbleme)))
+          CategorieStatistica(
+            cod: c.categorie.id,
+            denumire: c.categorie.denumire,
+            denumireRu: c.categorie.denumireRu,
+            activa: c.categorie.activa,
+            numar: c.numarProbleme,
+          ),
+      ],
+      calculatLa: t,
     );
   }
 }

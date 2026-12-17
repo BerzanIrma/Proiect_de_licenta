@@ -15,29 +15,15 @@ class ProfilAdminScreen extends StatelessWidget {
 
   Future<void> _iesi(BuildContext context) async {
     final auth = AuthScope.of(context);
-    final da = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(context.t.adminIesiIntrebare),
-        content: Text(context.t.adminIesiDetaliu),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              context.t.butonAnuleaza,
-              style: TextStyle(color: cText),
-            ),
-          ),
-          FilledButton(
-            key: const Key('confirma_iesire_admin'),
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: cRisc),
-            child: Text(context.t.butonIesi),
-          ),
-        ],
-      ),
+    final da = await confirmaAdmin(
+      context,
+      icon: Icons.logout_rounded,
+      titlu: context.t.adminIesiIntrebare,
+      text: context.t.adminIesiDetaliu,
+      buton: context.t.butonIesi,
+      cheieButon: const Key('confirma_iesire_admin'),
     );
-    if (da == true) await auth.logout();
+    if (da) await auth.logout();
   }
 
   @override

@@ -228,6 +228,12 @@ class SolutiiRepositoryLocal implements SolutiiRepository {
   Future<List<Vot>> _voturi() => _citeste(_kVoturi, Vot.fromJson);
   Future<List<Evaluare>> _evaluari() => _citeste(_kEvaluari, Evaluare.fromJson);
 
+  /// Toate soluțiile, comentariile și evaluările de pe dispozitiv (și cele
+  /// șterse), pentru statisticile administratorului.
+  Future<List<Solutie>> toateSolutiile() => _solutii();
+  Future<List<Comentariu>> toateComentariile() => _comentarii();
+  Future<List<Evaluare>> toateEvaluarile() => _evaluari();
+
   static String _verifica(String text, String? Function(String?) regula) {
     final eroare = regula(text);
     if (eroare != null) throw TextInvalidException(eroare);

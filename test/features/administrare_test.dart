@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/data/models/raportare.dart';
+import 'package:asistenta_casnica/data/models/statistici_admin.dart';
 import 'package:asistenta_casnica/data/repositories/administrare_repository.dart';
 import 'package:asistenta_casnica/data/repositories/administrare_repository_supabase.dart';
 import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
@@ -193,9 +194,12 @@ void main() {
   }
 
   /// Pornește aplicația ca Elena; [administrator] = rolul din „baza de date”.
+  /// Administratorul pornește pe Panou; cu [laRaportari] (implicit) testul
+  /// trece direct la fila Raportări.
   Future<AuthService> porneste(
     WidgetTester tester, {
     bool administrator = false,
+    bool laRaportari = true,
     Future<void> Function()? pregateste,
   }) async {
     tester.view.physicalSize = const Size(1170, 2532);
@@ -221,6 +225,10 @@ void main() {
     });
     await tester.pumpWidget(App(auth: auth));
     await asteapta(tester);
+    if (administrator && laRaportari) {
+      await tester.tap(find.text('Raportări').last);
+      await asteapta(tester);
+    }
     return auth;
   }
 
@@ -242,11 +250,42 @@ void main() {
         jsonEncode(r.map((x) => x.toJson()).toList()),
       );
 
-  testWidgets('administratorul are doar cele 4 pagini ale lui', (tester) async {
-    await porneste(tester, administrator: true);
-    expect(find.byType(AdminNavigation), findsOneWidget);
-    // Pagina principală: Raportări.
+  testWidgets('Panou: cardul raportărilor deschide fila Raportări', (
+    tester,
+  ) async {
+    await porneste(
+      tester,
+      administrator: true,
+      laRaportari: false,
+      pregateste: () async {
+        final p = await ProblemeRepositoryLocal().adauga(problema());
+        await ProblemeRepositoryLocal().raporteaza(
+          tip: TipContinut.problema,
+          idContinut: p.id,
+          idUtilizator: 'ana@exemplu.md',
+          motiv: MotivRaportare.spam,
+        );
+      },
+    );
+    expect(titlu('Panou'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('panou_nerezolvate'))).data,
+      '1',
+    );
+    await tester.tap(find.byKey(const Key('card_raportari')));
+    await asteapta(tester);
     expect(titlu('Raportări'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('numar_nerezolvate'))).data,
+      '1',
+    );
+  });
+
+  testWidgets('administratorul are doar cele 5 pagini ale lui', (tester) async {
+    await porneste(tester, administrator: true, laRaportari: false);
+    expect(find.byType(AdminNavigation), findsOneWidget);
+    // Pagina principală: Panou.
+    expect(titlu('Panou'), findsOneWidget);
     // Nimic din interfața utilizatorului.
     expect(find.byTooltip('Problemă nouă'), findsNothing);
     for (final t in ['Acasă', 'Salvate', 'Căutare']) {
@@ -255,7 +294,13 @@ void main() {
     expect(find.byKey(const Key('puncte'), skipOffstage: false), findsNothing);
     expect(find.text('Recompense', skipOffstage: false), findsNothing);
 
-    for (final titlu in ['Conținut', 'Gestionare', 'Profil', 'Raportări']) {
+    for (final titlu in [
+      'Raportări',
+      'Conținut',
+      'Gestionare',
+      'Profil',
+      'Panou',
+    ]) {
       await tester.tap(find.text(titlu).last);
       await asteapta(tester);
       expect(
@@ -376,6 +421,19 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('ascunde')));
       await asteapta(tester);
+      // Ascunderea cere confirmare; „Anulează” nu schimbă nimic.
+      expect(find.text('Ascunzi conținutul?'), findsOneWidget);
+      await tester.tap(find.text('Anulează'));
+      await asteapta(tester);
+      expect(
+        (await tester.runAsync(() => ProblemeRepositoryLocal().raportari()))!
+            .every((r) => r.decizie == null),
+        isTrue,
+      );
+      await tester.tap(find.byKey(const Key('ascunde')));
+      await asteapta(tester);
+      await tester.tap(find.byKey(const Key('confirma_admin')));
+      await asteapta(tester);
       expect(find.text('Conținutul a fost ascuns.'), findsOneWidget);
 
       // Ambele raportări ale problemei sunt rezolvate.
@@ -395,9 +453,11 @@ void main() {
       // Jurnalul din „Gestionare”.
       await tester.tap(find.text('Gestionare').last);
       await asteapta(tester);
+      expect(find.byKey(const Key('sectiune_categorii')), findsOneWidget);
+      await tester.tap(find.textContaining('Jurnal ·'));
+      await asteapta(tester);
       expect(find.text('Conținut ascuns'), findsOneWidget);
       expect(find.textContaining('Instrucțiuni periculoase.'), findsOneWidget);
-      expect(find.byKey(const Key('sectiune_categorii')), findsOneWidget);
     },
   );
 
@@ -476,6 +536,9 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('restaureaza')));
     await asteapta(tester);
+    expect(find.text('Restaurezi problema?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('confirma_admin')));
+    await asteapta(tester);
     expect(find.text('Problema a fost restaurată.'), findsOneWidget);
     expect(find.text('Publicată'), findsOneWidget);
     final p = (await tester.runAsync(() => ProblemeRepositoryLocal().toate()))!
@@ -494,12 +557,14 @@ void main() {
       ),
     );
     await asteapta(tester);
-    expect(
-      find.text(
-        '${MesajeAdministrare.faraInternet} Trage în jos ca să reîncerci.',
-      ),
-      findsOneWidget,
-    );
+    // Panoul (prima filă), apoi Raportări: același mesaj, cu „Reîncearcă”.
+    expect(find.text(MesajeAdministrare.faraInternet), findsOneWidget);
+    expect(find.byKey(const Key('reincearca_admin')), findsOneWidget);
+    await tester.tap(find.text('Raportări').last);
+    await asteapta(tester);
+    expect(find.text(MesajeAdministrare.faraInternet), findsOneWidget);
+    expect(find.text('Trage în jos ca să reîncerci.'), findsOneWidget);
+    expect(find.byKey(const Key('reincearca_admin')), findsOneWidget);
   });
 }
 
@@ -515,4 +580,6 @@ class _AdministrareFaraInternet extends AdministrareRepositoryLocal {
   Future<List<ProblemaAdmin>> toateProblemele() async => _fara();
   @override
   Future<List<IntrareJurnal>> jurnal() async => _fara();
+  @override
+  Future<StatisticiAdmin> statistici() async => _fara();
 }

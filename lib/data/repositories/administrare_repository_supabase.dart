@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import 'package:asistenta_casnica/data/categorii.dart';
 import 'package:asistenta_casnica/data/models/raportare.dart';
+import 'package:asistenta_casnica/data/models/statistici_admin.dart';
 import 'package:asistenta_casnica/data/repositories/administrare_repository.dart';
 import 'package:asistenta_casnica/data/repositories/fotografii_supabase.dart';
 import 'package:asistenta_casnica/data/repositories/probleme_repository_supabase.dart';
@@ -307,4 +308,14 @@ class AdministrareRepositorySupabase implements AdministrareRepository {
           },
         );
       });
+
+  // ---- Panou: doar prin statistici_admin() (statistici_admin.sql). ----
+
+  @override
+  Future<StatisticiAdmin> statistici() => _ruleaza(() async {
+    final r = await _client.rpc('statistici_admin');
+    return StatisticiAdmin.fromJson(
+      r is Map ? Map<String, dynamic>.from(r) : const {},
+    );
+  });
 }

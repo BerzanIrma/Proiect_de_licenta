@@ -211,17 +211,15 @@ class _ContinutScreenState extends State<ContinutScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (_eroare case final eroare?)
-                    StareGoala(
-                      icon: Icons.cloud_off_outlined,
-                      text: '$eroare ${context.t.trageReincearca}',
+                    StareEroareAdmin(
+                      mesaj: eroare,
+                      onReincearca: () {
+                        setState(() => _eroare = null);
+                        _incarca();
+                      },
                     )
                   else if (toate == null)
-                    const Padding(
-                      padding: EdgeInsets.all(40),
-                      child: Center(
-                        child: CircularProgressIndicator(color: cText),
-                      ),
-                    )
+                    const ScheletLista(key: Key('schelet_probleme'))
                   else if (gasite.isEmpty)
                     StareGoala(
                       icon: Icons.search_off_rounded,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:asistenta_casnica/core/tema/tema.dart';
+import 'package:asistenta_casnica/core/widgets/animatii/miscare.dart';
 import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/core/limba/limba.dart';
 import 'package:asistenta_casnica/features/notificari/clopotel_notificari.dart';
@@ -72,7 +73,7 @@ class AntetAdmin extends StatelessWidget {
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -104,13 +105,13 @@ class AntetAdmin extends StatelessWidget {
                   Row(
                     children: [
                       Container(
-                        width: 48,
-                        height: 48,
+                        width: 44,
+                        height: 44,
                         decoration: BoxDecoration(
                           gradient: gradientAccentCald,
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: Icon(icon, color: cPrimarInchis, size: 26),
+                        child: Icon(icon, color: cPrimarInchis, size: 24),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -121,7 +122,7 @@ class AntetAdmin extends StatelessWidget {
                               titlu,
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 26,
+                                fontSize: 24,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -0.3,
                                 height: 1.1,
@@ -142,7 +143,7 @@ class AntetAdmin extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (jos != null) ...[const SizedBox(height: 18), jos!],
+                  if (jos != null) ...[const SizedBox(height: 16), jos!],
                 ],
               ),
             ),
@@ -213,8 +214,16 @@ class PlacaStatistica extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: accent),
-          const SizedBox(height: 8),
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: accent.withAlpha(36),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 16, color: accent),
+          ),
+          const SizedBox(height: 10),
           Text(
             valoare,
             key: cheieValoare,
@@ -384,26 +393,58 @@ class TitluAdmin extends StatelessWidget {
   final String text;
   final int? numar;
   final Widget? dreapta;
-  const TitluAdmin(this.text, {super.key, this.numar, this.dreapta});
+  final String? subtitlu;
+  const TitluAdmin(
+    this.text, {
+    super.key,
+    this.numar,
+    this.dreapta,
+    this.subtitlu,
+  });
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-    child: Row(
-      children: [
-        Flexible(
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+    child: subtitlu == null
+        ? _rand()
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _rand(),
+              const SizedBox(height: 2),
+              Text(
+                subtitlu!,
+                style: const TextStyle(color: cTextFin, fontSize: 13),
+              ),
+            ],
           ),
+  );
+
+  // Textul ia tot locul rămas (un Spacer alături i-ar lua jumătate și l-ar
+  // tăia); bulina stă imediat după el, iar [dreapta] la margine.
+  Widget _rand() => Row(
+    children: [
+      Expanded(
+        child: Row(
+          children: [
+            Flexible(
+              child: Text(
+                text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  height: 1.2,
+                ),
+              ),
+            ),
+            if (numar != null) ...[const SizedBox(width: 8), Bulina(numar!)],
+          ],
         ),
-        if (numar != null) ...[const SizedBox(width: 8), Bulina(numar!)],
-        const Spacer(),
-        ?dreapta,
-      ],
-    ),
+      ),
+      ?dreapta,
+    ],
   );
 }
 
@@ -436,3 +477,223 @@ class BandaAlerta extends StatelessWidget {
     ),
   );
 }
+
+// ---- Stări comune: încărcare, eroare, confirmare, mesaje ----
+
+/// Carduri-schelet cu forma cardurilor reale, cât timp lista se încarcă.
+/// Pulsează discret; fără animație în teste și cu „Reduce mișcarea”.
+class ScheletLista extends StatefulWidget {
+  final int numar;
+  final double inaltime;
+  const ScheletLista({super.key, this.numar = 3, this.inaltime = 118});
+
+  @override
+  State<ScheletLista> createState() => _ScheletListaState();
+}
+
+class _ScheletListaState extends State<ScheletLista>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _puls = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MiscareAmbientala.permisa(context)) {
+      if (!_puls.isAnimating) _puls.repeat(reverse: true);
+    } else {
+      _puls.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _puls.dispose();
+    super.dispose();
+  }
+
+  Widget _bara(double latime, {double inaltime = 12}) => Container(
+    width: latime,
+    height: inaltime,
+    decoration: BoxDecoration(
+      color: cContur,
+      borderRadius: BorderRadius.circular(6),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: context.t.adminSeIncarca,
+    child: FadeTransition(
+      opacity: Tween(begin: 1.0, end: 0.55).animate(_puls),
+      child: Column(
+        children: [
+          for (var i = 0; i < widget.numar; i++)
+            Container(
+              height: widget.inaltime,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: cSuprafata,
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: umbraCard(0.6),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: cPrimarFin.withAlpha(140),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, c) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _bara(c.maxWidth * 0.55, inaltime: 14),
+                          const SizedBox(height: 10),
+                          _bara(c.maxWidth * 0.9),
+                          const SizedBox(height: 8),
+                          _bara(c.maxWidth * 0.7),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Eroare la încărcare: iconiță, mesaj și „Reîncearcă” (tragerea în jos
+/// merge în continuare).
+class StareEroareAdmin extends StatelessWidget {
+  final String mesaj;
+  final VoidCallback onReincearca;
+  const StareEroareAdmin({
+    super.key,
+    required this.mesaj,
+    required this.onReincearca,
+  });
+
+  @override
+  Widget build(BuildContext context) => StareGoala(
+    icon: Icons.cloud_off_outlined,
+    text: mesaj,
+    detaliu: context.t.trageReincearca,
+    actiune: Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: FilledButton.icon(
+        key: const Key('reincearca_admin'),
+        onPressed: onReincearca,
+        style: FilledButton.styleFrom(backgroundColor: cPrimar),
+        icon: const Icon(Icons.refresh_rounded, size: 18),
+        label: Text(context.t.butonReincearca),
+      ),
+    ),
+  );
+}
+
+/// Dialogul comun de confirmare al administratorului: iconiță în cerc,
+/// titlu, explicație; butonul principal are culoarea riscului (roșu =
+/// elimină, portocaliu = ascunde, maro = restaurează). true = confirmat.
+Future<bool> confirmaAdmin(
+  BuildContext context, {
+  required IconData icon,
+  required String titlu,
+  required String text,
+  required String buton,
+  Color culoare = cRisc,
+  Key cheieButon = const Key('confirma_admin'),
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: cSuprafata,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        icon: Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(
+            color: culoare.withAlpha(30),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: culoare, size: 28),
+        ),
+        title: Text(
+          titlu,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: cTextFin, height: 1.4),
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: cText,
+                    side: const BorderSide(color: cContur),
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                  ),
+                  child: Text(ctx.t.butonAnuleaza),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  key: cheieButon,
+                  onPressed: () => Navigator.pop(ctx, true),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: culoare,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                  ),
+                  child: Text(buton, textAlign: TextAlign.center),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ) ==
+    true;
+
+/// Mesaj plutitor după o acțiune, cu iconiță de reușită sau de eroare.
+void mesajAdmin(BuildContext context, String text, {bool eroare = false}) =>
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          backgroundColor: eroare ? cRisc : cText,
+          content: Row(
+            children: [
+              Icon(
+                eroare
+                    ? Icons.error_outline_rounded
+                    : Icons.check_circle_outline_rounded,
+                color: eroare ? Colors.white : cAccentCaldDeschis,
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(text)),
+            ],
+          ),
+        ),
+      );

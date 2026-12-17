@@ -98,52 +98,26 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
     }
   }
 
-  void _mesaj(String text) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
-
   bool _motivBun() {
     final eroare = MotivDecizie.valideaza(_motiv.text);
     setState(() => _eroareMotiv = eroare);
     return eroare == null;
   }
 
-  Future<bool> _confirma(String titlu, String text, String buton) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: cSuprafata,
-          title: Text(titlu),
-          content: Text(text),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(
-                context.t.butonAnuleaza,
-                style: TextStyle(color: cText),
-              ),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: FilledButton.styleFrom(backgroundColor: cRisc),
-              child: Text(buton),
-            ),
-          ],
-        ),
-      ) ==
-      true;
-
   Future<void> _ruleaza(Future<void> Function() actiune, String reusit) async {
     setState(() => _lucreaza = true);
     try {
       await actiune();
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(reusit)));
+      mesajAdmin(context, reusit);
       Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {
-        _mesaj(mesajAdministrare(e, context.t.adminDecizieNesalvata));
+        mesajAdmin(
+          context,
+          mesajAdministrare(e, context.t.adminDecizieNesalvata),
+          eroare: true,
+        );
       }
     } finally {
       if (mounted) setState(() => _lucreaza = false);
@@ -153,14 +127,36 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
   Future<void> _decide(DecizieModerare decizie) async {
     final r = _raportare;
     if (r == null || !_motivBun()) return;
-    if (decizie == DecizieModerare.eliminata &&
-        !await _confirma(
-          context.t.adminEliminiIntrebare,
-          context.t.adminEliminiDetaliu,
-          context.t.adminElimina,
-        )) {
-      return;
-    }
+    final t = context.t;
+    // Păstrarea nu schimbă nimic pentru utilizatori: fără confirmare.
+    final intrebare = switch (decizie) {
+      DecizieModerare.pastrata => null,
+      DecizieModerare.ascunsa => (
+        Icons.visibility_off_outlined,
+        t.adminAscundeIntrebare,
+        t.adminAscundeDetaliu,
+        t.adminAscunde,
+        cAtentie,
+      ),
+      DecizieModerare.eliminata => (
+        Icons.delete_outline_rounded,
+        t.adminEliminiIntrebare,
+        t.adminEliminiDetaliu,
+        t.adminElimina,
+        cRisc,
+      ),
+    };
+    final confirmat =
+        intrebare == null ||
+        await confirmaAdmin(
+          context,
+          icon: intrebare.$1,
+          titlu: intrebare.$2,
+          text: intrebare.$3,
+          buton: intrebare.$4,
+          culoare: intrebare.$5,
+        );
+    if (!confirmat || !mounted) return;
     await _ruleaza(
       () => widget.repo.modereaza(r.id, decizie, _motiv.text),
       switch (decizie) {
@@ -174,6 +170,18 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
   Future<void> _restaureaza() async {
     final c = _continut;
     if (c == null || !_motivBun()) return;
+    final t = context.t;
+    if (!await confirmaAdmin(
+          context,
+          icon: Icons.restore_rounded,
+          titlu: t.adminRestaurezIntrebare,
+          text: t.adminRestaurezDetaliu,
+          buton: t.adminRestaureaza,
+          culoare: cPrimar,
+        ) ||
+        !mounted) {
+      return;
+    }
     await _ruleaza(
       () => widget.repo.restaureaza(c.problema.problema.id, _motiv.text),
       context.t.adminProblemaRestaurata,
@@ -214,26 +222,18 @@ class _ContinutAdminScreenState extends State<ContinutAdminScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
               child: _eroare != null
-                  ? StareGoala(
-                      icon: Icons.cloud_off_outlined,
-                      text: _eroare!,
-                      actiune: TextButton(
-                        onPressed: () {
-                          setState(() => _eroare = null);
-                          _incarca();
-                        },
-                        child: Text(
-                          context.t.butonReincearca,
-                          style: TextStyle(color: cText),
-                        ),
-                      ),
+                  ? StareEroareAdmin(
+                      mesaj: _eroare!,
+                      onReincearca: () {
+                        setState(() => _eroare = null);
+                        _incarca();
+                      },
                     )
                   : c == null
-                  ? const Padding(
-                      padding: EdgeInsets.all(40),
-                      child: Center(
-                        child: CircularProgressIndicator(color: cText),
-                      ),
+                  ? const ScheletLista(
+                      key: Key('schelet_continut'),
+                      numar: 2,
+                      inaltime: 160,
                     )
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
