@@ -7,6 +7,7 @@ import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/data/models/raportare.dart';
 import 'package:asistenta_casnica/data/repositories/administrare_repository.dart';
 import 'package:asistenta_casnica/data/repositories/mesaje_repository.dart';
+import 'package:asistenta_casnica/data/repositories/mesaje_repository_supabase.dart';
 import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
 import 'package:asistenta_casnica/data/repositories/solutii_repository.dart';
 import 'package:asistenta_casnica/features/auth/auth_service.dart';
@@ -15,6 +16,7 @@ import 'package:asistenta_casnica/features/notificari/mesaje_necitite.dart';
 import 'package:asistenta_casnica/features/notificari/notificari_screen.dart';
 import 'package:asistenta_casnica/features/notificari/text_mesaj.dart';
 import 'package:asistenta_casnica/features/probleme/problem_detail_screen.dart';
+import 'package:asistenta_casnica/features/solutii/sectiune_solutii.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,6 +32,8 @@ Mesaj mesaj(
   String? motiv,
   DateTime? citit,
   String? idProblema,
+  String? idSolutie,
+  String? idComentariu,
   String? nume,
   int? stele,
   int? puncte,
@@ -40,6 +44,8 @@ Mesaj mesaj(
   tipContinut: continut,
   titluProblema: titlu,
   idProblema: idProblema,
+  idSolutie: idSolutie,
+  idComentariu: idComentariu,
   numeAutor: nume,
   stele: stele,
   puncte: puncte,
@@ -348,6 +354,24 @@ void main() {
         'Новый уровень',
         'Поздравляем! Вы достигли уровня «Золото».',
       ),
+      'like la comentariu': (
+        mesaj(TipMesaj.likeComentariu, continut: TipContinut.comentariu),
+        'Like nou',
+        'Comentariul tău la problema „$t” a primit un like.',
+        'Новый лайк',
+        'Ваш комментарий к проблеме «$t» получил лайк.',
+      ),
+      'like la comentariu, cu numele celui care a votat': (
+        mesaj(
+          TipMesaj.likeComentariu,
+          continut: TipContinut.comentariu,
+          nume: 'Ion Rusu',
+        ),
+        'Like nou',
+        'Ion Rusu a dat like comentariului tău la problema „$t”.',
+        'Новый лайк',
+        'Лайк от Ion Rusu вашему комментарию к проблеме «$t».',
+      ),
     };
 
     test('fiecare tip are text (toate tipurile sunt acoperite)', () {
@@ -369,37 +393,40 @@ void main() {
       });
     }
 
-    test('numele apare doar la soluție nouă și comentariu nou; la evaluare '
-        'și raportare niciodată, chiar dacă ar veni în rând', () {
-      for (final tip in TipMesaj.values) {
-        final rand = {
-          ...mesaj(
-            tip,
-            continut: TipContinut.solutie,
-            stele: 5,
-            puncte: 10,
-            total: 15,
-          ).inRand('ana'),
-          if (tip == TipMesaj.nivelNou) ...{
-            'tip_continut': null,
-            'titlu_problema': null,
-            'nivel': 'Gold',
-          },
-          'nume_autor': 'Ion Rusu',
-        };
-        final m = Mesaj.dinRand(rand)!;
-        for (final t in [
-          lookupTexte(const Locale('ro')),
-          lookupTexte(const Locale('ru')),
-        ]) {
-          expect(
-            textMesaj(t, m).text.contains('Ion Rusu'),
-            tip.cuNume,
-            reason: '$tip',
-          );
+    test(
+      'numele apare doar la soluție nouă, comentariu nou și like; la evaluare '
+      'și raportare niciodată, chiar dacă ar veni în rând',
+      () {
+        for (final tip in TipMesaj.values) {
+          final rand = {
+            ...mesaj(
+              tip,
+              continut: TipContinut.solutie,
+              stele: 5,
+              puncte: 10,
+              total: 15,
+            ).inRand('ana'),
+            if (tip == TipMesaj.nivelNou) ...{
+              'tip_continut': null,
+              'titlu_problema': null,
+              'nivel': 'Gold',
+            },
+            'nume_autor': 'Ion Rusu',
+          };
+          final m = Mesaj.dinRand(rand)!;
+          for (final t in [
+            lookupTexte(const Locale('ro')),
+            lookupTexte(const Locale('ru')),
+          ]) {
+            expect(
+              textMesaj(t, m).text.contains('Ion Rusu'),
+              tip.cuNume,
+              reason: '$tip',
+            );
+          }
         }
-      }
-    });
+      },
+    );
 
     for (final MapEntry(key: (tip, continut), value: (tRo, xRo, tRu, xRu))
         in asteptat.entries) {
@@ -438,6 +465,7 @@ void main() {
     Limba limba = Limba.ro,
     VoidCallback? laSchimbare,
     ProblemeRepository? probleme,
+    SolutiiRepository? solutii,
   }) async {
     final auth = AuthService(backend: AuthFals());
     await tester.runAsync(() async {
@@ -461,6 +489,7 @@ void main() {
             repository: repo,
             laSchimbare: laSchimbare,
             probleme: probleme,
+            solutii: solutii,
           ),
         ),
       ),
@@ -1151,6 +1180,442 @@ void main() {
       expect(find.byType(NotificariScreen), findsNothing);
       // Nu a încercat să deschidă problema.
       expect(find.byType(SnackBar), findsNothing);
+    });
+  });
+
+  group('destinația notificării: soluția sau comentariul', () {
+    test('rândul: id_solutie și id_comentariu doar la tipurile potrivite', () {
+      Map<String, dynamic> rand(TipMesaj tip) => {
+        ...mesaj(tip, continut: TipContinut.solutie, stele: 5).inRand('ana'),
+        // Supabase trimite bigint ca număr.
+        'id_solutie': 41,
+        'id_comentariu': 77,
+      };
+      for (final tip in TipMesaj.values.where((t) => !t.faraProblema)) {
+        final m = Mesaj.dinRand(rand(tip))!;
+        expect(m.idSolutie, tip.cuSolutie ? '41' : null, reason: '$tip');
+        expect(m.idComentariu, tip.cuComentariu ? '77' : null, reason: '$tip');
+      }
+      expect(TipMesaj.solutieNoua.cuSolutie, isTrue);
+      expect(TipMesaj.evaluareNoua.cuComentariu, isFalse);
+      expect(TipMesaj.continutAscuns.cuSolutie, isFalse);
+      expect(TipMesaj.raportareNoua.cuSolutie, isFalse);
+    });
+
+    test('notificare veche, fără coloanele noi: citită ca înainte', () {
+      final rand =
+          mesaj(
+            TipMesaj.comentariuNou,
+            continut: TipContinut.solutie,
+            idProblema: '5',
+          ).inRand('ana')..removeWhere(
+            (k, _) =>
+                k.startsWith('id_') &&
+                k != 'id_problema' &&
+                k != 'id_destinatar',
+          );
+      expect(rand.containsKey('id_solutie'), isFalse);
+      final m = Mesaj.dinRand(rand)!;
+      expect(m.idProblema, '5');
+      expect(m.idSolutie, isNull);
+      expect(m.idComentariu, isNull);
+    });
+
+    test('copia locală păstrează destinația', () async {
+      await MesajeRepositoryLocal.adauga(
+        idDestinatar: 'ana',
+        tip: TipMesaj.comentariuNou,
+        tipContinut: TipContinut.solutie,
+        titluProblema: 'Robinetul picură',
+        idProblema: 'p1',
+        idSolutie: 's1',
+        idComentariu: 'c1',
+      );
+      // La alt tip, comentariul nu se păstrează.
+      await MesajeRepositoryLocal.adauga(
+        idDestinatar: 'ana',
+        tip: TipMesaj.solutieNoua,
+        tipContinut: TipContinut.solutie,
+        titluProblema: 'Robinetul picură',
+        idSolutie: 's1',
+        idComentariu: 'c1',
+      );
+      final lista = await MesajeRepositoryLocal().mesaje('ana');
+      final comentariu = lista.firstWhere(
+        (m) => m.tip == TipMesaj.comentariuNou,
+      );
+      expect((comentariu.idSolutie, comentariu.idComentariu), ('s1', 'c1'));
+      final solutie = lista.firstWhere((m) => m.tip == TipMesaj.solutieNoua);
+      expect((solutie.idSolutie, solutie.idComentariu), ('s1', null));
+    });
+
+    test('Supabase cere toate coloanele citite de model', () {
+      final coloane = MesajeRepositorySupabase.coloane
+          .split(',')
+          .map((c) => c.trim())
+          .toSet();
+      final campuri = mesaj(TipMesaj.solutieNoua).inRand('ana').keys.toSet()
+        ..remove('id_destinatar');
+      expect(coloane, campuri);
+    });
+
+    // ---- Apăsarea: derularea și evidențierea ----
+
+    final problemaAnei = Problema(
+      id: 'p1',
+      titlu: 'Robinetul picură',
+      descriere: 'Picură toată noaptea, chiar și strâns tare.',
+      idCategorie: 'instalatii_sanitare',
+      urgenta: NivelUrgenta.ridicat,
+      stare: StareProblema.publicata,
+      idAutor: 'ana',
+      dataPublicarii: DateTime(2026, 12, 1),
+    );
+    final notificare = find.byKey(const ValueKey('notificare-a'));
+
+    /// Opt soluții (de la cea mai veche), câte un comentariu la fiecare.
+    Future<(List<String>, List<String>)> pregateste(
+      WidgetTester tester,
+      SolutiiRepositoryLocal solutii,
+    ) async {
+      final s = <String>[], c = <String>[];
+      await tester.runAsync(() async {
+        for (var i = 0; i < 8; i++) {
+          final x = await solutii.adaugaSolutie(
+            idProblema: 'p1',
+            idAutor: 'autor$i',
+            text:
+                'Soluția numărul $i: închide robinetul, desfă piulița, '
+                'schimbă garnitura și strânge la loc cu grijă, fără forță.',
+          );
+          s.add(x.id);
+          c.add(
+            (await solutii.adaugaComentariu(
+              idSolutie: x.id,
+              idAutor: 'ana',
+              text: 'Comentariul la soluția $i.',
+            )).id,
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 2));
+        }
+      });
+      return (s, c);
+    }
+
+    /// Apasă notificarea și lasă ecranul problemei să se deschidă și să
+    /// încarce soluțiile, fără să treacă cele 2 secunde ale evidențierii.
+    Future<void> apasa(WidgetTester tester) async {
+      await tester.tap(notificare);
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(
+          () => Future.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(ProblemDetailScreen), findsOneWidget);
+    }
+
+    bool vizibil(WidgetTester tester, Finder f) {
+      final ecran = tester.getRect(find.byType(ProblemDetailScreen));
+      final r = tester.getRect(f);
+      return r.top >= ecran.top && r.top < ecran.bottom;
+    }
+
+    double alfa(WidgetTester tester, String cheie) {
+      final box = tester.widget<DecoratedBox>(
+        find.byKey(ValueKey('evidentiere-$cheie')),
+      );
+      return ((box.decoration as BoxDecoration).color ?? Colors.transparent).a;
+    }
+
+    Iterable<EvidentiereScurta> active(WidgetTester tester) => tester
+        .widgetList<EvidentiereScurta>(find.byType(EvidentiereScurta))
+        .where((e) => e.activ);
+
+    testWidgets('soluție nouă: derulează la soluția din notificare și o '
+        'evidențiază 2 secunde', (tester) async {
+      final solutii = SolutiiRepositoryLocal(probleme: ProblemeFals([]));
+      final (s, _) = await pregateste(tester, solutii);
+      final repo = MesajeFalse([
+        mesaj(
+          TipMesaj.solutieNoua,
+          id: 'a',
+          continut: TipContinut.solutie,
+          idProblema: 'p1',
+          idSolutie: s[6],
+        ),
+      ]);
+      await deschide(
+        tester,
+        repo,
+        probleme: ProblemeFals([problemaAnei]),
+        solutii: solutii,
+      );
+      await apasa(tester);
+      expect(repo.citite, {'a'});
+      expect(vizibil(tester, find.byKey(ValueKey('solutie-${s[6]}'))), isTrue);
+      // Prima soluție a ieșit din ecran: lista chiar s-a derulat.
+      expect(vizibil(tester, find.byKey(ValueKey('solutie-${s[0]}'))), isFalse);
+      expect(active(tester), hasLength(1));
+      expect(alfa(tester, 'solutie-${s[6]}'), greaterThan(0));
+      // Celelalte soluții nu sunt evidențiate.
+      expect(alfa(tester, 'solutie-${s[5]}'), 0);
+
+      await tester.pump(durataEvidentiere);
+      await tester.pumpAndSettle();
+      expect(alfa(tester, 'solutie-${s[6]}'), 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('comentariu nou: deschide discuția, derulează la comentariu '
+        'și îl evidențiază (nu soluția)', (tester) async {
+      final solutii = SolutiiRepositoryLocal(probleme: ProblemeFals([]));
+      final (s, c) = await pregateste(tester, solutii);
+      final repo = MesajeFalse([
+        mesaj(
+          TipMesaj.comentariuNou,
+          id: 'a',
+          continut: TipContinut.solutie,
+          idProblema: 'p1',
+          idSolutie: s[7],
+          idComentariu: c[7],
+        ),
+      ]);
+      await deschide(
+        tester,
+        repo,
+        probleme: ProblemeFals([problemaAnei]),
+        solutii: solutii,
+      );
+      await apasa(tester);
+      final comentariu = find.text('Comentariul la soluția 7.');
+      expect(comentariu, findsOneWidget);
+      expect(vizibil(tester, comentariu), isTrue);
+      // Doar discuția soluției din notificare e deschisă.
+      expect(find.text('Comentariul la soluția 6.'), findsNothing);
+      expect(alfa(tester, 'comentariu-${c[7]}'), greaterThan(0));
+      expect(alfa(tester, 'solutie-${s[7]}'), 0);
+      await tester.pump(durataEvidentiere);
+      expect(alfa(tester, 'comentariu-${c[7]}'), 0);
+    });
+
+    testWidgets('evaluare (comentariu la problemă idem): duce la soluția '
+        'evaluată', (tester) async {
+      final solutii = SolutiiRepositoryLocal(probleme: ProblemeFals([]));
+      final (s, _) = await pregateste(tester, solutii);
+      await deschide(
+        tester,
+        MesajeFalse([
+          mesaj(
+            TipMesaj.evaluareNoua,
+            id: 'a',
+            continut: TipContinut.solutie,
+            idProblema: 'p1',
+            idSolutie: s[5],
+            stele: 5,
+          ),
+        ]),
+        probleme: ProblemeFals([problemaAnei]),
+        solutii: solutii,
+      );
+      await apasa(tester);
+      expect(vizibil(tester, find.byKey(ValueKey('solutie-${s[5]}'))), isTrue);
+      expect(alfa(tester, 'solutie-${s[5]}'), greaterThan(0));
+    });
+
+    testWidgets('soluția ștearsă (sau ascunsă): deschide doar problema, fără '
+        'eroare și fără evidențiere', (tester) async {
+      final solutii = SolutiiRepositoryLocal(probleme: ProblemeFals([]));
+      final (s, c) = await pregateste(tester, solutii);
+      await tester.runAsync(() => solutii.stergeSolutie(s[6]));
+      await deschide(
+        tester,
+        MesajeFalse([
+          mesaj(
+            TipMesaj.comentariuLaProblema,
+            id: 'a',
+            continut: TipContinut.solutie,
+            idProblema: 'p1',
+            idSolutie: s[6],
+            idComentariu: c[6],
+          ),
+        ]),
+        probleme: ProblemeFals([problemaAnei]),
+        solutii: solutii,
+      );
+      await apasa(tester);
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey('solutie-${s[6]}')), findsNothing);
+      expect(active(tester), isEmpty);
+      expect(vizibil(tester, find.byKey(ValueKey('solutie-${s[0]}'))), isTrue);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('comentariul șters sau ascuns: derulează la soluție și o '
+        'evidențiază', (tester) async {
+      final solutii = SolutiiRepositoryLocal(probleme: ProblemeFals([]));
+      final (s, c) = await pregateste(tester, solutii);
+      await tester.runAsync(() => solutii.stergeComentariu(c[6]));
+      await deschide(
+        tester,
+        MesajeFalse([
+          mesaj(
+            TipMesaj.comentariuNou,
+            id: 'a',
+            continut: TipContinut.solutie,
+            idProblema: 'p1',
+            idSolutie: s[6],
+            idComentariu: c[6],
+          ),
+        ]),
+        probleme: ProblemeFals([problemaAnei]),
+        solutii: solutii,
+      );
+      await apasa(tester);
+      expect(find.text('Comentariul la soluția 6.'), findsNothing);
+      expect(vizibil(tester, find.byKey(ValueKey('solutie-${s[6]}'))), isTrue);
+      expect(alfa(tester, 'solutie-${s[6]}'), greaterThan(0));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('notificare veche, fără soluție: deschide problema de la '
+        'început, ca înainte', (tester) async {
+      final solutii = SolutiiRepositoryLocal(probleme: ProblemeFals([]));
+      final (s, _) = await pregateste(tester, solutii);
+      await deschide(
+        tester,
+        MesajeFalse([
+          mesaj(
+            TipMesaj.solutieNoua,
+            id: 'a',
+            continut: TipContinut.solutie,
+            idProblema: 'p1',
+          ),
+        ]),
+        probleme: ProblemeFals([problemaAnei]),
+        solutii: solutii,
+      );
+      await apasa(tester);
+      await tester.pumpAndSettle();
+      expect(active(tester), isEmpty);
+      expect(find.text('Robinetul picură'), findsWidgets);
+      expect(vizibil(tester, find.byKey(ValueKey('solutie-${s[6]}'))), isFalse);
+    });
+
+    testWidgets(
+      'moderare: chiar cu o soluție în rând, deschide doar problema',
+      (tester) async {
+        final solutii = SolutiiRepositoryLocal(probleme: ProblemeFals([]));
+        final (s, _) = await pregateste(tester, solutii);
+        await deschide(
+          tester,
+          MesajeFalse([
+            mesaj(
+              TipMesaj.continutAscuns,
+              id: 'a',
+              continut: TipContinut.solutie,
+              idProblema: 'p1',
+              idSolutie: s[6],
+            ),
+          ]),
+          probleme: ProblemeFals([problemaAnei]),
+          solutii: solutii,
+        );
+        await apasa(tester);
+        await tester.pumpAndSettle();
+        expect(active(tester), isEmpty);
+      },
+    );
+
+    testWidgets('like la comentariu: duce la comentariu și îl evidențiază', (
+      tester,
+    ) async {
+      final solutii = SolutiiRepositoryLocal(probleme: ProblemeFals([]));
+      final (s, c) = await pregateste(tester, solutii);
+      await deschide(
+        tester,
+        MesajeFalse([
+          mesaj(
+            TipMesaj.likeComentariu,
+            id: 'a',
+            continut: TipContinut.comentariu,
+            idProblema: 'p1',
+            idSolutie: s[6],
+            idComentariu: c[6],
+          ),
+        ]),
+        probleme: ProblemeFals([problemaAnei]),
+        solutii: solutii,
+      );
+      expect(
+        find.text(
+          'Comentariul tău la problema „Robinetul picură” a primit '
+          'un like.',
+        ),
+        findsOneWidget,
+      );
+      await apasa(tester);
+      final comentariu = find.text('Comentariul la soluția 6.');
+      expect(vizibil(tester, comentariu), isTrue);
+      expect(alfa(tester, 'comentariu-${c[6]}'), greaterThan(0));
+    });
+
+    testWidgets('like retras: la reîmprospătare notificarea dispare din '
+        'listă și din numărul de necitite', (tester) async {
+      var schimbari = 0;
+      final repo = MesajeFalse([
+        mesaj(
+          TipMesaj.likeComentariu,
+          id: 'a',
+          continut: TipContinut.comentariu,
+          idProblema: 'p1',
+        ),
+        mesaj(
+          TipMesaj.comentariuNou,
+          id: 'b',
+          continut: TipContinut.solutie,
+          idProblema: 'p1',
+        ),
+      ]);
+      await deschide(tester, repo, laSchimbare: () => schimbari++);
+      expect(find.text('Like nou'), findsOneWidget);
+      expect(find.text('Comentariu nou'), findsOneWidget);
+      expect(await repo.necitite(''), 2);
+
+      // Serverul a șters notificarea odată cu votul retras.
+      repo.lista = repo.lista.where((m) => m.id != 'a').toList();
+      await tester.fling(
+        find.byType(ListView).first,
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Like nou'), findsNothing);
+      expect(find.text('Comentariu nou'), findsOneWidget);
+      expect(await repo.necitite(''), 1);
+      expect(schimbari, greaterThan(0));
+    });
+
+    testWidgets('problema lipsă: „Problema nu mai este disponibilă.”, chiar '
+        'dacă notificarea are soluție', (tester) async {
+      final repo = MesajeFalse([
+        mesaj(
+          TipMesaj.comentariuNou,
+          id: 'a',
+          continut: TipContinut.solutie,
+          idProblema: 'p1',
+          idSolutie: '41',
+          idComentariu: '77',
+        ),
+      ]);
+      await deschide(tester, repo, probleme: ProblemeFals([]));
+      await tester.tap(notificare);
+      await tester.pumpAndSettle();
+      expect(repo.citite, {'a'});
+      expect(find.byType(ProblemDetailScreen), findsNothing);
+      expect(find.text('Problema nu mai este disponibilă.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 

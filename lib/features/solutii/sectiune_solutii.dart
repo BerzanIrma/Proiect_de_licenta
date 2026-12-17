@@ -17,6 +17,17 @@ import 'package:asistenta_casnica/features/solutii/widgets/solutii_widgets.dart'
 import 'package:asistenta_casnica/core/limba/limba.dart';
 import 'package:asistenta_casnica/core/widgets/text_traductibil.dart';
 
+/// Cât durează evidențierea soluției sau comentariului dintr-o notificare.
+const durataEvidentiere = Duration(seconds: 2);
+
+/// Soluția (și, opțional, comentariul) la care duce o notificare: secțiunea
+/// derulează la ea și o evidențiază scurt.
+class TintaSolutie {
+  final String idSolutie;
+  final String? idComentariu;
+  const TintaSolutie(this.idSolutie, {this.idComentariu});
+}
+
 /// Secțiunea „Soluții” din ecranul de detalii: lista soluțiilor (sortată
 /// după aprecieri sau după dată), cu comentariile strânse sub fiecare,
 /// propunerea unei soluții noi și acțiunile autorilor.
@@ -32,12 +43,18 @@ class SectiuneSolutii extends StatefulWidget {
   /// Soluția cu comentariile deschise de la început (ex. la deschiderea unui
   /// comentariu raportat).
   final String? discutieDeschisa;
+
+  /// Unde se derulează după încărcare (ex. la apăsarea unei notificări).
+  /// Dacă soluția nu mai există (ștearsă sau ascunsă), nu se întâmplă nimic;
+  /// dacă doar comentariul lipsește, se derulează la soluție.
+  final TintaSolutie? tinta;
   const SectiuneSolutii({
     super.key,
     required this.problema,
     required this.solutii,
     this.probleme,
     this.discutieDeschisa,
+    this.tinta,
   });
 
   @override
@@ -67,6 +84,10 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
   Map<String, RezumatEvaluari> _evaluari = {};
   Map<String, RezumatVoturi> _voturiComentarii = {};
 
+  /// Numerele voturilor nu s-au putut citi (ex. fără internet): butoanele
+  /// de vot se ascund, comentariile rămân.
+  bool _voturiIndisponibile = false;
+
   /// Mesajul afișat când lista nu a putut fi încărcată (ex. fără internet).
   String? _eroareIncarcare;
   OrdineSolutii _ordine = OrdineSolutii.apreciate;
@@ -87,6 +108,13 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
   String? _eroareComentariu;
 
   bool _lucreaza = false;
+
+  // Ținta din notificare: se tratează o singură dată, după prima încărcare.
+  bool _tintaTratata = false;
+
+  /// Cheia elementului evidențiat: `solutie-ID` sau `comentariu-ID`.
+  String? _evidentiat;
+  final _cheieTinta = GlobalKey();
 
   bool get _sePotAdauga => const {
     StareProblema.publicata,
@@ -132,15 +160,22 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
         lista.map((s) => s.id),
         _idUtilizator,
       );
-      final voturi = await _citesteVoturiComentarii(comentarii);
+      Map<String, RezumatVoturi>? voturi;
+      try {
+        voturi = await _citesteVoturiComentarii(comentarii);
+      } catch (e) {
+        debugPrint('Voturile nu au putut fi citite: $e');
+      }
       if (!mounted) return;
       setState(() {
         _lista = lista;
         _comentarii = comentarii;
         _evaluari = evaluari;
-        _voturiComentarii = voturi;
+        _voturiComentarii = voturi ?? const {};
+        _voturiIndisponibile = voturi == null;
         _eroareIncarcare = null;
       });
+      _mergiLaTinta(lista, comentarii);
     } catch (e) {
       if (mounted) {
         setState(
@@ -149,6 +184,57 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
         );
       }
     }
+  }
+
+  /// Deschide discuția (dacă e cazul), derulează la soluția sau la
+  /// comentariul din [SectiuneSolutii.tinta] și îl evidențiază.
+  void _mergiLaTinta(
+    List<Solutie> lista,
+    Map<String, List<Comentariu>> comentarii,
+  ) {
+    final tinta = widget.tinta;
+    if (tinta == null || _tintaTratata) return;
+    _tintaTratata = true;
+    // Soluția ștearsă sau ascunsă nu vine din server: rămâne doar problema.
+    if (!lista.any((s) => s.id == tinta.idSolutie)) return;
+    final idComentariu = tinta.idComentariu;
+    final cuComentariu =
+        idComentariu != null &&
+        (comentarii[tinta.idSolutie] ?? const []).any(
+          (c) => c.id == idComentariu,
+        );
+    setState(() {
+      if (cuComentariu) {
+        _deschise.add(tinta.idSolutie);
+        _evidentiat = 'comentariu-$idComentariu';
+      } else {
+        _evidentiat = 'solutie-${tinta.idSolutie}';
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _cheieTinta.currentContext;
+      if (!mounted || ctx == null) return;
+      final fara = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+      Scrollable.ensureVisible(
+        ctx,
+        alignment: 0.2,
+        duration: fara ? Duration.zero : const Duration(milliseconds: 350),
+        curve: Curves.easeInOut,
+      );
+    });
+  }
+
+  /// Învelește soluția sau comentariul cu evidențierea (activă doar pentru
+  /// ținta din notificare).
+  Widget _evidentiere(String cheie, BorderRadius raza, Widget child) {
+    final activ = _evidentiat == cheie;
+    return EvidentiereScurta(
+      key: activ ? _cheieTinta : null,
+      cheieFundal: ValueKey('evidentiere-$cheie'),
+      activ: activ,
+      raza: raza,
+      child: child,
+    );
   }
 
   // Like/dislike au rămas doar la comentarii; soluțiile au note 1–5.
@@ -417,13 +503,23 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     if (idUtilizator == null || _lucreaza) return;
     setState(() => _lucreaza = true);
     try {
-      await _repo.voteaza(
+      final votulMeu = await _repo.voteaza(
         tip: tip,
         idTinta: id,
         idUtilizator: idUtilizator,
         like: like,
       );
-      final voturi = await _citesteVoturiComentarii(_comentarii);
+      Map<String, RezumatVoturi> voturi;
+      try {
+        voturi = await _citesteVoturiComentarii(_comentarii);
+      } catch (_) {
+        // Votul s-a salvat; dacă numerele nu se pot citi din nou, le
+        // actualizăm aici.
+        voturi = {
+          ..._voturiComentarii,
+          id: _dupaVot(_voturiComentarii[id] ?? RezumatVoturi.gol, votulMeu),
+        };
+      }
       if (!mounted) return;
       setState(() => _voturiComentarii = voturi);
     } on VotPropriuException {
@@ -439,6 +535,17 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     }
   }
 
+  /// Numerele după ce votul meu a devenit [votNou] (null = retras).
+  static RezumatVoturi _dupaVot(RezumatVoturi r, bool? votNou) {
+    int ajusteaza(int n, bool valoare) =>
+        n - (r.votulMeu == valoare ? 1 : 0) + (votNou == valoare ? 1 : 0);
+    return RezumatVoturi(
+      likes: ajusteaza(r.likes, true),
+      dislikes: ajusteaza(r.dislikes, false),
+      votulMeu: votNou,
+    );
+  }
+
   Widget _butoaneVot(
     TipTinta tip,
     String id,
@@ -446,6 +553,7 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     String? idUtilizator, {
     bool mic = false,
   }) {
+    if (_voturiIndisponibile) return const SizedBox(height: 32);
     final rezumat = _voturiComentarii[id] ?? RezumatVoturi.gol;
     // Vizitatorii neautentificați văd doar numerele.
     if (idUtilizator == null) {
@@ -618,9 +726,41 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
     final nume = s.numeAutor ?? auth.numeDupaId(s.idAutor) ?? s.idAutor;
     final autorulProblemei = s.idAutor == widget.problema.idAutor;
 
-    return Container(
+    return Padding(
       key: ValueKey('solutie-${s.id}'),
-      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 14),
+      child: _evidentiere(
+        'solutie-${s.id}',
+        BorderRadius.circular(24),
+        _cardSolutie(
+          s,
+          idUtilizator,
+          comentarii,
+          auth,
+          eAutor: eAutor,
+          seModifica: seModifica,
+          deschisa: deschisa,
+          nume: nume,
+          autorulProblemei: autorulProblemei,
+          ceaMaiApreciata: ceaMaiApreciata,
+        ),
+      ),
+    );
+  }
+
+  Widget _cardSolutie(
+    Solutie s,
+    String? idUtilizator,
+    List<Comentariu> comentarii,
+    AuthService auth, {
+    required bool eAutor,
+    required bool seModifica,
+    required bool deschisa,
+    required String nume,
+    required bool autorulProblemei,
+    required bool ceaMaiApreciata,
+  }) {
+    return Container(
       decoration: BoxDecoration(
         color: cSuprafata.withAlpha(240),
         borderRadius: BorderRadius.circular(24),
@@ -867,50 +1007,49 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-                  decoration: BoxDecoration(
-                    color: cFundal,
-                    borderRadius: const BorderRadius.only(
-                      topRight: Radius.circular(16),
-                      bottomLeft: Radius.circular(16),
-                      bottomRight: Radius.circular(16),
-                      topLeft: Radius.circular(4),
+                _evidentiere(
+                  'comentariu-${c.id}',
+                  _razaComentariu,
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                    decoration: BoxDecoration(
+                      color: cFundal,
+                      borderRadius: _razaComentariu,
                     ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              nume,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                nume,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
                               ),
                             ),
-                          ),
-                          const Text(
-                            '  ·  ',
-                            style: TextStyle(color: cTextFin, fontSize: 12),
-                          ),
-                          _timp(c.data),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        c.text,
-                        style: const TextStyle(fontSize: 14, height: 1.4),
-                      ),
-                      TraducereLaCerere(
-                        key: ValueKey('traducere-comentariu-${c.id}'),
-                        text: c.text,
-                        padding: const EdgeInsets.only(top: 4),
-                      ),
-                    ],
+                            const Text(
+                              '  ·  ',
+                              style: TextStyle(color: cTextFin, fontSize: 12),
+                            ),
+                            _timp(c.data),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          c.text,
+                          style: const TextStyle(fontSize: 14, height: 1.4),
+                        ),
+                        TraducereLaCerere(
+                          key: ValueKey('traducere-comentariu-${c.id}'),
+                          text: c.text,
+                          padding: const EdgeInsets.only(top: 4),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 Row(
@@ -961,6 +1100,13 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
       ),
     );
   }
+
+  static const _razaComentariu = BorderRadius.only(
+    topRight: Radius.circular(16),
+    bottomLeft: Radius.circular(16),
+    bottomRight: Radius.circular(16),
+    topLeft: Radius.circular(4),
+  );
 
   Widget _campComentariu(Solutie s, AuthService auth, String idUtilizator) =>
       Padding(
@@ -1032,4 +1178,69 @@ class SectiuneSolutiiState extends State<SectiuneSolutii> {
           ],
         ),
       );
+}
+
+/// Un fundal colorat peste [child] care se estompează în
+/// [durataEvidentiere], pornit când [activ] devine true.
+class EvidentiereScurta extends StatefulWidget {
+  final bool activ;
+  final BorderRadius raza;
+  final Widget child;
+
+  /// Cheia stratului colorat (pentru teste).
+  final Key? cheieFundal;
+  const EvidentiereScurta({
+    super.key,
+    required this.activ,
+    required this.raza,
+    required this.child,
+    this.cheieFundal,
+  });
+
+  @override
+  State<EvidentiereScurta> createState() => _EvidentiereScurtaState();
+}
+
+class _EvidentiereScurtaState extends State<EvidentiereScurta>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: durataEvidentiere,
+    value: 0,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.activ) _c.reverse(from: 1);
+  }
+
+  @override
+  void didUpdateWidget(EvidentiereScurta vechi) {
+    super.didUpdateWidget(vechi);
+    if (widget.activ && !vechi.activ) _c.reverse(from: 1);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    child: widget.child,
+    builder: (context, child) => DecoratedBox(
+      key: widget.cheieFundal,
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        color: cPrimar.withValues(
+          alpha: 0.22 * Curves.easeIn.transform(_c.value),
+        ),
+        borderRadius: widget.raza,
+      ),
+      child: child,
+    ),
+  );
 }

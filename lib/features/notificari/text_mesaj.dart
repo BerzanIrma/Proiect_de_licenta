@@ -66,6 +66,13 @@ import 'package:asistenta_casnica/core/limba/limba.dart';
         _ => t.mesajTextEvaluare(titlu, t.mesajStele(m.stele ?? 0)),
       },
     ),
+    TipMesaj.likeComentariu => (
+      titlu: t.mesajTitluLikeComentariu,
+      text: switch (m.numeAutor) {
+        final nume? => t.mesajTextLikeComentariuDe(nume, titlu),
+        null => t.mesajTextLikeComentariu(titlu),
+      },
+    ),
     TipMesaj.nivelNou => (
       titlu: t.mesajTitluNivelNou,
       text: t.mesajTextNivelNou(switch (m.nivel) {

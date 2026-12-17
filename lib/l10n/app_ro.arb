@@ -984,5 +984,25 @@
         "type": "String"
       }
     }
+  },
+  "mesajTitluLikeComentariu": "Like nou",
+  "mesajTextLikeComentariu": "Comentariul tău la problema „{titlu}” a primit un like.",
+  "@mesajTextLikeComentariu": {
+    "placeholders": {
+      "titlu": {
+        "type": "String"
+      }
+    }
+  },
+  "mesajTextLikeComentariuDe": "{nume} a dat like comentariului tău la problema „{titlu}”.",
+  "@mesajTextLikeComentariuDe": {
+    "placeholders": {
+      "nume": {
+        "type": "String"
+      },
+      "titlu": {
+        "type": "String"
+      }
+    }
   }
 }

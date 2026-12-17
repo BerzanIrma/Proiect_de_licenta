@@ -20,14 +20,19 @@ class MesajeRepositorySupabase implements MesajeRepository {
 
   sb.SupabaseClient get _client => _clientDat ?? sb.Supabase.instance.client;
 
-  static const _coloane =
-      'id, tip, tip_continut, titlu_problema, motiv, creat_la, citit_la';
+  /// Coloanele citite de [Mesaj.dinRand]. Toate trebuie să existe în baza
+  /// de date (mesaje_sistem.sql, mesaje_notificari.sql,
+  /// mesaje_destinatie.sql), altfel citirea eșuează.
+  static const coloane =
+      'id, tip, tip_continut, titlu_problema, id_problema, id_solutie, '
+      'id_comentariu, nume_autor, stele, puncte, total_puncte, nivel, '
+      'motiv, creat_la, citit_la';
 
   @override
   Future<List<Mesaj>> mesaje(String idUtilizator) async {
     final randuri = await _client
         .from('mesaje')
-        .select(_coloane)
+        .select(coloane)
         .eq('id_destinatar', idUtilizator)
         .order('creat_la', ascending: false)
         .limit(maxMesaje)

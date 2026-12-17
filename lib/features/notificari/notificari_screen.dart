@@ -9,7 +9,9 @@ import 'package:asistenta_casnica/core/widgets/comune.dart';
 import 'package:asistenta_casnica/data/models/mesaj.dart';
 import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/data/repositories/probleme_repository.dart';
+import 'package:asistenta_casnica/data/repositories/solutii_repository.dart';
 import 'package:asistenta_casnica/features/probleme/problem_detail_screen.dart';
+import 'package:asistenta_casnica/features/solutii/sectiune_solutii.dart';
 import 'package:asistenta_casnica/data/repositories/mesaje_repository.dart';
 import 'package:asistenta_casnica/features/auth/auth_service.dart';
 import 'package:asistenta_casnica/features/notificari/mesaje_necitite.dart';
@@ -33,6 +35,10 @@ class NotificariScreen extends StatefulWidget {
   /// De unde se citește problema legată (implicit: Supabase sau local).
   final ProblemeRepository? probleme;
 
+  /// De unde se citesc soluțiile problemei deschise (implicit: Supabase sau
+  /// local).
+  final SolutiiRepository? solutii;
+
   /// La administrator: deschide fila Raportări (lista se închide întâi).
   final VoidCallback? laRaportareNoua;
   const NotificariScreen({
@@ -40,6 +46,7 @@ class NotificariScreen extends StatefulWidget {
     this.repository,
     this.laSchimbare,
     this.probleme,
+    this.solutii,
     this.laRaportareNoua,
   });
 
@@ -170,7 +177,19 @@ class _NotificariScreenState extends State<NotificariScreen> {
     }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ProblemDetailScreen(problema: p!, probleme: _probleme),
+        builder: (_) => ProblemDetailScreen(
+          problema: p!,
+          probleme: _probleme,
+          solutii: widget.solutii,
+          // Notificările vechi (fără soluție) deschid doar problema.
+          tinta: switch (m.idSolutie) {
+            final idSolutie? when m.tip.cuSolutie => TintaSolutie(
+              idSolutie,
+              idComentariu: m.tip.cuComentariu ? m.idComentariu : null,
+            ),
+            _ => null,
+          },
+        ),
       ),
     );
   }
@@ -291,6 +310,11 @@ class _Notificare extends StatelessWidget {
       cPrimarFin,
     ),
     TipMesaj.evaluareNoua => (Icons.star_rounded, cAtentie, cAtentieFundal),
+    TipMesaj.likeComentariu => (
+      Icons.thumb_up_alt_outlined,
+      cVerde,
+      cVerdeFundal,
+    ),
     TipMesaj.nivelNou => (
       Icons.workspace_premium_rounded,
       cAccentCald,

@@ -5,11 +5,13 @@ import 'package:asistenta_casnica/core/tema/tema.dart';
 import 'package:asistenta_casnica/data/models/problema.dart';
 import 'package:asistenta_casnica/data/models/recompensa.dart';
 import 'package:asistenta_casnica/data/models/solutie.dart';
+import 'package:asistenta_casnica/data/models/vot.dart';
 import 'package:asistenta_casnica/data/repositories/recompense_repository.dart';
 import 'package:asistenta_casnica/data/repositories/solutii_repository.dart';
 import 'package:asistenta_casnica/data/repositories/solutii_repository_supabase.dart';
 import 'package:asistenta_casnica/features/auth/auth_service.dart';
 import 'package:asistenta_casnica/features/solutii/sectiune_solutii.dart';
+import 'package:asistenta_casnica/features/solutii/widgets/solutii_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,6 +33,24 @@ Map<String, dynamic> randSolutie({
   'stearsa_la': stearsaLa,
   'profiluri': numeAutor == null ? null : {'nume': numeAutor},
 };
+
+/// Numerele voturilor se pot citi doar de [citiriPermise] ori (apoi: fără
+/// internet); votul în sine se salvează.
+class VoturiFaraInternet extends SolutiiRepositoryLocal {
+  int citiriPermise = 0;
+
+  @override
+  Future<Map<String, RezumatVoturi>> voturiPentru(
+    TipTinta tip,
+    Iterable<String> ids,
+    String? idUtilizator,
+  ) async {
+    if (citiriPermise-- <= 0) {
+      throw mesajPentruEroareSolutii(const SocketException('Network is down'));
+    }
+    return super.voturiPentru(tip, ids, idUtilizator);
+  }
+}
 
 /// Soluțiile nu se pot încărca până când [conectat] devine true.
 class SolutiiFaraInternet extends SolutiiRepositoryLocal {
@@ -186,6 +206,114 @@ void main() {
       expect(mesajPentruEroareSolutii(e), same(e));
       expect(mesaj(const VotPropriuException()), isNot('?'));
     });
+  });
+
+  test('voturile la comentarii: numerele din rezumat, fără cine a votat', () {
+    final r = rezumatVoturiDinRanduri(
+      ['3', '4', '5'],
+      [
+        {'id_comentariu': 3, 'likes': 2, 'dislikes': 1, 'votul_meu': true},
+        {'id_comentariu': 4, 'likes': 0, 'dislikes': 1, 'votul_meu': null},
+      ],
+    );
+    expect((r['3']!.likes, r['3']!.dislikes, r['3']!.votulMeu), (2, 1, true));
+    expect((r['4']!.likes, r['4']!.dislikes, r['4']!.votulMeu), (0, 1, null));
+    // Fără voturi: niciun rând, deci gol.
+    expect(r['5'], same(RezumatVoturi.gol));
+  });
+
+  test('funcțiile de vot lipsesc pe server (SQL nerulat): mesaj clar', () {
+    final e = mesajPentruEroareSolutii(
+      const PostgrestException(message: 'not found', code: 'PGRST202'),
+    );
+    expect(e.toString(), MesajeSolutii.serverNepregatit);
+  });
+
+  /// Secțiunea soluțiilor, cu Elena conectată, peste [repo].
+  Future<void> sectiune(WidgetTester tester, SolutiiRepository repo) async {
+    final auth = AuthService(backend: AuthFals());
+    await tester.runAsync(() async {
+      await auth.init();
+      await auth.register(
+        nume: 'Elena Rusu',
+        email: 'elena@exemplu.md',
+        parola: 'secret1',
+      );
+    });
+    await tester.pumpWidget(
+      AuthScope(
+        auth: auth,
+        child: MaterialApp(
+          theme: buildTheme(),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: SectiuneSolutii(
+                problema: Problema(
+                  id: 'p1',
+                  titlu: 'Robinetul picură',
+                  descriere: 'Picură toată noaptea, chiar și strâns tare.',
+                  idCategorie: 'instalatii_sanitare',
+                  urgenta: NivelUrgenta.mediu,
+                  stare: StareProblema.publicata,
+                  idAutor: 'ion@exemplu.md',
+                  dataPublicarii: DateTime(2026, 12, 1),
+                ),
+                solutii: repo,
+                discutieDeschisa: (await tester.runAsync(
+                  () => repo.solutiiPentru('p1'),
+                ))!.first.id,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(
+      () => Future.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> comentariuAlLuiIon(SolutiiRepository repo) async {
+    final s = await repo.adaugaSolutie(
+      idProblema: 'p1',
+      idAutor: 'ion@exemplu.md',
+      text: 'Strânge garnitura cu o cheie.',
+    );
+    await repo.adaugaComentariu(
+      idSolutie: s.id,
+      idAutor: 'ion@exemplu.md',
+      text: 'Merge și cu bandă de teflon.',
+    );
+  }
+
+  testWidgets('numerele voturilor nu se pot citi: comentariul apare, '
+      'butoanele de vot nu', (tester) async {
+    final repo = VoturiFaraInternet()..citiriPermise = 0;
+    await tester.runAsync(() => comentariuAlLuiIon(repo));
+    await sectiune(tester, repo);
+    expect(find.text('Merge și cu bandă de teflon.'), findsOneWidget);
+    expect(find.byType(Voturi), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('votul s-a salvat, dar numerele nu se mai pot citi: se '
+      'actualizează pe ecran', (tester) async {
+    final repo = VoturiFaraInternet()..citiriPermise = 1;
+    await tester.runAsync(() => comentariuAlLuiIon(repo));
+    await sectiune(tester, repo);
+    expect(find.byType(Voturi), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.thumb_up_outlined));
+    await tester.runAsync(
+      () => Future.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.thumb_up), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(Voturi), matching: find.text('1')),
+      findsOneWidget,
+    );
+    expect(find.byType(SnackBar), findsNothing);
   });
 
   testWidgets('fără internet: mesaj în română și „Reîncearcă”', (tester) async {

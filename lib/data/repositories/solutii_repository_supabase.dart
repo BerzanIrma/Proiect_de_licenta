@@ -153,7 +153,8 @@ Exception mesajPentruEroareSolutii(Object e) {
       '42P01' ||
       'PGRST205' ||
       '42703' ||
-      'PGRST200' => MesajeSolutii.serverNepregatit,
+      'PGRST200' ||
+      'PGRST202' => MesajeSolutii.serverNepregatit,
       _ => null,
     };
     if (mesaj != null) return SolutiiException(mesaj);
@@ -376,9 +377,13 @@ class SolutiiRepositorySupabase implements SolutiiRepository {
     () => _actualizeaza(_comentarii, id, {'stearsa_la': _acum}, 'id'),
   );
 
-  // ---- Voturi la comentarii (pe dispozitiv) ----
+  // ---- Voturi la comentarii (pe server) ----
 
-  /// Autorul țintei se citește de pe server; votul se păstrează local.
+  /// Votul la un comentariu trece prin funcția `voteaza_comentariu`
+  /// (voturi_comentarii.sql): adaugă, retrage (același buton) sau schimbă
+  /// votul și întoarce votul de după apăsare. Serverul creează sau șterge
+  /// notificarea autorului. Like-urile la soluții nu mai există în
+  /// aplicație; dacă ar fi cerute, rămân pe dispozitiv.
   @override
   Future<bool?> voteaza({
     required TipTinta tip,
@@ -393,21 +398,50 @@ class SolutiiRepositorySupabase implements SolutiiRepository {
         .isFilter('stearsa_la', null)
         .maybeSingle();
     if (r == null) throw ElementNegasitException(idTinta);
-    return _peDispozitiv.salveazaVot(
-      tip: tip,
-      idTinta: idTinta,
-      idUtilizator: idUtilizator,
-      idAutor: r['id_autor'] as String,
-      like: like,
+    final idAutor = r['id_autor'] as String;
+    if (tip == TipTinta.solutie) {
+      return _peDispozitiv.salveazaVot(
+        tip: tip,
+        idTinta: idTinta,
+        idUtilizator: idUtilizator,
+        idAutor: idAutor,
+        like: like,
+      );
+    }
+    // Serverul refuză oricum votul propriu; aici doar evităm o cerere.
+    if (idAutor == _idUtilizator) throw const VotPropriuException();
+    final rezultat = await _client.rpc(
+      'voteaza_comentariu',
+      params: {'p_id_comentariu': _id(idTinta), 'p_like': like},
     );
+    return rezultat as bool?;
   });
 
+  /// Numerele vin din `rezumat_voturi_comentarii`: like-uri, dislike-uri
+  /// și votul celui conectat, fără cine a votat.
   @override
   Future<Map<String, RezumatVoturi>> voturiPentru(
     TipTinta tip,
     Iterable<String> ids,
     String? idUtilizator,
-  ) => _peDispozitiv.voturiPentru(tip, ids, idUtilizator);
+  ) {
+    if (tip == TipTinta.solutie) {
+      return _peDispozitiv.voturiPentru(tip, ids, idUtilizator);
+    }
+    final cautate = ids.toSet();
+    final numere = [for (final id in cautate) ?idNumeric(id)];
+    if (numere.isEmpty) return Future.value(const {});
+    return _ruleaza(() async {
+      final randuri = await _client.rpc(
+        'rezumat_voturi_comentarii',
+        params: {'p_ids': numere},
+      );
+      return rezumatVoturiDinRanduri(
+        cautate,
+        (randuri as List).cast<Map<String, dynamic>>(),
+      );
+    });
+  }
 
   // ---- Evaluări ----
 
@@ -506,4 +540,26 @@ class RecompenseRepositorySupabase implements RecompenseRepository {
       return ReguliPuncte.implicite;
     }
   }
+}
+
+/// Rezumatul voturilor pentru fiecare comentariu din [ids], din rândurile
+/// funcției `rezumat_voturi_comentarii` (id_comentariu, likes, dislikes,
+/// votul_meu). Comentariile fără voturi nu au rând: primesc
+/// [RezumatVoturi.gol].
+Map<String, RezumatVoturi> rezumatVoturiDinRanduri(
+  Iterable<String> ids,
+  List<Map<String, dynamic>> randuri,
+) {
+  final dupaId = {for (final r in randuri) '${r['id_comentariu']}': r};
+  return {
+    for (final id in ids)
+      id: switch (dupaId[id]) {
+        final r? => RezumatVoturi(
+          likes: (r['likes'] as num?)?.toInt() ?? 0,
+          dislikes: (r['dislikes'] as num?)?.toInt() ?? 0,
+          votulMeu: r['votul_meu'] as bool?,
+        ),
+        null => RezumatVoturi.gol,
+      },
+  };
 }

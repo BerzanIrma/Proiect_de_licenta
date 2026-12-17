@@ -33,6 +33,10 @@ class ProblemDetailScreen extends StatefulWidget {
 
   /// Soluția ale cărei comentarii apar deschise de la început.
   final String? discutieDeschisa;
+
+  /// Soluția sau comentariul la care se derulează și care se evidențiază
+  /// (ex. la apăsarea unei notificări).
+  final TintaSolutie? tinta;
   const ProblemDetailScreen({
     super.key,
     required this.problema,
@@ -40,6 +44,7 @@ class ProblemDetailScreen extends StatefulWidget {
     this.solutii,
     this.salvari,
     this.discutieDeschisa,
+    this.tinta,
   });
 
   @override
@@ -297,60 +302,73 @@ class _ProblemDetailScreenState extends State<ProblemDetailScreen> {
               ),
           ],
         ),
-        body: ListView(
+        // SingleChildScrollView, nu ListView: toate soluțiile există în
+        // arbore, deci derularea la ținta dintr-o notificare le găsește
+        // oricât de jos ar fi.
+        body: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-          children: [
-            CardDetaliiProblema(
-              problema: _p,
-              autor: _p.numeAutor ?? auth.numeDupaId(_p.idAutor) ?? _p.idAutor,
-            ),
-            if (areRisc(_p.titlu, _p.descriere)) ...[
-              const SizedBox(height: 14),
-              const BannerRisc(),
-            ],
-            if (_fisiere.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              TitluSectiune(context.t.titluFotografii, numar: _fisiere.length),
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 104,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _fisiere.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 10),
-                  itemBuilder: (context, i) => Semantics(
-                    button: true,
-                    label: context.t.maresteFotografia(i + 1),
-                    child: GestureDetector(
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          fullscreenDialog: true,
-                          builder: (_) =>
-                              GalerieFotografii(fisiere: _fisiere, initiala: i),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CardDetaliiProblema(
+                problema: _p,
+                autor:
+                    _p.numeAutor ?? auth.numeDupaId(_p.idAutor) ?? _p.idAutor,
+              ),
+              if (areRisc(_p.titlu, _p.descriere)) ...[
+                const SizedBox(height: 14),
+                const BannerRisc(),
+              ],
+              if (_fisiere.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                TitluSectiune(
+                  context.t.titluFotografii,
+                  numar: _fisiere.length,
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 104,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _fisiere.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                    itemBuilder: (context, i) => Semantics(
+                      button: true,
+                      label: context.t.maresteFotografia(i + 1),
+                      child: GestureDetector(
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            fullscreenDialog: true,
+                            builder: (_) => GalerieFotografii(
+                              fisiere: _fisiere,
+                              initiala: i,
+                            ),
+                          ),
                         ),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(18),
-                        child: ImagineProblema(
-                          _fisiere[i],
-                          latura: 104,
-                          cacheWidth: 312,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: ImagineProblema(
+                            _fisiere[i],
+                            latura: 104,
+                            cacheWidth: 312,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
+              ],
+              const SizedBox(height: 28),
+              SectiuneSolutii(
+                key: _cheieSolutii,
+                problema: _p,
+                solutii: _solutii,
+                probleme: _probleme,
+                discutieDeschisa: widget.discutieDeschisa,
+                tinta: widget.tinta,
               ),
             ],
-            const SizedBox(height: 28),
-            SectiuneSolutii(
-              key: _cheieSolutii,
-              problema: _p,
-              solutii: _solutii,
-              probleme: _probleme,
-              discutieDeschisa: widget.discutieDeschisa,
-            ),
-          ],
+          ),
         ),
         bottomNavigationBar: poatePropune
             ? BaraPropunere(

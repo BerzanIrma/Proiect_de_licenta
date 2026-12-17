@@ -484,5 +484,8 @@
   "mesajPuncteCastigate": "{n, plural, one{+{n} балл} few{+{n} балла} many{+{n} баллов} other{+{n} балла}}",
   "mesajTotalPuncte": "{n, plural, one{Теперь у вас {n} балл.} few{Теперь у вас {n} балла.} many{Теперь у вас {n} баллов.} other{Теперь у вас {n} балла.}}",
   "mesajTextEvaluare": "Ваше решение проблемы «{titlu}» получило {stele}.",
-  "mesajTextEvaluarePuncte": "Ваше решение проблемы «{titlu}» получило {stele}: {puncte}. {total}"
+  "mesajTextEvaluarePuncte": "Ваше решение проблемы «{titlu}» получило {stele}: {puncte}. {total}",
+  "mesajTitluLikeComentariu": "Новый лайк",
+  "mesajTextLikeComentariu": "Ваш комментарий к проблеме «{titlu}» получил лайк.",
+  "mesajTextLikeComentariuDe": "Лайк от {nume} вашему комментарию к проблеме «{titlu}»."
 }

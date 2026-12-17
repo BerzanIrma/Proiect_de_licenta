@@ -37,7 +37,12 @@ enum TipMesaj {
   evaluareNoua('evaluare_noua'),
 
   /// Utilizatorului: a urcat la nivelul Silver sau Gold.
-  nivelNou('nivel_nou');
+  nivelNou('nivel_nou'),
+
+  /// Autorului comentariului: un like, cu numele celui care l-a dat.
+  /// Dispare dacă like-ul e retras sau schimbat în dislike (la dislike nu
+  /// există notificare).
+  likeComentariu('like_comentariu');
 
   /// Numele din baza de date (tipul tip_mesaj).
   final String cod;
@@ -59,10 +64,31 @@ enum TipMesaj {
   /// Notificarea nu ține de o problemă (nu are tip de conținut și titlu).
   bool get faraProblema => this == nivelNou;
 
-  /// Notificarea poate avea numele autorului acțiunii (aplicația îl arată
-  /// deja public lângă soluții și comentarii).
+  /// Notificarea poate avea numele autorului acțiunii: la soluții și
+  /// comentarii (aplicația îl arată deja public lângă ele) și la like (îl
+  /// vede doar autorul comentariului).
   bool get cuNume => switch (this) {
-    solutieNoua || comentariuNou || comentariuLaProblema => true,
+    solutieNoua ||
+    comentariuNou ||
+    comentariuLaProblema ||
+    likeComentariu => true,
+    _ => false,
+  };
+
+  /// Notificarea poate indica o soluție (apăsarea derulează la ea).
+  bool get cuSolutie => switch (this) {
+    solutieNoua ||
+    comentariuNou ||
+    comentariuLaProblema ||
+    evaluareNoua ||
+    likeComentariu => true,
+    _ => false,
+  };
+
+  /// Notificarea poate indica un comentariu (apăsarea deschide discuția și
+  /// derulează la el).
+  bool get cuComentariu => switch (this) {
+    comentariuNou || comentariuLaProblema || likeComentariu => true,
     _ => false,
   };
 }
@@ -81,6 +107,14 @@ class Mesaj {
   /// Problema legată (apăsarea o deschide); null dacă nu există sau a fost
   /// ștearsă definitiv.
   final String? idProblema;
+
+  /// Soluția la care se referă notificarea ([TipMesaj.cuSolutie]); null la
+  /// notificările vechi sau dacă soluția a fost ștearsă definitiv.
+  final String? idSolutie;
+
+  /// Comentariul la care se referă notificarea ([TipMesaj.cuComentariu]);
+  /// null la notificările vechi sau dacă a fost șters definitiv.
+  final String? idComentariu;
 
   /// Numele autorului soluției / comentariului, cum era în momentul
   /// acțiunii (doar [TipMesaj.cuNume]; poate lipsi).
@@ -109,6 +143,8 @@ class Mesaj {
     required this.tipContinut,
     required this.titluProblema,
     this.idProblema,
+    this.idSolutie,
+    this.idComentariu,
     this.numeAutor,
     this.stele,
     this.puncte,
@@ -127,6 +163,8 @@ class Mesaj {
     tipContinut: tipContinut,
     titluProblema: titluProblema,
     idProblema: idProblema,
+    idSolutie: idSolutie,
+    idComentariu: idComentariu,
     numeAutor: numeAutor,
     stele: stele,
     puncte: puncte,
@@ -171,6 +209,8 @@ class Mesaj {
     final citit = r['citit_la'] as String?;
     final motiv = (r['motiv'] as String?)?.trim();
     final idProblema = r['id_problema'];
+    final idSolutie = r['id_solutie'];
+    final idComentariu = r['id_comentariu'];
     return Mesaj(
       id: '${r['id']}',
       tip: tip,
@@ -179,6 +219,11 @@ class Mesaj {
           ? ''
           : r['titlu_problema'] as String? ?? '',
       idProblema: idProblema == null || tip.faraProblema ? null : '$idProblema',
+      // Destinația se păstrează doar la tipurile la care are sens.
+      idSolutie: idSolutie == null || !tip.cuSolutie ? null : '$idSolutie',
+      idComentariu: idComentariu == null || !tip.cuComentariu
+          ? null
+          : '$idComentariu',
       numeAutor: tip.cuNume && nume != null && nume.isNotEmpty ? nume : null,
       stele: evaluare ? stele : null,
       puncte: cuPuncte ? puncte : null,
@@ -200,6 +245,8 @@ class Mesaj {
     'tip_continut': tipContinut?.name,
     'titlu_problema': tip.faraProblema ? null : titluProblema,
     'id_problema': idProblema,
+    'id_solutie': idSolutie,
+    'id_comentariu': idComentariu,
     'nume_autor': numeAutor,
     'stele': stele,
     'puncte': puncte,
